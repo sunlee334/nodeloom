@@ -1,0 +1,173 @@
+import { mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import express, { type ErrorRequestHandler } from 'express'
+import multer from 'multer'
+import { z } from 'zod'
+import { kinds, type Reply, type Status } from '../src/model.ts'
+import { rates } from '../src/price.ts'
+import { library } from './assets.ts'
+import { execute, id, imageModel, jobSchema, Problem, safeError, textModel } from './jobs.ts'
+
+const point = z.object({ x: z.number(), y: z.number() })
+const graph = z.object({
+  id, name: z.string(),
+  nodes: z.array(z.object({ id, position: point, data: z.object({ kind: z.enum(kinds), title: z.string() }) })),
+  edges: z.array(z.object({ id, source: id, target: id })),
+})
+const workspace = z.object({
+  active: z.string(), templates: z.array(graph),
+  canvases: z.array(graph.extend({ project: z.string(), viewport: point.extend({ zoom: z.number().positive() }).optional() })),
+})
+const edits = z.object({
+  name: z.string().trim().min(1).max(512),
+  favorite: z.boolean(),
+  tags: z.array(z.string().trim().max(128)).max(100),
+  folder: z.string().max(256),
+}).partial()
+const upload = multer({
+  defParamCharset: 'utf8',
+  limits: { fileSize: 32 * 1024 ** 2, files: 1, fields: 1, fieldSize: 16 },
+}).single('file')
+
+export function createApp(dataDir: string) {
+  const app = express()
+  app.disable('x-powered-by')
+  mkdirSync(dataDir, { recursive: true, mode: 0o700 })
+  const db = new DatabaseSync(resolve(dataDir, 'nodeloom.sqlite'))
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    CREATE TABLE IF NOT EXISTS workspace (id INTEGER PRIMARY KEY, value TEXT);
+    CREATE TABLE IF NOT EXISTS jobs (
+      id TEXT PRIMARY KEY, created INTEGER NOT NULL, canvas TEXT NOT NULL, node TEXT NOT NULL,
+      request TEXT NOT NULL, rates TEXT, usage TEXT, cost REAL, reply TEXT, error TEXT, status INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS node_usage ON jobs(canvas, node);
+  `)
+  const assets = library(db, resolve(dataDir))
+  let busy = false
+
+  app.use((req, res, next) => {
+    const host = req.headers.host
+    if (!host || !/^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/i.test(host))
+      throw new Problem(403, '로컬 주소로 접속하세요.')
+    res.set('X-Content-Type-Options', 'nosniff')
+    res.set('X-Frame-Options', 'DENY')
+    next()
+  })
+  app.use('/api', (req, res, next) => {
+    const site = req.get('Sec-Fetch-Site')
+    const origin = req.get('Origin')
+    if ((origin && origin !== 'http://' + req.headers.host) || (site && !['same-origin', 'none'].includes(site)))
+      throw new Problem(403, '다른 사이트에서 보낸 요청은 허용되지 않습니다.')
+    res.set('Cross-Origin-Resource-Policy', 'same-origin')
+    res.set('Cache-Control', 'no-store')
+    next()
+  }, express.json({ limit: '16mb' }))
+
+  app.get('/api/workspace', (_req, res) => {
+    const value = db.prepare('SELECT value FROM workspace WHERE id = 1').get()?.value
+    res.type('json').send(value ?? 'null')
+  })
+  app.put('/api/workspace', (req, res) => {
+    workspace.parse(req.body)
+    const statement = req.get('If-None-Match') === '*'
+      ? 'INSERT INTO workspace VALUES (1, ?) ON CONFLICT(id) DO NOTHING'
+      : 'INSERT OR REPLACE INTO workspace VALUES (1, ?)'
+    const { changes } = db.prepare(statement).run(JSON.stringify(req.body))
+    if (!changes) throw new Problem(412, '다른 창에서 작업공간을 만들었습니다. 다시 열어 주세요.')
+    res.json(req.body)
+  })
+  app.get('/api/assets', (_req, res) => res.json(assets.list()))
+  app.post('/api/assets', upload, async (req, res) => {
+    if (!req.file) throw new Problem(400, '이미지 파일을 선택하세요.')
+    const info = req.body.sample === 'true' ? { sample: true } : {}
+    res.json(await assets.save(req.file.buffer, req.file.originalname, info))
+  })
+  app.patch('/api/assets/:id', (req, res) => {
+    res.json(assets.update(req.params.id, edits.parse(req.body)))
+  })
+  app.get('/api/assets/:id/download', (req, res) => {
+    const { path, asset, format } = assets.get(req.params.id)
+    res.download(path, asset.name.replace(/[\\/\x00-\x1f]/g, '_') + '.' + format)
+  })
+  app.get('/api/assets/:id/thumb', (req, res) => res.sendFile(assets.get(req.params.id).thumb))
+  app.get('/api/assets/:id', (req, res) => res.sendFile(assets.get(req.params.id).path))
+
+  app.get('/api/status', (_req, res) => {
+    const now = new Date()
+    const start = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
+    const month = db.prepare('SELECT SUM(cost) AS total FROM jobs WHERE created >= ?').get(start)
+    const costs = db.prepare('SELECT canvas, SUM(cost) AS total FROM jobs WHERE cost IS NOT NULL GROUP BY canvas').all()
+    res.json({
+      key: Boolean(process.env.OPENAI_API_KEY?.trim()), imageModel, textModel,
+      month: Number(month?.total ?? 0),
+      costs: Object.fromEntries(costs.map(row => [String(row.canvas), Number(row.total)])),
+    } satisfies Status)
+  })
+  app.get('/api/usage', (req, res) => {
+    const rows = db.prepare(`SELECT * FROM jobs WHERE canvas = ? AND node = ?
+      AND (reply IS NOT NULL OR usage IS NOT NULL) ORDER BY rowid DESC`)
+      .all(id.parse(req.query.canvas), id.parse(req.query.node))
+    res.json(rows.map(row => {
+      const reply: Reply | null = JSON.parse(String(row.reply))
+      return {
+        ...JSON.parse(String(row.request)), created: row.created, cost: row.cost,
+        usage: JSON.parse(String(row.usage)), rates: JSON.parse(String(row.rates)),
+        assets: reply?.assets.map(asset => asset.id) ?? [],
+      }
+    }))
+  })
+
+  app.post('/api/job', async (req, res) => {
+    const job = jobSchema.parse(req.body)
+    const request = JSON.stringify(job)
+    const prior = db.prepare('SELECT request, reply, error, status FROM jobs WHERE id = ?').get(job.id)
+    if (prior) {
+      if (prior.request !== request) throw new Problem(409, '이미 사용한 작업 ID입니다.')
+      if (prior.error) throw new Problem(Number(prior.status), String(prior.error))
+      if (!prior.reply) throw new Problem(409, '이미 요청한 작업입니다. 처리 또는 과금 여부를 확인하세요.')
+      res.type('json').send(prior.reply)
+      return
+    }
+    if (busy) throw new Problem(409, '다른 작업이 진행 중입니다. 완료 후 실행하세요.')
+    const sources = job.images.map(assets.get)
+    const prices = job.kind === 'upscale' ? null : job.kind === 'generate' ? rates.image : rates.text
+    // Reserve before sending. An unanswered request after a crash must never be replayed automatically.
+    db.prepare('INSERT INTO jobs(id, created, canvas, node, request, rates) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(job.id, Date.now(), job.canvas, job.node, request, JSON.stringify(prices))
+    busy = true
+    try {
+      const { buffers, usage, cost, text } = await execute(job, sources)
+      db.prepare('UPDATE jobs SET usage = ?, cost = ? WHERE id = ?')
+        .run(JSON.stringify(usage ?? null), cost ?? null, job.id)
+      if (!text && !buffers.length) throw new Problem(502, '응답에 결과가 없습니다. 요청 내역을 확인하세요.')
+      const reply: Reply = { assets: [], text, cost }
+      for (const [i, bytes] of buffers.entries()) {
+        const name = job.kind === 'upscale' ? sources[0].asset.name + ' 2×' : '시안 ' + (i + 1)
+        reply.assets.push(await assets.save(bytes, name, { model: job.model, prompt: job.prompt, cost, settings: job.kind === 'generate' ? { ratio: job.ratio, quality: job.quality, count: job.count } : undefined }))
+      }
+      db.prepare('UPDATE jobs SET reply = ? WHERE id = ?').run(JSON.stringify(reply), job.id)
+      res.json(reply)
+    } catch (error) {
+      const problem = safeError(error)
+      db.prepare('UPDATE jobs SET error = ?, status = ? WHERE id = ?').run(problem.message, problem.status, job.id)
+      throw problem
+    } finally {
+      busy = false
+    }
+  })
+
+  app.use('/api', () => { throw new Problem(404, '요청한 경로를 찾지 못했습니다.') })
+  const errors: ErrorRequestHandler = (error, _req, res, next) => {
+    if (res.headersSent) return next(error)
+    if (error instanceof z.ZodError || error.type === 'entity.parse.failed')
+      return res.status(400).json({ error: '입력값과 작업 설정을 확인하세요.' })
+    if (error instanceof multer.MulterError || error.type === 'entity.too.large')
+      return res.status(413).json({ error: '파일 한 장당 최대 32MB까지 올릴 수 있습니다.' })
+    const problem = safeError(error)
+    res.status(problem.status).json({ error: problem.message })
+  }
+  app.use(errors)
+  return app
+}

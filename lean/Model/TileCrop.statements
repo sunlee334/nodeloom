@@ -1,0 +1,231 @@
+{
+  "format": 2,
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "module": "Model.TileCrop",
+  "declarations": [
+    {
+      "name": "TileCrop.Fits",
+      "kind": "definition",
+      "type": "Int → Int → TileCrop.Tile → Prop",
+      "typeHash": "ac4aab1248e0704eb1d5a33dfa459a0b4bbecbe299c69a41dda12289b6c68af8",
+      "valueHash": "cb59230a311dbe7a13d882cc2668c18c14900f166b225cb09968426bf3fbc383"
+    },
+    {
+      "name": "TileCrop.Tile",
+      "kind": "inductive",
+      "type": "Type",
+      "typeHash": "7051ab654d793c216d744f7920d98d672357a0efa67248ee75d146d668f60997",
+      "valueHash": "263b4d7f1367c33b5422e428651090ee321da7c85a341ff748253df62d245ad8"
+    },
+    {
+      "name": "TileCrop.Tile.casesOn",
+      "kind": "definition",
+      "type": "{motive : TileCrop.Tile → Sort u} → (t : TileCrop.Tile) → ((start size crop output : Int) → motive { start := start, size := size, crop := crop, output := output }) → motive t",
+      "typeHash": "9e6238ad1d47778f2595b1342c007a9f2f938990308d53dea0add1f4a12b6641",
+      "valueHash": "e44fdcece96394a1f68b21e7cc3d294dc28c6a1efad15fe4ac11d7cb1bf6eb93"
+    },
+    {
+      "name": "TileCrop.Tile.crop",
+      "kind": "definition",
+      "type": "TileCrop.Tile → Int",
+      "typeHash": "6f4c53acfaccaa065a88fdb23b22921259292c21fa6a693e661f1c47876f8348",
+      "valueHash": "2e33e2f4310dc429032ac56627409279bd1b74acfec09f05e49c37689a626a1f"
+    },
+    {
+      "name": "TileCrop.Tile.ctorIdx",
+      "kind": "definition",
+      "type": "TileCrop.Tile → Nat",
+      "typeHash": "3e075f3754e9d5a73fc4dd536b5623837f3bee3ff8a607afc1506741cdac23d6",
+      "valueHash": "42ebd1fbbbb515d6963944322117248a46bd0012b7af56db72908fd45ed36757"
+    },
+    {
+      "name": "TileCrop.Tile.mk",
+      "kind": "constructor",
+      "type": "Int → Int → Int → Int → TileCrop.Tile",
+      "typeHash": "293aa56a871010f476d18dc75d459a1299ed0e7031d4fc2ed1a7a838ff4e7b85",
+      "valueHash": null
+    },
+    {
+      "name": "TileCrop.Tile.mk.inj",
+      "kind": "theorem",
+      "type": "∀ {start size crop output start_1 size_1 crop_1 output_1 : Int}, { start := start, size := size, crop := crop, output := output } = { start := start_1, size := size_1, crop := crop_1, output := output_1 } → start = start_1 ∧ size = size_1 ∧ crop = crop_1 ∧ output = output_1",
+      "typeHash": "3a79aa2924923eb56e15e33070f20312437011e96e8a9a77b9c6a1067bf480cf",
+      "valueHash": null
+    },
+    {
+      "name": "TileCrop.Tile.mk.injEq",
+      "kind": "theorem",
+      "type": "∀ (start size crop output start_1 size_1 crop_1 output_1 : Int), ({ start := start, size := size, crop := crop, output := output } = { start := start_1, size := size_1, crop := crop_1, output := output_1 }) = (start = start_1 ∧ size = size_1 ∧ crop = crop_1 ∧ output = output_1)",
+      "typeHash": "38b2b618b81079984331630830bcd32b441f3ab259bd68cf6e59955844b25ade",
+      "valueHash": null
+    },
+    {
+      "name": "TileCrop.Tile.mk.noConfusion",
+      "kind": "definition",
+      "type": "{P : Sort u} → {start size crop output start' size' crop' output' : Int} → { start := start, size := size, crop := crop, output := output } = { start := start', size := size', crop := crop', output := output' } → (start = start' → size = size' → crop = crop' → output = output' → P) → P",
+      "typeHash": "8954efd2c88140c9d18c250235a4e5b5eb9d82b033810f293b1a09db9f967ea7",
+      "valueHash": "2f8a90bf2744399d17b7a70db5518f3454f482c16159faed902bceeaaad03d2a"
+    },
+    {
+      "name": "TileCrop.Tile.mk.sizeOf_spec",
+      "kind": "theorem",
+      "type": "∀ (start size crop output : Int), sizeOf { start := start, size := size, crop := crop, output := output } = 1 + sizeOf start + sizeOf size + sizeOf crop + sizeOf output",
+      "typeHash": "496ea9971d385174ac4787b1ee9ba3f7a35fa7e43d17d73c0a42fc18ce051b8f",
+      "valueHash": null
+    },
+    {
+      "name": "TileCrop.Tile.noConfusion",
+      "kind": "definition",
+      "type": "{P : Sort u} → {t t' : TileCrop.Tile} → t = t' → TileCrop.Tile.noConfusionType P t t'",
+      "typeHash": "e9671e2f20c26b45d54e811cb824853f8f34f235bec0668fea77181758cc0bb9",
+      "valueHash": "bdd751152d8f070bf81e54e9f187b3ad4619b8c6d263481433b123338c90b08a"
+    },
+    {
+      "name": "TileCrop.Tile.noConfusionType",
+      "kind": "definition",
+      "type": "Sort u → TileCrop.Tile → TileCrop.Tile → Sort u",
+      "typeHash": "c570eea393f324da98d909da5e81b33d5c6cbbd04e37ed03eb6a3d92eb2b6c66",
+      "valueHash": "7adfe1276a98d062a1a520c569aa36748062bbf4c069357bf5fb017e8f9af90e"
+    },
+    {
+      "name": "TileCrop.Tile.output",
+      "kind": "definition",
+      "type": "TileCrop.Tile → Int",
+      "typeHash": "6f4c53acfaccaa065a88fdb23b22921259292c21fa6a693e661f1c47876f8348",
+      "valueHash": "6b38c4801d40f098a965a3fbf392c29ae3c7cbb5d306f4f4cfb2ef5a4236d557"
+    },
+    {
+      "name": "TileCrop.Tile.rec",
+      "kind": "recursor",
+      "type": "{motive : TileCrop.Tile → Sort u} → ((start size crop output : Int) → motive { start := start, size := size, crop := crop, output := output }) → (t : TileCrop.Tile) → motive t",
+      "typeHash": "250105f0c08e517e40a4cecf06c1fef6bf58a03cded919ce6c659fed568fcc7f",
+      "valueHash": null
+    },
+    {
+      "name": "TileCrop.Tile.recOn",
+      "kind": "definition",
+      "type": "{motive : TileCrop.Tile → Sort u} → (t : TileCrop.Tile) → ((start size crop output : Int) → motive { start := start, size := size, crop := crop, output := output }) → motive t",
+      "typeHash": "9e6238ad1d47778f2595b1342c007a9f2f938990308d53dea0add1f4a12b6641",
+      "valueHash": "95bf08f65a9d2f213475cd912bd245f3f334e1b15745a2b03427ae653b4efc39"
+    },
+    {
+      "name": "TileCrop.Tile.size",
+      "kind": "definition",
+      "type": "TileCrop.Tile → Int",
+      "typeHash": "6f4c53acfaccaa065a88fdb23b22921259292c21fa6a693e661f1c47876f8348",
+      "valueHash": "cd06a81bfb2531281240a5df7dd9fde6b37868a06f391632b4a3f16b0640ee9f"
+    },
+    {
+      "name": "TileCrop.Tile.start",
+      "kind": "definition",
+      "type": "TileCrop.Tile → Int",
+      "typeHash": "6f4c53acfaccaa065a88fdb23b22921259292c21fa6a693e661f1c47876f8348",
+      "valueHash": "fbff7e90d2f595a69726914bf575876d5e135c98eceacb812e7dee65f3364ba1"
+    },
+    {
+      "name": "TileCrop.axis_covered",
+      "kind": "theorem",
+      "type": "∀ (length x : Int), 0 < length ∧ length ≤ 4194304 → 0 ≤ x ∧ x ≤ length + 127 → TileCrop.covers length x (TileCrop.tiles length x) = true",
+      "typeHash": "1b0b756a9151b17100c0b38a3ae863f3f061b0818ac6f38ba3c114a57feb3d6e",
+      "valueHash": null
+    },
+    {
+      "name": "TileCrop.axis_covered.witness",
+      "kind": "theorem",
+      "type": "∃ length x, (0 < length ∧ length ≤ 4194304) ∧ 0 ≤ x ∧ x ≤ length + 127",
+      "typeHash": "329a3087e94aa86e4cd440f283aabd1711ef25086ed3d1d0ee043e8888f4d553",
+      "valueHash": null
+    },
+    {
+      "name": "TileCrop.badLengths",
+      "kind": "definition",
+      "type": "List Nat",
+      "typeHash": "80b301ef6c9d59c7d03cad6e3c50ce9efd0b17f8713597f3eed7c178ee58ff1a",
+      "valueHash": "79824f98198ab6043ad24c74b00b752e08ab1f918cb76de10c7ee7ae755d000a"
+    },
+    {
+      "name": "TileCrop.covers",
+      "kind": "definition",
+      "type": "Int → Int → List TileCrop.Tile → Bool",
+      "typeHash": "651e4155b06b0080dae179a66e3adf15edd377b7b36e9cff2f65f470b5cfcc82",
+      "valueHash": "2c79947e142505e8f9de5237d9725d9926307a440f54a44bd610e28821188911"
+    },
+    {
+      "name": "TileCrop.draw",
+      "kind": "definition",
+      "type": "Nat → Nat → Nat",
+      "typeHash": "38c2e4f77aaaa41a6187fae55a8a0f25630d41bdfa97dfc410f8a456ca28f9a9",
+      "valueHash": "463d6ae05d24b968eb22125b1a2a1f00519ad22ee38d19e42349765137fa4806"
+    },
+    {
+      "name": "TileCrop.generated",
+      "kind": "definition",
+      "type": "List Nat",
+      "typeHash": "80b301ef6c9d59c7d03cad6e3c50ce9efd0b17f8713597f3eed7c178ee58ff1a",
+      "valueHash": "a590f2934cc9942c7a75be66f8fe84e2a14855bcb81c2004d7a87ef9e961290f"
+    },
+    {
+      "name": "TileCrop.instDecidableEqTile",
+      "kind": "definition",
+      "type": "DecidableEq TileCrop.Tile",
+      "typeHash": "1aa2e8cc6f001886254f5a1ab4f98f24b1483a34e0c784e6896ea74b66d8ef85",
+      "valueHash": "5e258873db7338a623e4cc7168d6c541dee97f85a1107a9fd523a3ffaacff8e5"
+    },
+    {
+      "name": "TileCrop.instDecidableEqTile.decEq",
+      "kind": "definition",
+      "type": "(x x_1 : TileCrop.Tile) → Decidable (x = x_1)",
+      "typeHash": "e7fa7e6b56bf43acc18d77a057fc319c4d0279fe17e13ba3e1e934cf3dd1b4cb",
+      "valueHash": "ffe1e05ecfc9a1bc73454cfacf6b894eebaaa21107505cfbc6bf532c25bf88b2"
+    },
+    {
+      "name": "TileCrop.instDecidableFits",
+      "kind": "definition",
+      "type": "(length x : Int) → (t : TileCrop.Tile) → Decidable (TileCrop.Fits length x t)",
+      "typeHash": "20d1af611484f83e305083b0d0187940d1ac7c296cf41bc4d444c1b3b070c12a",
+      "valueHash": "cc8cffa35e614de4e916019c5be54342cb3a7da5c3bf3d1973169fee75ba0108"
+    },
+    {
+      "name": "TileCrop.instReprTile",
+      "kind": "definition",
+      "type": "Repr TileCrop.Tile",
+      "typeHash": "5c42221fc89309ff89dea22d3720e62b2d598450ea5751abcfa463dddb4de1de",
+      "valueHash": "90c515ee7ae73498fd564500b95851f8bf2da68a251ca19f16e387ed5b225ab9"
+    },
+    {
+      "name": "TileCrop.instReprTile.repr",
+      "kind": "definition",
+      "type": "TileCrop.Tile → Nat → Format",
+      "typeHash": "acd4f62e28ec08e52ab29dfd94242fcbab8845d0b8ca66adb8d6f005e92914de",
+      "valueHash": "8643cbc50398f430585367f5d36739a7846527e01e3274088a69e0506c210064"
+    },
+    {
+      "name": "TileCrop.printVectors",
+      "kind": "definition",
+      "type": "List Nat → IO Unit",
+      "typeHash": "d4c1f7eff1ad0a374106a7788563e6d5e89bf96edc55fd8be07e2dc3ed9c0054",
+      "valueHash": "1e0ec75b0783e786422b66e8673097e7ac9fddc0310e821a893c3ee38c213ea3"
+    },
+    {
+      "name": "TileCrop.splitMix",
+      "kind": "definition",
+      "type": "Nat → UInt64",
+      "typeHash": "21aa7cbeb3046825f7bf3548e6b85ea8c4eaa109561acd3eae606ae525d10395",
+      "valueHash": "d37dcc212722396797d661c1c520f14620d4b81ae64fbca67e6257fab3d979f6"
+    },
+    {
+      "name": "TileCrop.tiles",
+      "kind": "definition",
+      "type": "Int → Int → List TileCrop.Tile",
+      "typeHash": "a2506ac713955a88c8896c291dfd7fda3d62109a1b26a6976910e820f10b4f14",
+      "valueHash": "6c8845b01176650759099859dd410fff7b6859bbe9d4734fc486016e78e18044"
+    },
+    {
+      "name": "TileCrop.vectors",
+      "kind": "definition",
+      "type": "List Nat",
+      "typeHash": "80b301ef6c9d59c7d03cad6e3c50ce9efd0b17f8713597f3eed7c178ee58ff1a",
+      "valueHash": "bb486e3c87220c7dd01ca8c28937de9f75c49524c1076c6acea1af2d62a88188"
+    }
+  ]
+}

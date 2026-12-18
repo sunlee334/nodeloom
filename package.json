@@ -1,0 +1,46 @@
+{
+  "name": "nodeloom",
+  "version": "1.0.0",
+  "description": "Mac 로컬 이미지 생성과 비교를 위한 노드 편집기",
+  "scripts": {
+    "test": "tsx --test tests/*.test.ts",
+    "dev": "tsx --env-file-if-exists=.env server/index.ts --dev",
+    "start": "tsx --env-file-if-exists=.env server/index.ts",
+    "build": "tsc --noEmit && vite build",
+    "e2e": "npm run build && playwright test",
+    "tiles": "elan run \"$(cat lean/lean-toolchain)\" lake --dir \"$PWD/lean\" env lean --run tests/PrintVectors.lean | node tests/tile-vectors.test.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@dagrejs/dagre": "^3.1.5",
+    "@tensorflow/tfjs": "~4.11.0",
+    "@tensorflow/tfjs-backend-wasm": "~4.11.0",
+    "@upscalerjs/esrgan-slim": "^1.0.0",
+    "@xyflow/react": "^13.1.0",
+    "express": "^5.3.0",
+    "lucide-react": "^1.94.0",
+    "multer": "^2.5.0",
+    "openai": "^7.77.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24.15"
+  }
+}

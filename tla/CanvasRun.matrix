@@ -1,0 +1,46 @@
+spec CanvasRun.tla
+check INVARIANTS TypeOK Exclusive NoAfterStop InOrder
+
+# The first and last columns exercise the same canvas. Each hook is one
+# blocking step, so a three-step Select path is job, choice, downstream job.
+reach EmptyPlan | empty-plan
+run empty-plan | Attempts=1 Items=0 ChoiceAt={} FailAt={} AllowStop=0
+reach AlreadyStopped | prior-stop
+run prior-stop | Attempts=1 Items=1 ChoiceAt={} FailAt={} AllowStop=1
+reach OverlapRejected | overlap
+run overlap | Attempts=2 Items=1 ChoiceAt={} FailAt={} AllowStop=0
+reach WaitingChoice | cached-choice
+run cached-choice | Attempts=1 Items=1 ChoiceAt={1} FailAt={} AllowStop=0
+reach Downstream | select-path
+run select-path | Attempts=1 Items=3 ChoiceAt={2} FailAt={} AllowStop=0
+reach StopDuringJob | pending-job
+run pending-job | Attempts=1 Items=1 ChoiceAt={} FailAt={} AllowStop=1
+reach StopDuringChoice | pending-choice
+run pending-choice | Attempts=1 Items=1 ChoiceAt={1} FailAt={} AllowStop=1
+reach StopAfterJob | ready-job
+run ready-job | Attempts=1 Items=1 ChoiceAt={} FailAt={} AllowStop=1
+reach StopAfterChoice | ready-choice
+run ready-choice | Attempts=1 Items=1 ChoiceAt={1} FailAt={} AllowStop=1
+reach LateDuringRestart | late-job
+run late-job | Attempts=2 Items=1 ChoiceAt={} FailAt={} AllowStop=1
+reach RestartAfterFailure | failed-run
+run failed-run | Attempts=2 Items=1 ChoiceAt={} FailAt={1} AllowStop=0
+reach RestartAfterSuccess | successful-run
+run successful-run | Attempts=2 Items=1 ChoiceAt={} FailAt={} AllowStop=0
+
+# Pair cancellation, failure, additional callers and Select on the same state.
+run reject-or-stop | Attempts=1 Items=2 ChoiceAt={} FailAt={1,2} AllowStop=1
+run reject-selection | Attempts=1 Items=3 ChoiceAt={2} FailAt={1,2,3} AllowStop=0
+run stop-selection | Attempts=1 Items=3 ChoiceAt={2} FailAt={} AllowStop=1
+run repeated-select | Attempts=3 Items=5 ChoiceAt={2,4} FailAt={} AllowStop=0
+
+spec CanvasRun.tla
+check PROPERTIES RunReturns ErrorReturns StopReturns
+run completion | Attempts=1 Items=2 ChoiceAt={} FailAt={} AllowStop=0
+run job-rejection | Attempts=1 Items=2 ChoiceAt={} FailAt={1,2} AllowStop=0
+run job-cancel | Attempts=1 Items=2 ChoiceAt={} FailAt={} AllowStop=1
+run selection | Attempts=1 Items=3 ChoiceAt={2} FailAt={} AllowStop=0
+# StopReturns must interrupt an unresolved choice. ErrorReturns covers
+# cancellation between the rejection and the await continuation.
+run choice-cancel | Attempts=1 Items=3 ChoiceAt={2} FailAt={} AllowStop=1
+run failed-cancel | Attempts=1 Items=1 ChoiceAt={} FailAt={1} AllowStop=1

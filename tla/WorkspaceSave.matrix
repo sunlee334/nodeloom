@@ -1,0 +1,18 @@
+spec WorkspaceSave.tla
+check INVARIANTS TypeOK SingleFlight KeepLatest SavedIsCurrent
+reach NewerEdit | overlap
+reach FollowUp | drain
+reach RetryReady | rejected
+reach ManualRetry | button
+run clean | Edits=0 FailAt={}
+run overlap | Edits=2 FailAt={}
+run drain | Edits=2 FailAt={}
+run rejected | Edits=1 FailAt={1}
+# Only PUT 1 can fail. A retry for edit 2 must follow a delayed failure.
+run button | Edits=2 FailAt={1}
+run burst | Edits=5 FailAt={1,2,3,4,5}
+
+spec WorkspaceSave.tla
+check PROPERTY Settles
+run success | Edits=3 FailAt={}
+run failure | Edits=1 FailAt={1}

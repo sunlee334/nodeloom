@@ -1,0 +1,42 @@
+spec WorkspaceInit.tla
+check INVARIANTS TypeOK OnlyNull Preserved Confirmed
+reach Unreadable | broken-json
+reach Invalid | bad-shape
+reach Existing | saved-document
+reach NullRow | existing-key
+reach Initialized | first-load
+reach Racing | competing
+reach Stale | after-edit
+reach Replayed | repeated-put
+reach LostReply | dropped-response
+reach Interrupted | after-commit
+run broken-json | Tabs={"a"} Initial="saved" Faults={"unreadable"}
+run bad-shape | Tabs={"a"} Initial="saved" Faults={"invalid"}
+run saved-document | Tabs={"a"} Initial="saved" Faults={}
+run existing-key | Tabs={"a"} Initial="nullRow" Faults={}
+run first-load | Tabs={"a"} Initial="null" Faults={}
+run competing | Tabs={"a","b"} Initial="null" Faults={}
+run after-edit | Tabs={"a","b"} Initial="null" Faults={}
+run repeated-put | Tabs={"a"} Initial="null" Faults={"duplicate"}
+run dropped-response | Tabs={"a"} Initial="null" Faults={"loss"}
+run after-commit | Tabs={"a"} Initial="null" Faults={"crash"}
+run three-tabs | Tabs={"a","b","c"} Initial="null" Faults={}
+run both-errors | Tabs={"a","b"} Initial="saved" Faults={"unreadable","invalid"}
+run json-loss | Tabs={"a"} Initial="saved" Faults={"loss","unreadable"}
+run shape-loss | Tabs={"a"} Initial="saved" Faults={"loss","invalid"}
+run json-replay | Tabs={"a","b"} Initial="null" Faults={"duplicate","unreadable"}
+run shape-replay | Tabs={"a","b"} Initial="null" Faults={"duplicate","invalid"}
+run json-restart | Tabs={"a"} Initial="saved" Faults={"crash","unreadable"}
+run shape-restart | Tabs={"a"} Initial="saved" Faults={"crash","invalid"}
+run replay-restart | Tabs={"a","b"} Initial="null" Faults={"crash","duplicate"}
+run replay-loss | Tabs={"a","b"} Initial="null" Faults={"loss","duplicate"}
+run lost-restart | Tabs={"a","b"} Initial="null" Faults={"loss","crash"}
+
+spec WorkspaceInit.tla
+check PROPERTY Settles
+run race-progress | Tabs={"a","b"} Initial="null" Faults={}
+run restart-progress | Tabs={"a"} Initial="null" Faults={"crash"}
+run json-progress | Tabs={"a"} Initial="saved" Faults={"unreadable"}
+run shape-progress | Tabs={"a"} Initial="saved" Faults={"invalid"}
+run loss-progress | Tabs={"a"} Initial="null" Faults={"loss"}
+run replay-progress | Tabs={"a"} Initial="null" Faults={"duplicate"}

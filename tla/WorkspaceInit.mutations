@@ -1,0 +1,85 @@
+mutation discard the body after a successful GET
+detects TypeOK
+only first-load
+- /\ \E value \in {Snapshot} \cup (Bad \cap Faults) : body' = [body EXCEPT ![t] = value]
++ /\ UNCHANGED body
+
+mutation old JSON fallback turns an unreadable success into an empty workspace
+detects OnlyNull
+only broken-json
+- /\ Advance(t, IF body[t] = "null" THEN "build"
++ /\ Advance(t, IF body[t] \in {"null", "unreadable"} THEN "build"
+
+mutation old unchecked JSON accepts a malformed document
+detects OnlyNull
+only bad-shape
+- ELSE IF body[t] \in Bad THEN "rejected" ELSE "loaded")
++ ELSE IF body[t] = "unreadable" THEN "rejected" ELSE "loaded")
+
+mutation treat a valid saved document as an empty workspace
+detects OnlyNull
+only saved-document
+- /\ Advance(t, IF body[t] = "null" THEN "build"
++ /\ Advance(t, IF body[t] \in {"null", "saved"} THEN "build"
+
+mutation return the example before creating it
+detects Confirmed
+only first-load
+- Build(t) == pc[t] = "build" /\ Advance(t, "put")
++ Build(t) == pc[t] = "build" /\ Advance(t, "created")
+
+mutation old unconditional PUT replaces the winning tab's document
+detects Preserved
+only competing
+- /\ IF row = "null"
++ /\ IF TRUE
+
+mutation use the stale GET result instead of checking the primary key at insert
+detects Preserved
+only competing
+- /\ IF row = "null"
++ /\ IF body[t] = "null"
+
+mutation replace a key with an SQL NULL value
+detects Preserved
+only existing-key
+- /\ IF row = "null"
++ /\ IF Snapshot = "null"
+
+mutation let a late initializer replace a subsequent ordinary save
+detects Preserved
+only after-edit
+- /\ IF row = "null"
++ /\ IF row \in {"null", "edited"}
+
+mutation report a conflict even when the insert succeeded
+detects Confirmed
+only first-load
+- /\ pc' = [pc EXCEPT ![t] = IF inserts' # inserts THEN "200" ELSE "412"]
++ /\ pc' = [pc EXCEPT ![t] = "412"]
+
+mutation report the rejected initializer as a successful create
+detects Confirmed
+only competing
+- /\ Advance(t, IF pc[t] = "200" THEN "created" ELSE "conflict")
++ /\ Advance(t, "created")
+
+mutation leave the losing load waiting for a successful response
+detects Settles
+only race-progress
+- /\ pc[t] \in {"200", "412"}
++ /\ pc[t] = "200"
+
+mutation replay the winning request as an ordinary save
+detects Preserved
+only repeated-put
+- /\ IF row = "null"
++ /\ IF row = "null" \/ row = t
+
+mutation clear the committed workspace during recovery
+detects Preserved
+only after-commit
+- Restart == /\ server = "down" /\ server' = "restarted"
+-            /\ UNCHANGED <<pc, body, storage, repeated>>
++ Restart == /\ server = "down" /\ server' = "restarted"
++            /\ row' = "null" /\ UNCHANGED <<pc, body, inserts, edited, repeated>>

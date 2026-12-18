@@ -1,0 +1,88 @@
+mutation allow a second job while execute awaits the first
+detects Exclusive
+only overlap-distinct
+- ELSE IF busy
++ ELSE IF FALSE
+
+mutation let an unknown handler outcome escape
+detects TypeOK
+only overlap-distinct
+- ![i] = "busy"
++ ![i] = "queued"
+
+mutation forget pending reservations when reopening SQLite
+detects DispatchOnce
+only orphan-running
+-   /\ UNCHANGED <<jobs, history, pc, busy, crashes>>
++   /\ jobs' = [k \in Ids |-> IF jobs[k].result = "pending" THEN Empty ELSE jobs[k]]
++   /\ UNCHANGED <<history, pc, busy, crashes>>
+
+mutation retry permanent failures for a previously used id
+detects DispatchOnce
+only replay-failure
+- IF jobs[k] # Empty
++ IF jobs[k] # Empty /\ jobs[k].result # "error"
+
+mutation invoke execute before persisting the reservation
+detects Reserved
+only single
+- jobs' = [jobs EXCEPT ![k] = [request |-> Body(i), result |-> "pending", usage |-> FALSE]]
++ UNCHANGED jobs
+
+mutation charge again when delivering the cached reply
+detects UsageOnce
+only replay-success
+-   /\ UNCHANGED <<online, crashes, history>>
++   /\ UNCHANGED <<online, crashes, dispatches>>
++   /\ writes' = IF jobs[k].result = "ok" THEN [writes EXCEPT ![k] = @ + 1] ELSE writes
+
+mutation accept any body matching the id
+detects ReplaySafe
+only wrong-body
+- IF row.request # Body(i)
++ IF FALSE
+
+mutation replay an error as a success
+detects ReplaySafe
+only replay-failure
+- ELSE IF row.result = "error" THEN "cachedError"
++ ELSE IF row.result = "error" THEN "cachedOK"
+
+mutation expose a pending reservation as a completed response
+detects ReplaySafe
+only overlap-duplicate
+- ELSE IF row.result = "pending" THEN Pending(i)
++ ELSE IF row.result = "pending" THEN "cachedOK"
+
+mutation acknowledge success before persisting the response
+detects ReplaySafe
+only single
+-   /\ jobs' = [jobs EXCEPT ![Id(i)].result = result]
+-   /\ pc' = [pc EXCEPT ![i] = "committed"]
++   /\ UNCHANGED jobs
++   /\ pc' = [pc EXCEPT ![i] = result]
+
+mutation leak the busy flag on error
+detects Released
+only exception
+-   /\ busy' = FALSE
+-   /\ UNCHANGED <<jobs, history, online, crashes>>
++   /\ busy' = (jobs[Id(i)].result = "error")
++   /\ UNCHANGED <<jobs, history, online, crashes>>
+
+mutation reject cached requests instead of returning the completed reply
+detects reach:Replayed
+- THEN "cachedError" ELSE "cachedOK"
++ THEN "cachedError" ELSE "blocked"
+
+mutation clear prior usage after an asset error
+detects UsageOnce
+only asset-error
+- jobs' = [jobs EXCEPT ![Id(i)].result = result]
++ jobs' = [jobs EXCEPT ![Id(i)].result = result, ![Id(i)].usage = IF result = "error" THEN FALSE ELSE @]
+
+mutation retry pending jobs after restart even when usage was recorded
+detects DispatchOnce
+only orphan-recorded
+- IF jobs[k] # Empty
++ IF jobs[k] # Empty /\ ~(jobs[k].result = "pending" /\ jobs[k].usage /\ crashes > 0)

@@ -1,0 +1,45 @@
+mutation resend the already acknowledged object
+detects TypeOK
+only drain
+- Put(dirty', "loop")
++ Put(ack', "loop")
+
+mutation ignore the active flush
+detects SingleFlight
+only overlap
+- IF sending \/ dirty = 0
++ IF dirty = 0
+
+mutation clear the newer edit when an older PUT finishes
+detects KeepLatest
+only overlap
+- dirty' = IF Head(pending).snapshot = dirty THEN 0 ELSE dirty
++ dirty' = 0
+
+mutation discard unsaved edits on rejection
+detects KeepLatest
+only burst
+- UNCHANGED <<latest, timer, dirty, ack>>
++ dirty' = 0 /\ UNCHANGED <<latest, timer, ack>>
+
+mutation show saved before the next PUT completes
+detects SavedIsCurrent
+only drain
+- save' = IF sending' THEN save ELSE "saved"
++ save' = "saved"
+
+mutation leave debounce unscheduled
+detects Settles
+only success
+- timer' = TRUE
++ timer' = FALSE
+
+mutation do not start a second PUT after an older reply
+detects reach:FollowUp
+- sending' = (dirty' # 0)
++ sending' = FALSE
+
+mutation ignore retry clicks after a failure
+detects reach:ManualRetry
+- Manual == dirty # 0
++ Manual == dirty # 0 /\ save # "failed"

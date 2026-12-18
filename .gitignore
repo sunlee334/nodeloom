@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env*
+!.env.example
+*.log
+.DS_Store
+.beads/
+.beads.gate.lock
+test-results/
+playwright-report/
+
+lean/.lake/

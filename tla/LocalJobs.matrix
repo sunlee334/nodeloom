@@ -1,0 +1,35 @@
+spec LocalJobs.tla
+check INVARIANTS TypeOK Exclusive DispatchOnce UsageOnce Reserved ReplaySafe
+reach DuplicateBlocked | overlap-duplicate
+reach OtherBusy | overlap-distinct
+reach Conflict | wrong-body
+reach Replayed | replay-success
+reach ErrorReplayed | replay-failure
+reach SaveFailed | asset-error
+reach BeforeDispatch | orphan-reserved
+reach AfterDispatch | orphan-running
+reach AfterUsage | orphan-recorded
+reach BeforeReply | orphan-committed
+run empty             | Calls=0 Keys=0 Changed={} FailAt={} Crashes=0
+run single            | Calls=1 Keys=1 Changed={} FailAt={} Crashes=0
+run overlap-duplicate | Calls=2 Keys=1 Changed={} FailAt={} Crashes=0
+run overlap-distinct  | Calls=2 Keys=2 Changed={} FailAt={} Crashes=0
+run wrong-body        | Calls=2 Keys=1 Changed={2} FailAt={} Crashes=0
+run replay-success    | Calls=2 Keys=1 Changed={} FailAt={} Crashes=0
+run replay-failure    | Calls=2 Keys=1 Changed={} FailAt={1} Crashes=0
+run asset-error       | Calls=1 Keys=1 Changed={} FailAt={1} Crashes=0
+run orphan-reserved   | Calls=2 Keys=1 Changed={} FailAt={} Crashes=1
+run orphan-running    | Calls=2 Keys=1 Changed={} FailAt={} Crashes=1
+run orphan-recorded   | Calls=2 Keys=1 Changed={} FailAt={} Crashes=1
+run orphan-committed  | Calls=2 Keys=1 Changed={} FailAt={} Crashes=1
+run two-retries       | Calls=3 Keys=1 Changed={} FailAt={1} Crashes=2
+run mixed-requests    | Calls=5 Keys=2 Changed={} FailAt={} Crashes=0
+run changed-fault     | Calls=2 Keys=1 Changed={2} FailAt={1} Crashes=0
+run changed-restart   | Calls=2 Keys=1 Changed={2} FailAt={} Crashes=1
+run distinct-faults   | Calls=3 Keys=2 Changed={} FailAt={1,2} Crashes=1
+
+spec LocalJobs.tla
+check PROPERTY Released
+run completion        | Calls=1 Keys=1 Changed={} FailAt={} Crashes=0
+run exception         | Calls=1 Keys=1 Changed={} FailAt={1} Crashes=0
+run recovery          | Calls=2 Keys=1 Changed={} FailAt={} Crashes=1

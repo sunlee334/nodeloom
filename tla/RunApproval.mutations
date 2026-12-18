@@ -1,0 +1,65 @@
+mutation accept another proposal after the final attempt
+detects TypeOK
+only no-proposal
+- /\ pc \in Inactive /\ attempt < Attempts
++ /\ pc \in Inactive /\ attempt <= Attempts
+
+mutation nodeloom-3uc confirm the edited canvas using the previous estimate
+detects ApprovedInputs
+only changed-setting
+- /\ IF proposal # inputs
++ /\ IF FALSE
+
+mutation nodeloom-2wa persist the preview so a restart skips the choice
+detects ExplicitChoice
+only restart-preview
+- /\ draft' = asset /\ UNCHANGED selected
++ /\ draft' = asset /\ selected' = asset
+
+mutation commit a gallery click after Stop without explicit confirmation
+detects PreviewIsLocal
+only restart-preview
+- /\ draft' = asset /\ UNCHANGED selected
++ /\ draft' = asset /\ selected' = IF pc = "stopped" THEN asset ELSE selected
+
+mutation send a downstream job while still previewing a candidate
+detects ExplicitChoice
+only preview-only
+- /\ UNCHANGED <<pc, dialog, resolver, reply, aborted, sent, stoppedPreview>>
++ /\ sent' = asset /\ UNCHANGED <<pc, dialog, resolver, reply, aborted, stoppedPreview>>
+
+mutation leave the previous resolver live after Stop
+detects OwnsResolver
+only stop-after-resume
+- /\ aborted' = TRUE /\ resolver' = FALSE
++ /\ aborted' = TRUE /\ UNCHANGED resolver
+
+mutation accept the resolved candidate even if Stop beat the continuation
+detects ExplicitChoice
+only stop-after-resume
+- /\ IF pc = "aborting" \/ aborted
++ /\ IF pc = "aborting"
+
+mutation omit candidate validation
+detects ExplicitChoice
+only unknown-asset
+- ELSE IF reply \notin Candidates
++ ELSE IF FALSE
+
+mutation send the first candidate regardless of the choice
+detects ExplicitChoice
+only send-second
+- /\ selected' = reply /\ Dispatch(reply)
++ /\ selected' = reply /\ Dispatch(1)
+
+mutation fail to interrupt a pending choice on Stop
+detects ChoiceReturns
+only finish-stop
+- /\ pc' = IF pc = "choosing" THEN "aborting" ELSE pc
++ /\ UNCHANGED pc
+
+mutation lose the continuation after resume
+detects ChoiceReturns
+only finish-choice
+- /\ pc \in Awake
++ /\ pc = "aborting"

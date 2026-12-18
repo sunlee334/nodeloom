@@ -1,0 +1,24 @@
+spec UploadTarget.tla
+check INVARIANTS TypeOK Library NoDangling OriginalOnly Placement
+reach Deleted | deleted-target
+run deleted-target | Target="image" Options={"delete"} FailAt={}
+reach Switched | other-canvas
+run other-canvas | Target="none" Options={"switch"} FailAt={}
+reach Patched | replace-image
+run replace-image | Target="image" Options={} FailAt={}
+reach Wired | attach-input
+run attach-input | Target="input" Options={} FailAt={}
+reach Inserted | free-drop
+run free-drop | Target="none" Options={} FailAt={}
+reach Rejected | upload-error
+run upload-error | Target="image" Options={} FailAt={1}
+
+run delete-switch | Target="input" Options={"delete","switch"} FailAt={}
+run delete-error | Target="image" Options={"delete"} FailAt={1}
+run switch-error | Target="none" Options={"switch"} FailAt={1}
+
+spec UploadTarget.tla
+check PROPERTY Returns
+run finish-delete | Target="image" Options={"delete"} FailAt={}
+run finish-switch | Target="none" Options={"switch"} FailAt={}
+run finish-error | Target="image" Options={} FailAt={1}

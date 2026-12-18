@@ -1,0 +1,31 @@
+spec BatchRetry.tla
+check INVARIANTS TypeOK OnlyMissing SavedResults QuotedWork
+
+# Zero new jobs after a completed call. One sequential worker per canvas.
+reach CacheHit | cached-call
+run cached-call | Items=1 Width=1 Attempts=2 Modes={"same"} FailAt={} StopAt={}
+reach FailedPrefix | rejected-job
+run rejected-job | Items=2 Width=1 Attempts=1 Modes={"same"} FailAt={2} StopAt={}
+reach StoppedPrefix | cancelled-job
+run cancelled-job | Items=2 Width=1 Attempts=1 Modes={"same"} FailAt={} StopAt={2}
+reach Resumed | retry-suffix
+run retry-suffix | Items=2 Width=2 Attempts=2 Modes={"same"} FailAt={2} StopAt={}
+reach Forced | fresh-run
+run fresh-run | Items=2 Width=1 Attempts=2 Modes={"same","force"} FailAt={2} StopAt={}
+reach Changed | edited-input
+run edited-input | Items=2 Width=1 Attempts=2 Modes={"same","edit"} FailAt={2} StopAt={}
+reach NewerThanBatch | replaced-cache
+run replaced-cache | Items=2 Width=1 Attempts=3 Modes={"same","force"} FailAt={2} StopAt={}
+
+# Repeated calls and pairs of failure, Stop, changed input and force.
+run two-retries | Items=3 Width=2 Attempts=3 Modes={"same"} FailAt={1,2,3} StopAt={1,2,3}
+run stop-force | Items=2 Width=1 Attempts=2 Modes={"same","force"} FailAt={} StopAt={1,2}
+run stop-edit | Items=2 Width=1 Attempts=2 Modes={"same","edit"} FailAt={} StopAt={1,2}
+run edit-force | Items=2 Width=1 Attempts=3 Modes={"same","edit","force"} FailAt={} StopAt={}
+run long-batch | Items=5 Width=10 Attempts=2 Modes={"same"} FailAt={1,2,3,4,5} StopAt={}
+
+spec BatchRetry.tla
+check PROPERTY Returns
+run finish | Items=1 Width=1 Attempts=1 Modes={"same"} FailAt={} StopAt={}
+run reject | Items=2 Width=1 Attempts=2 Modes={"same"} FailAt={1,2} StopAt={}
+run stop | Items=2 Width=1 Attempts=2 Modes={"same"} FailAt={} StopAt={1,2}

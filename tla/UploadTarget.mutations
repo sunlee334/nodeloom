@@ -1,0 +1,53 @@
+mutation nodeloom-cp8 omit the missing destination guard and wire to a deleted node
+detects NoDangling
+only deleted-target
+- IF Target # "none" /\ ~present THEN {}
++ IF FALSE THEN {}
+
+mutation forget the image node when committing the edge
+detects TypeOK
+only attach-input
+- ELSE {"insert", "wire"}
++ ELSE {"wire"}
+
+mutation skip the library update after a canvas switch
+detects Library
+only other-canvas
+- ELSE /\ pc' = "uploaded" /\ kept' = TRUE
++ ELSE /\ pc' = "uploaded" /\ kept' = original
+
+mutation add the image to the newly active canvas
+detects OriginalOnly
+only other-canvas
+- /\ changes' = IF original THEN AddImage ELSE {}
++ /\ changes' = AddImage
+
+mutation replace a deleted target with a standalone image
+detects Placement
+only deleted-target
+- IF Target # "none" /\ ~present THEN {}
++ IF Target # "none" /\ ~present THEN {"insert"}
+
+mutation add an extra node instead of replacing an image
+detects Placement
+only replace-image
+- ELSE IF present /\ Target = "image" THEN {"patch"}
++ ELSE IF present /\ Target = "image" THEN {"insert"}
+
+mutation omit the input edge
+detects Placement
+only attach-input
+- ELSE {"insert", "wire"}
++ ELSE {"insert"}
+
+mutation discard drops without a destination
+detects Placement
+only free-drop
+- ELSE IF Target = "none" THEN {"insert"}
++ ELSE IF Target = "none" THEN {}
+
+mutation never finish a rejected upload
+detects Returns
+only finish-error
+- THEN /\ pc' = "failed" /\ UNCHANGED <<kept, changes>>
++ THEN /\ pc' = "waiting" /\ UNCHANGED <<kept, changes>>

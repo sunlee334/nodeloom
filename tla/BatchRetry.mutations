@@ -1,0 +1,67 @@
+mutation send one job past the last lane
+detects TypeOK
+only cached-call
+- /\ IF Current < Items
++ /\ IF Current <= Items
+
+mutation before the fix a retry resent every successful lane
+detects OnlyMissing
+only retry-suffix
+- /\ LET resume == IF choice # "force" /\ Matches(partial, signature') THEN partial ELSE <<>>
++ /\ LET resume == <<>>
+
+mutation reuse an earlier prefix after the request order changed
+detects OnlyMissing
+only edited-input
+- /\ LET resume == IF choice # "force" /\ Matches(partial, signature') THEN partial ELSE <<>>
++ /\ LET resume == IF choice # "force" THEN partial ELSE <<>>
+
+mutation reuse partial results during force
+detects OnlyMissing
+only fresh-run
+- /\ LET resume == IF choice # "force" /\ Matches(partial, signature') THEN partial ELSE <<>>
++ /\ LET resume == IF Matches(partial, signature') THEN partial ELSE <<>>
+
+mutation the old complete cache hides a newer partial forced rerun
+detects OnlyMissing
+only replaced-cache
+- cached == choice # "force" /\ resume = <<>> /\ Matches(batch, signature')
++ cached == choice # "force" /\ Matches(batch, signature')
+
+mutation before the fix a failed run left no saved prefix
+detects SavedResults
+only rejected-job
+- THEN /\ partial' = outputs'
++ THEN /\ UNCHANGED partial
+
+mutation lose the saved results on Stop
+detects SavedResults
+only cancelled-job
+- /\ UNCHANGED <<store, frame, outputs, sent>>
++ /\ partial' = <<>> /\ UNCHANGED <<batch, frame, outputs, sent>>
+
+mutation publish only this call's outputs when it finishes
+detects SavedResults
+only retry-suffix
+- IN /\ outputs' = resume
++ IN /\ outputs' = <<>>
+
+mutation quote the full price again on a retry
+detects QuotedWork
+only retry-suffix
+- /\ quote' = [cost |-> jobs, images |-> jobs * Width,
++ /\ quote' = [cost |-> Items, images |-> jobs * Width,
+
+mutation omit the saved images from the downstream width
+detects QuotedWork
+only retry-suffix
+- downstream |-> Len(resume) * Width + jobs * Width]
++ downstream |-> jobs * Width]
+
+mutation never resume after the last response
+detects Returns
+only finish
+- Success ==
+-   /\ pc = "waiting"
++ Success ==
++   /\ pc = "waiting" /\ Current < Items

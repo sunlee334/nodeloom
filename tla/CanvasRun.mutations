@@ -1,0 +1,66 @@
+mutation dispatch an extra job after the last result
+detects TypeOK
+only select-path
+- /\ IF At(i) = Items
++ /\ IF At(i) > Items
+
+mutation admit a competing run on the same canvas
+detects Exclusive
+only overlap
+- /\ IF Stopped(i) \/ running # 0 \/ Items = 0
++ /\ IF Stopped(i) \/ Items = 0
+
+mutation release the canvas only on success
+detects Exclusive
+only failed-run
+- /\ running' = 0
++ /\ running' = IF result = "success" THEN 0 ELSE running
+
+mutation start the first job on a pre-aborted signal
+detects NoAfterStop
+only prior-stop
+- /\ IF Stopped(i) \/ running # 0 \/ Items = 0
++ /\ IF running # 0 \/ Items = 0
+
+mutation apply a reply and dispatch its successor without rechecking the signal
+detects NoAfterStop
+only stop-selection
+- /\ IF pc[i] = "interrupted" \/ Stopped(i)
++ /\ IF pc[i] = "interrupted"
+
+mutation dispatch the downstream job when cancellation wins a choice
+detects NoAfterStop
+only stop-selection
+- THEN /\ Finish(i, "aborted")
++ THEN /\ IF At(i) < Items /\ sent[i][At(i)] = "choice" THEN Dispatch(i, At(i) + 1) ELSE Finish(i, "aborted")
+
+mutation apply the abandoned job result to a restarted canvas
+detects NoAfterStop
+only late-job
+- /\ UNCHANGED <<running, pc, effects, frozen>>
++ /\ patched' = IF running # 0 /\ running # i THEN [patched EXCEPT ![i] = @ + 1] ELSE patched
++ /\ UNCHANGED <<running, pc, sent, frozen>>
+
+mutation dispatch a job instead of waiting for Select
+detects InOrder
+only select-path
+- /\ sent' = [sent EXCEPT ![i] = Append(@, IF k \in ChoiceAt THEN "choice" ELSE "job")]
++ /\ sent' = [sent EXCEPT ![i] = Append(@, "job")]
+
+mutation forget to race the choice promise against Stop
+detects StopReturns
+only choice-cancel
+- /\ IF pc[i] = "wait"
++ /\ IF WaitingFor(i, "job")
+
+mutation treat a failed job as a valid reply
+detects ErrorReturns
+only job-rejection
+- ELSE IF pc[i] = "error"
++ ELSE IF FALSE
+
+mutation omit running.delete after success
+detects RunReturns
+only completion
+- /\ running' = 0
++ /\ running' = IF result = "success" THEN running ELSE 0

@@ -1,0 +1,27 @@
+spec RunApproval.tla
+check INVARIANTS TypeOK ApprovedInputs OwnsResolver PreviewIsLocal ExplicitChoice
+
+run no-proposal | Attempts=0 Images=0 AllowEdit=0 AllowStop=0 FailAt={}
+reach ChangedRejected | changed-setting
+run changed-setting | Attempts=1 Images=1 AllowEdit=1 AllowStop=0 FailAt={}
+reach PreviewWaiting | preview-only
+run preview-only | Attempts=1 Images=2 AllowEdit=0 AllowStop=0 FailAt={}
+reach SecondSent | send-second
+run send-second | Attempts=1 Images=2 AllowEdit=0 AllowStop=0 FailAt={}
+reach Interrupted | stop-after-resume
+run stop-after-resume | Attempts=1 Images=1 AllowEdit=0 AllowStop=1 FailAt={}
+reach RestartWaiting | restart-preview
+run restart-preview | Attempts=2 Images=2 AllowEdit=0 AllowStop=1 FailAt={}
+reach BadCandidate | unknown-asset
+run unknown-asset | Attempts=1 Images=1 AllowEdit=0 AllowStop=0 FailAt={1}
+
+run edit-stop | Attempts=2 Images=3 AllowEdit=1 AllowStop=1 FailAt={}
+run edit-invalid | Attempts=2 Images=5 AllowEdit=1 AllowStop=0 FailAt={1,2}
+run stop-invalid | Attempts=3 Images=2 AllowEdit=0 AllowStop=1 FailAt={1,2,3}
+run full-batch | Attempts=1 Images=10 AllowEdit=0 AllowStop=0 FailAt={}
+
+spec RunApproval.tla
+check PROPERTY ChoiceReturns
+run finish-choice | Attempts=1 Images=2 AllowEdit=0 AllowStop=0 FailAt={}
+run finish-stop | Attempts=1 Images=1 AllowEdit=0 AllowStop=1 FailAt={}
+run finish-invalid | Attempts=1 Images=1 AllowEdit=0 AllowStop=0 FailAt={1}

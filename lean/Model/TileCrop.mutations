@@ -1,0 +1,39 @@
+mutation emit an empty tile at the end
+- if x < length then
++ if x ≤ length then
+
+mutation stop before a final one-pixel tile
+- if x < length then
++ if x + 1 < length then
+
+mutation overlap adjacent tiles
+- :: tiles length (x + 128)
++ :: tiles length (x + 127)
+
+mutation leave a gap between adjacent tiles
+- :: tiles length (x + 128)
++ :: tiles length (x + 129)
+
+mutation ignore the short final width
+- let width := min 128 (length - x)
++ let width := 128
+
+mutation read before the input
+- let left := max 0 (x - 12)
++ let left := x - 12
+
+mutation read past the input
+- let right := min length (x + width + 12)
++ let right := x + width + 12
+
+mutation omit right context
+- let right := min length (x + width + 12)
++ let right := min length (x + width)
+
+mutation leave the crop offset unscaled
+- 2 * (x - left), 2 * width⟩
++ x - left, 2 * width⟩
+
+mutation lose the last output pixel
+- 2 * width⟩ :: tiles
++ 2 * width - 1⟩ :: tiles
