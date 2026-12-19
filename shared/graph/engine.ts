@@ -3,6 +3,7 @@ import type { Block, Canvas, Data, GPTDefaults, GPTModel, Graph, Job, Kind, Phas
 import { resolveGPT } from '../gpt.ts'
 import type { RunJob } from '../history'
 import { promptTokens } from './mentions.ts'
+import { facePriority, faceRole, naturalPhoto } from './guidance.ts'
 import { nodeCatalog } from './nodeTypes.ts'
 import { estimateJob } from '../price.ts'
 
@@ -208,20 +209,24 @@ function collect({ parents, pendingChoices }: Index, target: Block, strict: bool
     if (ref) ref.ids = [pin]
     else if (strict) throw new InputError(target, t('복원한 입력 이미지가 변경되었습니다. 입력 고정을 해제해 주세요.', 'The restored input image has changed. Unpin the input.'))
   }
-  return { refs: ordered, parts }
+  const guidance = target.data.kind === 'generate' && parts.length ? target.data.guidance : undefined
+  return { refs: ordered, parts, guidance }
 }
 
-function compile({ refs, parts }: ReturnType<typeof collect>, lane?: { ref: Reference; id: string }) {
+function compile({ refs, parts, guidance }: ReturnType<typeof collect>, lane?: { ref: Reference; id: string }) {
   const images = new Map<string, number>()
   const labels = new Map<string, string>()
+  const faces = new Set<number>()
   for (const ref of refs) {
     const { id, data } = ref.source
+    const face = guidance?.facePriority && faceRole.test(data.role ?? '')
     const ids = ref === lane?.ref ? [lane.id] : ref.ids
     const positions: number[] = []
     for (const asset of ids) {
       const position = images.get(asset) ?? images.size + 1
       images.set(asset, position)
       positions.push(position)
+      if (face) faces.add(position)
     }
     if (positions.length) {
       const role = data.role ? ` · ${data.role}` : ''
@@ -237,6 +242,12 @@ function compile({ refs, parts }: ReturnType<typeof collect>, lane?: { ref: Refe
   for (const { source } of refs) {
     const label = labels.get(source.id)
     if (label && source.data.kind === 'image' && !source.data.omitLabel && !mentioned.has(source.id)) lines.push(label)
+  }
+  if (faces.size || guidance?.naturalPhoto) {
+    const existing = lines.flatMap(text => text.split(/\r?\n/))
+    const identity = faces.size ? facePriority(faces) : undefined
+    if (identity && !existing.includes(identity)) lines.unshift(identity)
+    if (guidance?.naturalPhoto && !existing.includes(naturalPhoto)) lines.push(naturalPhoto)
   }
   return { images: [...images.keys()], text: lines.join('\n') }
 }

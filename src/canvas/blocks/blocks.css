@@ -567,6 +567,9 @@
   font-size: 12px;
   cursor: pointer;
 }
+.nl-row .nl-reference {
+  margin: 0 8px 0 0;
+}
 .nl-block .nl-reference input {
   width: 14px;
   height: 14px;

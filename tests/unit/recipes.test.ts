@@ -65,7 +65,13 @@ test('the frozen path includes groups, Select and AI results at dispatch, exclud
   note.parentId = group.id
   const prompt = block('prompt', 400, 0, { text: '@[' + source.id + '] 입히기' })
   const ai = block('assistant', 400, 300, { text: '수정', resultText: '지난 AI 응답' })
-  const target = block('generate', 800, 0, { text: '장면', count: 2, selected: 'old', batch: ['old'] })
+  const target = block('generate', 800, 0, {
+    text: '장면',
+    count: 2,
+    selected: 'old',
+    batch: ['old'],
+    guidance: undefined,
+  })
   const after = block('output', 1200, 0)
   canvas.nodes = [group, source, note, prompt, ai, target, after]
   canvas.edges = [

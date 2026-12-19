@@ -459,6 +459,7 @@ function Model({ id, data }: BodyProps) {
 function Generator({ id, data }: BodyProps) {
   const { patch, status } = useBlocks()
   const choice = useImageChoice(id, data)
+  const guidance = data.guidance ?? { facePriority: false, naturalPhoto: false }
   const dimensions =
     data.ratio === '2:3' ? '1024 × 1536' : data.ratio === '3:2' ? '1536 × 1024' : '1024 × 1024'
   const quality = (
@@ -487,6 +488,36 @@ function Generator({ id, data }: BodyProps) {
     <>
       <Results id={id} data={data} {...choice} />
       <PromptEditor id={id} data={data} />
+      <div className="nl-row nodrag">
+        <label
+          className="nl-reference"
+          title={t(
+            '인물 역할의 참조 사진을 얼굴 기준으로 사용합니다.',
+            'Use Person references for facial identity.',
+          )}
+        >
+          <input
+            type="checkbox"
+            checked={guidance.facePriority}
+            onChange={(e) => patch(id, { guidance: { ...guidance, facePriority: e.target.checked } })}
+          />
+          {t('얼굴 우선', 'Face priority')}
+        </label>
+        <label
+          className="nl-reference"
+          title={t(
+            '과한 보정을 피하고 빛과 질감을 살립니다.',
+            'Keep natural light and texture without heavy retouching.',
+          )}
+        >
+          <input
+            type="checkbox"
+            checked={guidance.naturalPhoto}
+            onChange={(e) => patch(id, { guidance: { ...guidance, naturalPhoto: e.target.checked } })}
+          />
+          {t('자연스러운 사진', 'Natural photo')}
+        </label>
+      </div>
       <div className={status.chatgpt ? 'nl-gpt-image nodrag' : 'nl-row nodrag'}>
         <Model id={id} data={data} />
         <label

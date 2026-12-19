@@ -9,7 +9,7 @@ function settings(job: Job): Graph {
   const references = job.images.map((assetId, i) =>
     block('image', 0, i * 360, { title: t('참조 ', 'Reference ') + (i + 1), assetId, omitLabel: true }),
   )
-  const target = block(job.kind, references.length ? 380 : 0, 0, { text: job.prompt })
+  const target = block(job.kind, references.length ? 380 : 0, 0, { text: job.prompt, guidance: undefined })
   const literals = mentionIds(target.data)
   if (literals.length) target.data.literalMentions = literals
   target.id = job.node

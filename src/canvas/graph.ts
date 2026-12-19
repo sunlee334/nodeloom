@@ -7,7 +7,15 @@ import type { Block, Graph, Data, Kind, Canvas } from '../../shared/model'
 
 export function block(kind: Kind, x: number, y: number, change: Partial<Data> = {}): Block {
   const opts: Partial<Data> =
-    kind === 'generate' ? { mode: 'auto', ratio: '1:1', count: 1, quality: 'medium' } : {}
+    kind === 'generate'
+      ? {
+          mode: 'auto',
+          ratio: '1:1',
+          count: 1,
+          quality: 'medium',
+          guidance: { facePriority: true, naturalPhoto: true },
+        }
+      : {}
   return {
     id: uid(),
     type: 'block',

@@ -49,6 +49,7 @@ export type Data = {
   literalMentions?: string[]
   role?: string
   omitLabel?: boolean
+  guidance?: { facePriority: boolean; naturalPhoto: boolean }
   optimizeReferences?:boolean
   pinnedInput?: string
   assetId?: string

@@ -40,6 +40,7 @@ test('All 출력은 요청마다 참조 이미지와 복사할 프롬프트의 �
   source.data.mode = 'all'
   const target = block('generate', 1214, 60, {
     title: '변형',
+    guidance: { facePriority: false, naturalPhoto: false },
     text: `@[${source.id}] 와 @[${background.id}]`,
   })
   canvas.nodes.push(target)

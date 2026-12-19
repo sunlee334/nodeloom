@@ -73,13 +73,17 @@ Skip `codex login` if Codex already uses your ChatGPT account. Keep the helper t
 
 ## Generate variations from two references
 
-1. In **ChatGPT settings**, choose a model and reasoning effort for **Default image** and **Default text**. Individual AI nodes can override either setting. Choose **Default** on the node to follow the workspace again.
+1. In **ChatGPT settings**, choose a model and reasoning effort for **Default image** and **Default text**. Both use **Extra high** (`xhigh`) when available and the model's own default otherwise. Individual AI nodes can override either setting. Choose **Default** on the node to follow the workspace again.
 2. Drop two images onto a new canvas. Double-click their node titles to rename them `Portrait` and `Wardrobe`. Set their **Image role** fields to `Person` and `Outfit`.
 3. Double-click empty space and add a **Prompt**. Type `@` and pick each node from the menu to create its connection. Try “Keep the face and expression from `@Portrait`. Use the jacket from `@Wardrobe`.”
 4. Connect **Prompt** to **Image Generator**. Add a variation in the generator, such as *Use soft morning light.* Choose the image count, aspect ratio, and quality. Click **Generate image**, review the request count, and confirm.
 5. Select a thumbnail and connect the generator to another **Image Generator** to change the pose. To keep a specific reference while you explore other variations, drag its thumbnail onto the canvas as an independent **Image** node.
 
 Open **Node settings** on the generator to check the numbered references and copy the final prompt. Click a reference to inspect its original. If an upstream node sends multiple images with **All**, use **Request** to inspect each set of references and copy its prompt.
+
+New generators start with two independent options enabled. **Face priority** uses the numbered **Person** references to guide facial features and asks the model to ignore faces in pose, outfit, and other references. **Natural photo** asks for realistic light and texture and limits retouching in photos. You can turn either option on for an older node. Restoring a saved result preserves its original prompt.
+
+For a recurring character, connect the same clear face references to a shared **Prompt**. Give the other images roles such as **Pose** or **Outfit**. If a pose photo contains a different face, try a copy with its facial features obscured. Use **Compare** to check each result against the original character. These instructions guide the model and cannot guarantee a match.
 
 You can also wire images directly to the generator. Nodeloom combines ordinary references in input order and attaches each asset ID once per request. The selected GPT directs the built-in image tool. Aspect ratio and quality are requests, so the output can vary.
 

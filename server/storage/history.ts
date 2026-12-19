@@ -12,6 +12,7 @@ const graph = z.object({
     id, position: point, parentId: id.optional(),
     data: z.looseObject({
       kind: z.enum(kinds), title: z.string(), text: z.string().optional(),
+      guidance: z.object({ facePriority: z.boolean(), naturalPhoto: z.boolean() }).optional(),
       optimizeReferences:z.boolean().optional(),gpt: gptChoice.optional(), effort: id.optional(), literalMentions: z.array(z.string()).optional(),
       assetId: id.optional(), selected: id.optional(), batch: z.array(id).optional(), history: z.array(id).optional(),
       resultText: z.string().optional(), mode: z.enum(['auto', 'select', 'all']).optional(),
