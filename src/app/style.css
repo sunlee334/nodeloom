@@ -160,16 +160,6 @@ input[type='checkbox'] {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.crumb span {
-  max-width: 16vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.crumb i {
-  font-style: normal;
-  color: #64646e;
-  margin: 0 3px 0 10px;
-}
 .crumb svg:last-child {
   width: 15px;
 }
@@ -739,43 +729,32 @@ input[type='checkbox'] {
   width: 100%;
   color: white;
 }
-.project-form {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.canvas-form {
+  grid-template-columns: minmax(0, 1fr);
 }
-.project-form .row {
-  grid-column: 1 / -1;
-}
-.project-search {
+.canvas-search {
   margin-top: 18px;
 }
 .search:focus-within {
   border-color: var(--accent);
 }
-.project-search input::-webkit-search-cancel-button {
+.canvas-search input::-webkit-search-cancel-button {
   display: none;
 }
-.project-search button {
+.canvas-search button {
   padding: 4px;
 }
-.project-item button span {
+.canvas-item button span {
   text-align: left;
   margin-right: auto;
 }
-.project-item small {
-  display: block;
-  font-size: 12px;
-  color: #b6b5be;
-}
-.project-example {
+.canvas-example {
   margin-top: 10px;
   color: #cbc8d8;
   font-size: 13px;
 }
 @media (max-width: 480px) {
-  .project-form {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .project-form .row {
+  .canvas-form .row {
     flex-wrap: wrap;
   }
 }
@@ -959,7 +938,6 @@ input[type='checkbox'] {
   word-break: keep-all;
 }
 @media (max-width: 1310px) {
-  .topbar:has(.usage) .crumb span,
   .topbar:has(.usage) .language-picker span,
   .topbar:has(.usage) .language-picker svg:last-of-type {
     display: none;
@@ -970,8 +948,7 @@ input[type='checkbox'] {
     display: none;
   }
   .language-picker span,
-  .language-picker svg:last-of-type,
-  .crumb span {
+  .language-picker svg:last-of-type {
     display: none;
   }
   .topbar .divider {

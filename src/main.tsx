@@ -26,7 +26,7 @@ load()
   .catch((error) =>
     root.render(
       <main className="loader">
-        {t('Canvas를 열 수 없습니다.', 'Could not open the canvas.')} {msg(error)}{' '}
+        {t('캔버스를 열 수 없습니다.', 'Could not open the canvas.')} {msg(error)}{' '}
         <button onClick={() => location.reload()}>{t('다시 시도', 'Retry')}</button>
       </main>,
     ),

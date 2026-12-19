@@ -46,7 +46,7 @@ The first launch upgrades the destination schema, so finish `--verify` **before*
 NODELOOM_DATA="$new" PORT=54173 docker compose up --build -d --wait app
 ```
 
-Open [the trial instance](http://127.0.0.1:54173). Check project names, canvas and template counts, roles, mentions, model settings, the order of results, and saved versions. Search, compare, and download an original and compare its checksum with the source. Use a disposable trial copy for a restore that writes data. Avoid sending new generation requests during verification.
+Open [the trial instance](http://127.0.0.1:54173). Click the canvas name and search for a former project name. Check that the matching canvases appear. Verify canvas and template counts, roles, mentions, model settings, the order of results, and saved versions. Download an original and compare its checksum with the source. Use a disposable trial copy for a restore that writes data. Avoid sending new generation requests during verification.
 
 Before enabling edits, rehearse stopping the trial and restarting the previous image with its original Compose configuration and original data directory. Confirm the old workspace opens. Then stop the previous server, persist the verified new `NODELOOM_DATA` path in your local configuration and start the new app at its usual port. A one-time environment override lasts only for that command.
 

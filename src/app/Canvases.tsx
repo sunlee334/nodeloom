@@ -12,12 +12,12 @@ import {
   Image as ImageIcon,
 } from 'lucide-react'
 import { t } from '../../shared/i18n'
-import { copyGraph, empty } from '../canvas/graph'
+import { availableCanvasName, copyGraph, empty } from '../canvas/graph'
 import type { Workspace, Canvas, Graph, Template } from '../../shared/model'
 import { campaignGraph } from '../campaign/graph'
 import { Dialog, type Close, type PanelProps } from './Dialogs'
 
-export function Projects({
+export function Canvases({
   close,
   workspace: w,
   open,
@@ -31,7 +31,7 @@ export function Projects({
 }: {
   workspace: Workspace
   open: (c: Canvas, add?: boolean) => void
-  rename: (project: string, name: string) => void
+  rename: (name: string) => void
   insert: (t: Template) => void
   insertCampaign: (graph: Graph) => void
   director: () => void
@@ -39,8 +39,7 @@ export function Projects({
   example: () => void
 } & PanelProps) {
   const current = w.canvases.find((c) => c.id === w.active)!
-  const [project, setProject] = useState(current.project),
-    [name, setName] = useState(current.name)
+  const [name, setName] = useState(current.name)
   const [create, setCreate] = useState(false)
   const nameInput = useRef<HTMLInputElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
@@ -48,50 +47,33 @@ export function Projects({
   const term = query.trim().toLowerCase()
   const canvases = w.canvases.filter((c) => (c.project + ' ' + c.name).toLowerCase().includes(term))
   const templates = w.templates.filter((template) => template.name.toLowerCase().includes(term))
-  const searchLabel = t('프로젝트, Canvas, 템플릿 검색', 'Search projects, canvases, and templates')
-  const valid = Boolean(name.trim() && project.trim())
-  const changed = name.trim() !== current.name || project.trim() !== current.project
+  const searchLabel = t('캔버스, 템플릿 검색', 'Search canvases and templates')
+  const trimmed = name.trim()
+  const changed = trimmed !== current.name
+  const canSubmit = trimmed !== '' && (create || changed)
   return (
-    <Dialog title={t('프로젝트와 Canvas', 'Projects and canvases')} close={close} feedback={feedback}>
+    <Dialog title={t('캔버스 관리', 'Manage canvases')} close={close} feedback={feedback}>
       <form
-        className="stack project-form"
+        className="stack canvas-form"
         onSubmit={(e) => {
           e.preventDefault()
-          if (!valid || (!create && !changed)) return
-          if (create) open(empty(project.trim(), name.trim()), true)
-          else rename(project.trim(), name.trim())
+          if (!canSubmit) return
+          if (create) open(empty('', trimmed), true)
+          else rename(trimmed)
         }}
       >
         <label>
-          {t('프로젝트', 'Project')}
-          <input
-            list="project-choices"
-            required
-            value={project}
-            onChange={(e) => setProject(e.target.value)}
-            placeholder={t('기존 또는 새 프로젝트 이름', 'Existing or new project name')}
-          />
-        </label>
-        <datalist id="project-choices">
-          {[...new Set(w.canvases.map((c) => c.project))].map((p) => (
-            <option key={p}>{p}</option>
-          ))}
-        </datalist>
-        <label>
-          {t('Canvas 이름', 'Canvas name')}
+          {t('캔버스 이름', 'Canvas name')}
           <input
             ref={nameInput}
             value={name}
             required
             onChange={(e) => setName(e.target.value)}
-            placeholder={t('새 Canvas 이름', 'New canvas name')}
+            placeholder={t('새 캔버스 이름', 'New canvas name')}
           />
         </label>
         <div className="row">
-          <button
-            className={create || changed ? 'solid' : undefined}
-            disabled={!valid || (!create && !changed)}
-          >
+          <button className={create || changed ? 'solid' : undefined} disabled={!canSubmit}>
             <Check />
             {create ? t('만들기', 'Create') : t('변경 저장', 'Save changes')}
           </button>
@@ -102,15 +84,14 @@ export function Projects({
               if (!create) nameInput.current?.focus()
               setCreate(!create)
               setName(create ? current.name : '')
-              setProject(current.project)
             }}
           >
             <FilePlus2 />
-            {create ? t('취소', 'Cancel') : t('새 Canvas', 'New canvas')}
+            {create ? t('취소', 'Cancel') : t('새 캔버스', 'New canvas')}
           </button>
         </div>
       </form>
-      <div className="search project-search">
+      <div className="search canvas-search">
         <Search />
         <input
           type="search"
@@ -154,28 +135,26 @@ export function Projects({
       )}
       {canvases.length > 0 && (
         <h3>
-          {t('Canvas', 'Canvases')} · {canvases.length}
+          {t('캔버스', 'Canvases')} · {canvases.length}
         </h3>
       )}
       {canvases.map((c) => (
-        <div className="listitem project-item" key={c.id}>
+        <div className="listitem canvas-item" key={c.id}>
           <button
             className={w.active === c.id ? 'current' : ''}
             aria-current={w.active === c.id ? 'page' : undefined}
             onClick={() => open(c)}
           >
             <FolderOpen />
-            <span>
-              <small>{c.project}</small>
-              {c.name}
-            </span>
+            <span>{c.name}</span>
             {w.active === c.id && <Check />}
           </button>
           <button
-            title={t('Canvas 복제', 'Duplicate canvas')}
-            aria-label={t('Canvas 복제', 'Duplicate canvas')}
+            title={t('캔버스 복제', 'Duplicate canvas')}
+            aria-label={t('캔버스 복제', 'Duplicate canvas')}
             onClick={() => {
-              open({ ...empty(c.project, c.name + t(' 복사본', ' copy')), ...copyGraph(c) }, true)
+              const copyName = availableCanvasName(w.canvases, c.name + t(' 복사본', ' copy'))
+              open({ ...empty(c.project, copyName), ...copyGraph(c) }, true)
             }}
           >
             <Files />
@@ -197,9 +176,9 @@ export function Projects({
         </>
       )}
       {!term && (
-        <button className="project-example" onClick={example}>
+        <button className="canvas-example" onClick={example}>
           <ImageIcon />
-          {t('예제 Canvas 추가', 'Add sample canvas')}
+          {t('예제 캔버스 추가', 'Add sample canvas')}
         </button>
       )}
     </Dialog>
@@ -223,7 +202,7 @@ export function SaveTemplate({
       >
         <p>
           {t(
-            `선택한 노드가 있으면 선택 영역을, 없으면 전체 Canvas를 저장합니다. 노드 ${count}개와 내부 연결을 포함하고 생성 이력은 제외합니다.`,
+            `선택한 노드가 있으면 선택 영역을, 없으면 전체 캔버스를 저장합니다. 노드 ${count}개와 내부 연결을 포함하고 생성 이력은 제외합니다.`,
             `Save the selection or the entire canvas if nothing is selected. The template includes ${count} ${count === 1 ? 'node' : 'nodes'} and their connections. It excludes run history.`,
           )}
         </p>

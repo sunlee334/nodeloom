@@ -48,6 +48,7 @@ import { NodePalette, NodeToolbar, type AddPoint, type NodeMenu } from './NodePa
 import {
   block,
   empty,
+  availableCanvasName,
   arrange,
   wire,
   selection,
@@ -62,7 +63,7 @@ import type { Block, Asset, Kind, Graph, Data, Scope } from '../../shared/model'
 import { useExecution } from '../runs/useExecution'
 import { active, type Initial, useWorkspace, referencedAssets } from './workspace'
 import { Dialog, Settings } from './Dialogs'
-import { Projects, SaveTemplate } from './Projects'
+import { Canvases, SaveTemplate } from './Canvases'
 import { Director } from '../campaign/Director'
 import { AdReview } from '../campaign/AdReview'
 import { Library } from './Library'
@@ -74,7 +75,7 @@ import { pending } from '../runs/useQueue'
 import { ResultStudio } from '../studio/ResultStudio'
 import { restoreGraph } from '../studio/recipes'
 import { mentionIds } from '../../shared/graph/mentions'
-import { branchName, forkVersion, freeSpace } from '../studio/restore'
+import { forkVersion, freeSpace } from '../studio/restore'
 import type { RestoreRequest } from '../../shared/history'
 const nodeTypes = { block: BlockView }
 const fitOptions = {
@@ -89,7 +90,7 @@ const fitOptions = {
 } as const
 type Panel =
   | 'queue'
-  | 'projects'
+  | 'canvases'
   | 'library'
   | 'template'
   | 'help'
@@ -437,19 +438,19 @@ export function App(initial: Initial) {
   function restore(request: RestoreRequest) {
     if (busy || now().id !== canvas.id)
       throw new Error(
-        t('현재 Canvas를 확인한 뒤 다시 열어 주세요.', 'Check the current canvas and try again.'),
+        t('현재 캔버스를 확인한 뒤 다시 열어 주세요.', 'Check the current canvas and try again.'),
       )
     const { canvases } = latest.current
     if (request.kind === 'version') {
       const { canvas: source, version } = request
       if (source.id !== version.canvasId)
         throw new Error(
-          t('저장된 Canvas 버전을 확인할 수 없습니다.', 'Could not verify this canvas version.'),
+          t('저장된 캔버스 버전을 확인할 수 없습니다.', 'Could not verify this canvas version.'),
         )
-      const name = branchName(canvases, source.project, version.name + t(' · 분기', ' · Branch'))
+      const name = availableCanvasName(canvases, version.name + t(' · 분기', ' · Branch'))
       const branch = forkVersion(source, version.id, name)
       selectCanvas(branch.id, branch)
-      toast(t('저장한 버전을 새 Canvas로 열었습니다.', 'Opened the saved version in a new canvas.'))
+      toast(t('저장한 버전을 새 캔버스로 열었습니다.', 'Opened the saved version in a new canvas.'))
       return
     }
     const { recipe, assetId, destination, kind } = request
@@ -464,7 +465,7 @@ export function App(initial: Initial) {
     if (request.latest && !source)
       throw new Error(
         t(
-          '원본 Canvas가 없어 최신 입력을 사용할 수 없습니다.',
+          '원본 캔버스가 없어 최신 입력을 사용할 수 없습니다.',
           'The original canvas is missing. Its latest inputs are unavailable.',
         ),
       )
@@ -486,10 +487,11 @@ export function App(initial: Initial) {
         ),
       )
     if (destination === 'new') {
-      const name = branchName(canvases, canvas.project, title(assets[assetId]) + t(' · 복원', ' · Restored'))
-      const branch = { ...empty(canvas.project, name), ...copyGraph(graph) }
+      const name = availableCanvasName(canvases, title(assets[assetId]) + t(' · 복원', ' · Restored'))
+      const project = recipe.project ?? request.snapshot?.project ?? source?.project ?? ''
+      const branch = { ...empty(project, name), ...copyGraph(graph) }
       selectCanvas(branch.id, branch)
-      toast(t('새 Canvas에 복원했습니다.', 'Restored to a new canvas.'))
+      toast(t('새 캔버스에 복원했습니다.', 'Restored to a new canvas.'))
     } else {
       setInspector(undefined)
       paste(graph, freeSpace(now(), graph))
@@ -638,8 +640,8 @@ export function App(initial: Initial) {
       <header className="topbar">
         <button
           className="brand"
-          onClick={() => open('projects')}
-          aria-label={t('프로젝트 열기', 'Open projects')}
+          onClick={() => open('canvases')}
+          aria-label={t('캔버스 열기', 'Open canvases')}
         >
           <img alt="" src="/mark.svg" />
           <span>Nodeloom</span>
@@ -647,19 +649,10 @@ export function App(initial: Initial) {
         <div className="divider" />
         <button
           className="crumb"
-          onClick={() => open('projects')}
-          title={
-            canvas.project +
-            ' / ' +
-            canvas.name +
-            ' · ' +
-            t('프로젝트 목록 및 이름 변경', 'Manage and rename projects')
-          }
+          onClick={() => open('canvases')}
+          title={canvas.name + ' · ' + t('캔버스 관리', 'Manage canvases')}
         >
           <FolderOpen />
-          <span>
-            {canvas.project} <i>/</i>{' '}
-          </span>
           <strong>{canvas.name}</strong>
           <ChevronDown />
         </button>
@@ -728,7 +721,7 @@ export function App(initial: Initial) {
               onClick={openSettings}
               title={t('설정 및 사용량', 'Settings and usage')}
             >
-              {t('현재 Canvas', 'This canvas')} <b>{usd(status.costs[canvas.id] ?? 0)}</b>
+              {t('현재 캔버스', 'This canvas')} <b>{usd(status.costs[canvas.id] ?? 0)}</b>
               <span aria-hidden="true">·</span>
               {t('이번 달', 'This month')} <b>{usd(status.month)}</b>
             </button>
@@ -1097,15 +1090,15 @@ export function App(initial: Initial) {
           <hr />
           <button disabled={busy} onClick={() => open('versions')}>
             <History />
-            {t('Canvas 버전', 'Canvas versions')}
+            {t('캔버스 버전', 'Canvas versions')}
           </button>
           <button onClick={() => open('template')}>
             <Layers3 />
             {t('템플릿 저장', 'Save template')}
           </button>
-          <button onClick={() => open('projects')}>
+          <button onClick={() => open('canvases')}>
             <FilePlus />
-            {t('Canvas 관리', 'Manage canvases')}
+            {t('캔버스 관리', 'Manage canvases')}
           </button>
         </div>
       )}
@@ -1153,13 +1146,13 @@ export function App(initial: Initial) {
           feedback={feedback}
         />
       )}
-      {panel === 'projects' && (
-        <Projects
+      {panel === 'canvases' && (
+        <Canvases
           feedback={feedback}
           workspace={w}
           open={(c, add) => selectCanvas(c.id, add ? c : undefined)}
-          rename={(project, name) => {
-            edit({ project, name }, false)
+          rename={(name) => {
+            edit({ name }, false)
             close()
           }}
           insertCampaign={insertCampaign}
@@ -1176,7 +1169,8 @@ export function App(initial: Initial) {
             example()
               .then(({ refs, canvas }) => {
                 addAssets(refs)
-                selectCanvas(canvas.id, canvas)
+                const name = availableCanvasName(latest.current.canvases, canvas.name)
+                selectCanvas(canvas.id, { ...canvas, name })
               })
               .catch((e) => toast(msg(e)))
           }}
@@ -1251,15 +1245,15 @@ export function App(initial: Initial) {
             close()
             toast(
               t(
-                '프로젝트 메뉴에서 템플릿을 불러올 수 있습니다.',
-                'Open the Projects menu to use this template.',
+                '캔버스 관리 메뉴에서 템플릿을 불러올 수 있습니다.',
+                'Open Manage canvases to use this template.',
               ),
             )
           }}
         />
       )}
       {panel === 'help' && (
-        <Dialog title={t('Canvas 사용법', 'Canvas shortcuts')} close={close}>
+        <Dialog title={t('캔버스 사용법', 'Canvas shortcuts')} close={close}>
           <dl className="editor-keys">
             {[
               ['A', t('노드 추가', 'Add node')],
@@ -1303,7 +1297,7 @@ export function App(initial: Initial) {
           </p>
           <p>
             {t(
-              'Result Studio에서 생성 결과의 입력과 연결을 복원할 수 있습니다. Canvas 버전 탭에서는 전체 작업을 저장하고 새 Canvas로 열 수 있습니다.',
+              'Result Studio에서 생성 결과의 입력과 연결을 복원할 수 있습니다. 캔버스 버전 탭에서는 전체 작업을 저장하고 새 캔버스로 열 수 있습니다.',
               'Restore inputs and connections in Result Studio. Use Canvas versions to save the entire canvas and reopen it as a copy.',
             )}
           </p>

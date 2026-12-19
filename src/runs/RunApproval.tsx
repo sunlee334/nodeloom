@@ -55,7 +55,7 @@ export function RunApproval({ title, proposal, canvas, subscription, assets, clo
     selected: t(`선택 ${options.ids.length}개`, `Selection (${options.ids.length})`),
     until: t('끝 노드', 'End at'),
     from: t('시작 노드', 'Start at'),
-    all: t('전체 Canvas', 'Entire canvas'),
+    all: t('전체 캔버스', 'Entire canvas'),
   }
   const names = new Map(canvas.nodes.map(({ id, data }) => [id, data.title || nodeCatalog[data.kind].title]))
   const originals = [...new Set(optimized)]
@@ -68,9 +68,7 @@ export function RunApproval({ title, proposal, canvas, subscription, assets, clo
         <div className="approval-scope">
           <div>
             <FolderOpen size={16} />
-            <span>
-              {canvas.project} / <strong>{canvas.name}</strong>
-            </span>
+            <strong>{canvas.name}</strong>
           </div>
           <div>
             <Workflow size={16} />

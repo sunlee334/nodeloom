@@ -136,7 +136,7 @@ test('검색과 필터를 바꿔도 저장 전 폴더와 태그를 이미지별�
   await expect(tags).toHaveValue('눈, 산, ')
   await p.getByRole('button', { name: '즐겨찾기', exact: true }).click()
   await expect(p.getByText('검색 결과 0장')).toBeVisible()
-  await expect(p.getByRole('button', { name: 'Canvas에 추가' })).toHaveCount(0)
+  await expect(p.getByRole('button', { name: '캔버스에 추가' })).toHaveCount(0)
   await p.getByRole('button', { name: '초기화' }).click()
   await model.click()
   await expect(folder).toHaveValue('')
@@ -257,7 +257,7 @@ test('저장 도중 바꾼 검색어와 더 이상 맞지 않는 태그는 추�
   await expect(p.getByText('분류 저장 완료')).toBeVisible()
   await expect(p.getByText('검색 결과 0장')).toBeVisible()
   await expect(p.locator('.assets .photo')).toHaveCount(0)
-  await expect(p.getByRole('button', { name: 'Canvas에 추가' })).toHaveCount(0)
+  await expect(p.getByRole('button', { name: '캔버스에 추가' })).toHaveCount(0)
 })
 
 test('저장 도중 새 태그로 검색하면 저장 완료 후 이미지가 나타난다', async ({ ui: p }) => {

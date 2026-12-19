@@ -87,8 +87,8 @@ export function Settings({ close, feedback, status, canvas, defaults, setDefault
                   {t('Mac 터미널에서 ', 'In Terminal on your Mac, run ')}
                   <code>codex login</code>
                   {t(
-                    '으로 ChatGPT에 로그인한 뒤 프로젝트 폴더에서 ',
-                    ' to sign in with ChatGPT. In the project folder, run ',
+                    '으로 ChatGPT에 로그인한 뒤 Nodeloom 폴더에서 ',
+                    ' to sign in with ChatGPT. In the Nodeloom folder, run ',
                   )}
                   <code>npm run chatgpt</code>
                   {t('를 실행하고 모델을 새로고침하세요.', ', then refresh the models.')}
@@ -98,7 +98,7 @@ export function Settings({ close, feedback, status, canvas, defaults, setDefault
           )}
           <p>
             {t(
-              '모든 Canvas에 적용합니다. 노드에서 ‘기본’을 선택하면 이 설정을 따릅니다.',
+              '모든 캔버스에 적용합니다. 노드에서 ‘기본’을 선택하면 이 설정을 따릅니다.',
               'These settings apply to all canvases. Choose “Default” on a node to use them.',
             )}
           </p>
@@ -140,7 +140,7 @@ export function Settings({ close, feedback, status, canvas, defaults, setDefault
       </div>
       {!status.key && (
         <p>
-          {t('프로젝트 폴더의 ', 'In the project’s ')}
+          {t('Nodeloom 폴더의 ', 'In Nodeloom’s ')}
           <code>.env</code>
           {t('에 ', ' file, set ')}
           <code>OPENAI_API_KEY</code>
@@ -158,7 +158,7 @@ export function Settings({ close, feedback, status, canvas, defaults, setDefault
       </p>
       <div className="stats">
         <div>
-          {t('현재 Canvas', 'Current canvas')}
+          {t('현재 캔버스', 'Current canvas')}
           <b>{usd(status.costs[canvas.id] ?? 0)}</b>
         </div>
         <div>

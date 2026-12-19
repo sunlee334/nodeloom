@@ -115,7 +115,7 @@ export function RunQueue({ queue, notice, close, studio }: Props) {
                   <strong>{t('아직 실행한 작업이 없습니다.', 'No runs yet.')}</strong>
                   <p>
                     {t(
-                      '노드나 Canvas를 실행하면 여기에서 진행 상황을 볼 수 있습니다.',
+                      '노드나 캔버스를 실행하면 여기에서 진행 상황을 볼 수 있습니다.',
                       'Run a node or canvas to track its progress here.',
                     )}
                   </p>

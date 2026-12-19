@@ -20,6 +20,7 @@ test('API 승인 전에 원래 선택한 노드와 예상 비용을 확인하고
   })
   const title = 'Lookbook_' + 'Alpine'.repeat(30)
   await editSample(p, (canvas) => {
+    canvas.project = 'Winter collection'
     const generator = canvas.nodes.find((node) => node.data.kind === 'generate')!
     generator.data = { ...generator.data, title, stale: true }
     generator.selected = true
@@ -34,6 +35,7 @@ test('API 승인 전에 원래 선택한 노드와 예상 비용을 확인하고
   const dialog = p.getByRole('dialog', { name: 'Run selection' })
   await expect(dialog).toContainText(title)
   await expect(dialog).toContainText('알파인 룩북')
+  await expect(dialog).not.toContainText('Winter collection')
   await expect(dialog).toContainText('Estimated requests 1 · Images 2')
   await expect(dialog).toContainText('OpenAI API')
   await expect(dialog).toContainText(/About \$0\.\d+/)

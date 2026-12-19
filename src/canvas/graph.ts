@@ -34,6 +34,12 @@ export function wire(from: Block, target: string): Edge {
 export function empty(project: string, name: string): Canvas {
   return { id: uid(), project, name, nodes: [], edges: [] }
 }
+export function availableCanvasName(canvases: Canvas[], base: string) {
+  const names = new Set(canvases.map((c) => c.name))
+  let name = base
+  for (let i = 2; names.has(name); i++) name = base + ' ' + i
+  return name
+}
 export async function example() {
   const refs = await Promise.all(
     ['model', 'alps', 'glacier', 'ridge'].map(async (key, i) => {
@@ -68,7 +74,7 @@ export async function example() {
   return {
     refs,
     canvas: {
-      ...empty('내 프로젝트', '알파인 룩북'),
+      ...empty('', '알파인 룩북'),
       nodes: [model, place, prompt, gen],
       edges: [wire(model, prompt.id), wire(place, prompt.id), wire(prompt, gen.id)],
     },

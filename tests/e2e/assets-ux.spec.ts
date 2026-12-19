@@ -20,7 +20,7 @@ test('라이브러리에서 이미지를 바꿔도 목록이 움직이지 않고
   await library.locator('.assets .photo').nth(1).click()
   expect(await first.boundingBox()).toEqual(position)
   const search = library.getByPlaceholder('이름, 폴더, 태그 검색')
-  const add = library.getByRole('button', { name: 'Canvas에 추가' })
+  const add = library.getByRole('button', { name: '캔버스에 추가' })
   await expect(add).toBeEnabled()
   await expect(library.locator('.library-list > p')).toHaveText(/더블클릭.*추가/)
   await search.fill('없는 이미지')

@@ -4,10 +4,7 @@ import type { Workspace } from '../../shared/model'
 
 async function director(p: Page) {
   await p.locator('.brand').click()
-  await p
-    .getByRole('dialog', { name: '프로젝트와 Canvas' })
-    .getByRole('button', { name: '광고 디렉터' })
-    .click()
+  await p.getByRole('dialog', { name: '캔버스 관리' }).getByRole('button', { name: '광고 디렉터' }).click()
   return p.getByRole('dialog', { name: '광고 디렉터' })
 }
 
@@ -76,8 +73,8 @@ test('광고 디렉터에서 사진 두 장과 선택한 장면을 삽입하고 
   expect(workspace.canvases[0].nodes.every((n) => !n.data.product)).toBeTruthy()
   await p.reload()
   await p.locator('.brand').click()
-  await p.getByText('새 Canvas', { exact: true }).click()
-  await p.getByPlaceholder('새 Canvas 이름').fill('여름 광고')
+  await p.getByText('새 캔버스', { exact: true }).click()
+  await p.getByPlaceholder('새 캔버스 이름').fill('여름 광고')
   await p.getByText('만들기', { exact: true }).click()
   await saved(p)
   await p.reload()

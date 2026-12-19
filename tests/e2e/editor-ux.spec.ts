@@ -113,9 +113,9 @@ test('이름과 종류로 그룹 안팎의 노드를 찾아 그래프 변경이�
 })
 
 test('빈 캔버스에서 라이브러리, 이미지, 프롬프트로 시작하고 영문 도움말을 연다', async ({ ui: p }) => {
-  await p.getByRole('button', { name: '프로젝트 열기' }).click()
-  await p.getByText('새 Canvas', { exact: true }).click()
-  await p.getByPlaceholder('새 Canvas 이름').fill('첫 장면')
+  await p.getByRole('button', { name: '캔버스 열기' }).click()
+  await p.getByText('새 캔버스', { exact: true }).click()
+  await p.getByPlaceholder('새 캔버스 이름').fill('첫 장면')
   await p.getByText('만들기', { exact: true }).click()
   await p.getByRole('button', { name: '라이브러리에서 선택' }).click()
   await expect(p.getByRole('dialog', { name: '이미지 라이브러리' })).toBeVisible()
@@ -144,9 +144,8 @@ test.describe('구독 도구가 있는 헤더', () => {
   })
 
   test('창 너비와 언어를 바꿔도 제목과 편집 도구가 겹치거나 잘리지 않는다', async ({ ui: p }) => {
-    await p.getByRole('button', { name: '프로젝트 열기' }).click()
-    await p.getByPlaceholder('기존 또는 새 프로젝트 이름').fill('긴 프로젝트 이름 '.repeat(10))
-    await p.getByPlaceholder('새 Canvas 이름').fill('A very long canvas name '.repeat(8))
+    await p.getByRole('button', { name: '캔버스 열기' }).click()
+    await p.getByPlaceholder('새 캔버스 이름').fill('A very long canvas name '.repeat(8))
     await p.getByText('변경 저장').click()
     await saved(p)
     for (const lang of ['ko', 'en']) {

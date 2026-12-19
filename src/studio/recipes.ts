@@ -50,7 +50,7 @@ export function restoreGraph(
   if (latest && (!snapshot || latest.id !== job.canvas))
     throw new Error(
       t(
-        '생성한 원본 Canvas에서만 최신 입력을 가져올 수 있습니다.',
+        '생성한 원본 캔버스에서만 최신 입력을 가져올 수 있습니다.',
         'Latest inputs are available only on the original canvas.',
       ),
     )

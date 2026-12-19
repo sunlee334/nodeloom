@@ -173,7 +173,7 @@ export function ResultStudio(props: StudioProps) {
             {t('생성 결과', 'Results')}
           </button>
           <button disabled={busy} aria-pressed={tab === 'versions'} onClick={() => show('versions')}>
-            {t('Canvas 버전', 'Canvas versions')}
+            {t('캔버스 버전', 'Canvas versions')}
           </button>
         </div>
         {busy && <span role="status">{t('처리 중…', 'Working…')}</span>}
@@ -625,19 +625,15 @@ function Result({
             )}
             {job && (
               <>
-                <dt>Canvas</dt>
-                <dd>
-                  {[recipe.project ?? source?.project, recipe.canvasName ?? source?.name]
-                    .filter(Boolean)
-                    .join(' / ') || t('기록 없음', 'No record')}
-                </dd>
+                <dt>{t('캔버스', 'Canvas')}</dt>
+                <dd>{recipe.canvasName || source?.name || t('기록 없음', 'No record')}</dd>
               </>
             )}
           </dl>
           {job && linked.length > 0 && (
             <button className="studio-link" onClick={() => versions(job.canvas)}>
               <Layers3 />
-              {t(`이 Canvas의 버전 ${linked.length}개`, `Canvas versions · ${linked.length}`)}
+              {t(`이 캔버스의 버전 ${linked.length}개`, `Canvas versions · ${linked.length}`)}
               <ArrowRight />
             </button>
           )}
@@ -730,8 +726,8 @@ function Result({
             )}
             <Choice
               label={t('복원 위치', 'Destination')}
-              first={t('현재 Canvas', 'Current canvas')}
-              second={t('새 Canvas', 'New canvas')}
+              first={t('현재 캔버스', 'Current canvas')}
+              second={t('새 캔버스', 'New canvas')}
               value={branch}
               change={setBranch}
             />
@@ -743,7 +739,7 @@ function Result({
                       'The nodes or links changed. Latest inputs are unavailable.',
                     )
                   : t(
-                      '원본 Canvas가 없어 최신 입력을 사용할 수 없습니다.',
+                      '원본 캔버스가 없어 최신 입력을 사용할 수 없습니다.',
                       'The original canvas is missing. Latest inputs are unavailable.',
                     )}
                 {blocked && t(' ‘생성 당시’를 선택해 주세요.', ' Choose “Original inputs”.')}
@@ -756,12 +752,12 @@ function Result({
               <p>
                 {useLatest
                   ? t(
-                      '원본 Canvas의 최신 입력을 사용합니다.',
+                      '원본 캔버스의 최신 입력을 사용합니다.',
                       'Use the latest inputs from the original canvas.',
                     )
                   : branch
-                    ? t('새 Canvas에 복사합니다.', 'Copy to a new canvas.')
-                    : t('현재 Canvas의 빈 공간에 추가합니다.', 'Add to an empty area of this canvas.')}{' '}
+                    ? t('새 캔버스에 복사합니다.', 'Copy to a new canvas.')
+                    : t('현재 캔버스의 빈 공간에 추가합니다.', 'Add to an empty area of this canvas.')}{' '}
                 {t('자동 실행하지 않습니다.', 'Nodes won’t run automatically.')}
               </p>
             )}
@@ -906,9 +902,7 @@ function Versions({
             </div>
             <div className="studio-version">
               <h3>{current.name}</h3>
-              <p>
-                {current.project} / {current.canvasName}
-              </p>
+              <p>{current.canvasName}</p>
               <p>
                 {date(current.created)} · {graphCounts(current.nodeCount, current.edgeCount)}
               </p>
@@ -928,7 +922,7 @@ function Versions({
                 }
               >
                 <GitBranch />
-                {t('새 Canvas로 열기', 'Open in new canvas')}
+                {t('새 캔버스로 열기', 'Open in new canvas')}
               </button>
             </div>
           </section>
@@ -957,10 +951,8 @@ function Versions({
               )
             }}
           >
-            <h3>{t('현재 Canvas 저장', 'Save current canvas')}</h3>
-            <p>
-              {canvas.project} / {canvas.name}
-            </p>
+            <h3>{t('현재 캔버스 저장', 'Save current canvas')}</h3>
+            <p>{canvas.name}</p>
             <p>{graphCounts(canvas.nodes.length, canvas.edges.length)}</p>
             {canvas.versionId && (
               <p>
@@ -988,7 +980,7 @@ function Versions({
             </button>
             <p>
               {t(
-                '선택한 결과와 화면 위치를 포함해 Canvas 전체를 저장합니다. 저장한 버전은 새 Canvas로 열 수 있습니다.',
+                '선택한 결과와 화면 위치를 포함해 캔버스 전체를 저장합니다. 저장한 버전은 새 캔버스로 열 수 있습니다.',
                 'Save the entire canvas, including the selected results and current view. You can open this version in a new canvas.',
               )}
             </p>

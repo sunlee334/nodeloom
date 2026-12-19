@@ -27,9 +27,9 @@ function pickAction(target?: Data) {
   if (!target)
     return {
       Icon: Plus,
-      label: t('Canvas에 추가', 'Add to canvas'),
+      label: t('캔버스에 추가', 'Add to canvas'),
       hint: t(
-        '더블클릭하거나 Canvas의 빈 곳에 끌어 놓으면 이미지 노드가 추가됩니다.',
+        '더블클릭하거나 캔버스의 빈 곳에 끌어 놓으면 이미지 노드가 추가됩니다.',
         'Double-click an image or drag it to a blank spot on the canvas to add a node.',
       ),
     }
@@ -270,7 +270,7 @@ export function Library({
                 {filtered
                   ? t('검색어를 바꾸거나 필터를 초기화하세요.', 'Try another search or reset the filters.')
                   : t(
-                      '사진을 가져오거나 Canvas에서 이미지를 생성하세요.',
+                      '사진을 가져오거나 캔버스에서 이미지를 생성하세요.',
                       'Import an image or generate one on the canvas.',
                     )}
               </p>

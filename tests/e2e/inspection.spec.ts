@@ -93,21 +93,65 @@ test('원본을 닫으면 이미지 라이브러리의 검색과 선택이 유�
   await expect(library.locator('.assetbottom')).toContainText('알프스')
 })
 
-test('프로젝트와 템플릿 검색은 작업을 바꾸지 않고 초기화할 수 있다', async ({ ui: p }) => {
+test('동명 캔버스를 예전 프로젝트명으로 찾고 이름 변경 후에도 구분한다', async ({ ui: p }) => {
+  await saved(p)
+  const url = new URL('/api/workspace', p.url()).href
+  const workspace: Workspace = await (await p.request.get(url)).json()
+  const original = workspace.canvases[0]
+  original.project = 'Studio Winter'
+  workspace.canvases.push(
+    { id: 'summer', project: 'Studio Summer', name: original.name, nodes: [], edges: [] },
+    { id: 'copy', project: 'Archive', name: '여름 화보 복사본', nodes: [], edges: [] },
+  )
+  expect((await p.request.put(url, { data: workspace })).ok()).toBe(true)
+  await p.reload()
+
+  const title = p.locator('.crumb')
+  await expect(title).toHaveText(original.name)
+  await expect(title).not.toHaveAttribute('title', /Studio Winter/)
+  await title.click()
+  const dialog = p.getByRole('dialog', { name: '캔버스 관리' })
+  await expect(dialog).not.toContainText(/프로젝트|Studio Winter|Studio Summer|Archive/)
+  const matching = dialog.getByRole('button', { name: original.name, exact: true })
+  await expect(matching).toHaveCount(2)
+  const search = dialog.getByRole('searchbox')
+  await search.fill('  studio summer  ')
+  await matching.click()
+  await expect(p.locator('.react-flow__node')).toHaveCount(0)
+  await title.click()
+  await dialog.getByRole('textbox').fill('  여름 화보  ')
+  await dialog.getByRole('button', { name: '변경 저장' }).click()
+  await expect(title).toHaveText('여름 화보')
+  await saved(p)
+  await p.reload()
+
+  await title.click()
+  await search.fill('Winter')
+  await expect(matching).toBeVisible()
+  await search.fill('Summer')
+  await expect(dialog.getByRole('button', { name: '여름 화보', exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: '캔버스 복제' }).click()
+  await expect(title).toHaveText('여름 화보 복사본 2')
+  await title.click()
+  await matching.click()
+  await expect(p.locator('.nl-generate')).toBeVisible()
+})
+
+test('캔버스와 템플릿 검색은 작업을 바꾸지 않고 초기화할 수 있다', async ({ ui: p }) => {
   await p.locator('.toolbar [title="템플릿 저장"]').click()
   await p.getByPlaceholder('템플릿 이름').fill('다음 화보')
   await p.getByRole('button', { name: '저장', exact: true }).click()
   await p.locator('.brand').click()
-  const dialog = p.getByRole('dialog', { name: '프로젝트와 Canvas' })
+  const dialog = p.getByRole('dialog', { name: '캔버스 관리' })
   const search = dialog.getByRole('searchbox')
   await search.fill('다음 화보')
   await expect(dialog.getByText(/다음 화보/)).toBeVisible()
-  await expect(dialog.getByLabel('Canvas 복제')).toHaveCount(0)
+  await expect(dialog.getByLabel('캔버스 복제')).toHaveCount(0)
   await search.fill('no such canvas')
   await expect(dialog.getByText('검색 결과가 없습니다.')).toBeVisible()
   await dialog.getByRole('button', { name: '검색 지우기' }).click()
   await expect(search).toBeFocused()
-  await expect(dialog.getByLabel('Canvas 복제')).toBeVisible()
+  await expect(dialog.getByLabel('캔버스 복제')).toBeVisible()
   await p.keyboard.press('Escape')
   await expect(p.locator('.react-flow__node')).toHaveCount(4)
   await expect(p.locator('.brand')).toBeFocused()

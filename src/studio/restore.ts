@@ -35,10 +35,3 @@ export function freeSpace(current: Graph, path: Graph) {
   const added = bounds(path)
   return { x: before.right + 120 - added.left, y: before.top - added.top }
 }
-
-export function branchName(canvases: Canvas[], project: string, base: string) {
-  const names = new Set(canvases.filter((c) => c.project === project).map((c) => c.name))
-  let name = base
-  for (let i = 2; names.has(name); i++) name = base + ' ' + i
-  return name
-}

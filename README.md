@@ -26,7 +26,7 @@ cd nodeloom
 docker compose up -d --build --wait
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The first launch opens the [Alpine Lookbook sample](public/examples/). Use the globe menu in the top bar to switch from Korean to **English**. Your browser remembers the choice. Project names, prompts, and generated text stay as you wrote them.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The first launch opens the [Alpine Lookbook sample](public/examples/). Use the globe menu in the top bar to switch from Korean to **English**. Your browser remembers the choice. Canvas names, prompts, and generated text stay as you wrote them.
 
 ### Upscale a sample without signing in
 
@@ -93,7 +93,7 @@ By default, Nodeloom sends the original reference files. **Optimize references**
 
 ## Make a product ad
 
-Open the project menu and choose **Insert influencer ad template**. Add a portrait and a different product photo to the two **Image** nodes. Check the numbered references and preservation instructions in **Node settings** before running the lifestyle or studio shot.
+Click the canvas name in the top bar and choose **Insert influencer ad template**. Add a portrait and a different product photo to the two **Image** nodes. Check the numbered references and preservation instructions in **Node settings** before running the lifestyle or studio shot.
 
 Use **Ad director** to create a fictional adult portrait, save a profile, and plan up to five shots with the same product. Each inserted shot is an editable **Image Generator**. Adding nodes does not send a request.
 
@@ -159,13 +159,17 @@ Double-click a node preview, choose **View original** in Library, or click the l
 | A generation or upscale | **Restore** copies the recorded inputs and connections to the current canvas or a new one. **Latest inputs** is available when the original nodes, groups, and input order still match. |
 | A request | **Settings only** restores the final prompt, ordered references, and settings. Older results need a saved request record. |
 | A whole canvas | Save a named version under **Canvas versions**. Opening it creates a new canvas with its layout, connections, selections, and viewport. |
-| A reusable flow | Use **Save template** for a selection or the whole canvas. Optionally include references. Templates omit run history. Insert them from **Projects**. |
+| A reusable flow | Use **Save template** for a selection or the whole canvas. Optionally include references. Templates omit run history. Insert them from **Manage canvases**. |
 
 Nodeloom records the inputs, upstream nodes, and effective settings for new generations and upscales. Restoring a result creates a copy without submitting a job. Imports and sample images have no generation record.
 
 ### Canvas controls
 
-Find a node by name or type with `⌘K` or `Ctrl+K`. In **Add node** and **Find node**, use `↑` and `↓` to move through matches, `Enter` to choose, and `Esc` to close. To switch projects, open the project menu and search across projects, canvases, and templates.
+Click the canvas name in the top bar to open **Manage canvases**. Choose **New canvas**, enter a name, and click **Create**. To rename the current canvas, edit **Canvas name** and click **Save changes**.
+
+Search for a canvas or template by name. If two older canvases have the same name, search by their former project names. Renaming a canvas preserves those search terms.
+
+Find a node by name or type with `⌘K` or `Ctrl+K`. In **Add node** and **Find node**, use `↑` and `↓` to move through matches, `Enter` to choose, and `Esc` to close.
 
 Hold Space and drag to pan. Pinch or scroll to zoom. Use **Auto arrange** in the bottom toolbar, or collapse individual nodes to save space.
 
