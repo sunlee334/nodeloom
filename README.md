@@ -79,6 +79,8 @@ Skip `codex login` if Codex already uses your ChatGPT account. Keep the helper t
 4. Connect **Prompt** to **Image Generator**. Add a variation in the generator, such as *Use soft morning light.* Choose the image count, aspect ratio, and quality. Click **Generate image**, review the request count, and confirm.
 5. Select a thumbnail and connect the generator to another **Image Generator** to change the pose. To keep a specific reference while you explore other variations, drag its thumbnail onto the canvas as an independent **Image** node.
 
+Open **Node settings** on the generator to check the numbered references and copy the final prompt. Click a reference to inspect its original.
+
 You can also wire images directly to the generator. Nodeloom combines ordinary references in input order and attaches each asset ID once per request. The selected GPT directs the built-in image tool. Aspect ratio and quality are requests, so the output can vary.
 
 By default, Nodeloom sends the original reference files. **Optimize references** sends WebP copies at quality 90 with the long edge capped at 1,536 pixels. Originals and downloads stay unchanged.
@@ -87,7 +89,7 @@ By default, Nodeloom sends the original reference files. **Optimize references**
 
 ## Node reference
 
-Double-click empty space to search for a node. Drag between ports to connect nodes. Double-click a connection to remove it. The main image preview fits the entire image inside the node and preserves its aspect ratio. Double-click the preview for a full-screen view.
+Press `A` or double-click empty space to add a node. Drag between ports to connect nodes, or drag a port into empty space to see compatible nodes. Double-click a connection to remove it. The main image preview fits the entire image inside the node and preserves its aspect ratio. Double-click the preview for a full-screen view.
 
 | Node | What it does | Runs on |
 | --- | --- | --- |
@@ -117,7 +119,9 @@ Only one input to a processing step can use **All**. Use **Compare** to narrow a
 
 Right-click a node to run it alone, run up to it, or run the steps after it. Use the run menu for a selection or the entire canvas. A normal run reuses matching results. **Regenerate** requests a fresh result.
 
-Open **Run queue** to follow work across canvases. Once the server accepts a run, you can close the tab. Keep the server running and the Mac awake.
+Before you approve a run, check the canvas, target nodes, estimated requests and images, and where your inputs will go.
+
+Open **Run queue** to follow work across canvases. **Needs attention** groups image choices, failures and unconfirmed deliveries. **Active** shows other running and queued work. **Finished** includes completed and stopped runs. Once the server accepts a run, you can close the tab. Keep the server running and the Mac awake.
 
 - **During edits**, the run uses the approved inputs. Results from earlier settings remain available in **Result Studio** without replacing newer edits.
 - **During a run**, the server sends one ChatGPT request at a time and allows up to two local workers. It limits new local work during editing or memory pressure.
@@ -125,7 +129,11 @@ Open **Run queue** to follow work across canvases. Once the server accepts a run
 
 ## Find and reuse results
 
-The node gallery lets you select a result in place. Use **Library** to search by name, folder, or tag and mark favorites. In **Result Studio**, search by prompt, model, canvas, name, or tag. Follow the reference and derived images to see how a result changed.
+The node gallery lets you choose a result in place. In **Library**, search by name, folder, or tag, then use the side panel to inspect the image or add it to your canvas. **Reset filters** returns to the full library.
+
+In **Result Studio**, search by prompt, model, canvas, name, or tag. Use `←` and `→` outside the search box to step through matches. Follow the reference and derived images to see how a result changed.
+
+Double-click a node preview, choose **View original** in Library, or click the large image in Result Studio. Press `0` to fit the image, `1` for 100%, or `2` for 200%. Drag to pan when zoomed in. Press `Esc` to return to the same selection.
 
 ![Result Studio shows an upscaled image, its source, the five connected nodes, and restore options.](docs/result-studio.png)
 
@@ -141,10 +149,14 @@ Nodeloom records the inputs, upstream nodes, and effective settings for new gene
 
 ### Canvas controls
 
+Find a node by name or type with `⌘K` or `Ctrl+K`. In **Add node** and **Find node**, use `↑` and `↓` to move through matches, `Enter` to choose, and `Esc` to close. To switch projects, open the project menu and search across projects, canvases, and templates.
+
 Hold Space and drag to pan. Pinch or scroll to zoom. Use **Auto arrange** in the bottom toolbar, or collapse individual nodes to save space.
 
 | Action | Mac shortcut |
 | --- | --- |
+| Add a node | `A` |
+| Find a node | `⌘K` |
 | Fit to view | `F` |
 | Run the selection | `⌘Enter` |
 | Copy or paste | `⌘C` or `⌘V` |

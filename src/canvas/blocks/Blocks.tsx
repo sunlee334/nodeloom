@@ -44,17 +44,18 @@ import './blocks.css'
 type BlockLayout = {
   width: number
   icon: LucideIcon
+  action?: [string, string]
   body?: ComponentType<BodyProps>
 }
 const layouts: Record<Kind, BlockLayout> = {
   image: { width: 240, icon: ImageIcon, body: ImageInput },
   prompt: { width: 280, icon: Text, body: PromptEditor },
-  generate: { width: 340, icon: Sparkles, body: Generator },
-  assistant: { width: 300, icon: Bot, body: TextProcessor },
-  analyze: { width: 300, icon: ScanEye, body: TextProcessor },
-  merge: { width: 300, icon: GitMerge, body: TextProcessor },
+  generate: { width: 340, icon: Sparkles, body: Generator, action: ['이미지 생성', 'Generate image'] },
+  assistant: { width: 300, icon: Bot, body: TextProcessor, action: ['작성하기', 'Write'] },
+  analyze: { width: 300, icon: ScanEye, body: TextProcessor, action: ['이미지 분석', 'Analyze image'] },
+  merge: { width: 300, icon: GitMerge, body: TextProcessor, action: ['텍스트 합치기', 'Merge text'] },
   compare: { width: 420, icon: Columns2, body: Compare },
-  upscale: { width: 280, icon: Scaling, body: Upscaler },
+  upscale: { width: 280, icon: Scaling, body: Upscaler, action: ['확대하기', 'Upscale'] },
   output: { width: 280, icon: Download, body: Output },
   note: { width: 240, icon: NotebookPen, body: Note },
   group: { width: 300, icon: Frame },
@@ -76,6 +77,7 @@ export function BlockView({ id, data: nodeData, selected, isConnectable }: NodeP
   const { title, input, output } = nodeCatalog[data.kind]
   const { icon: Icon, width, body: Body } = layouts[data.kind]
   const state = phase[id]
+  const needsRun = data.stale && !!layouts[data.kind].action
   const label = data.title || title
   const group = data.kind === 'group'
   const fold = data.collapsed ? t('노드 펼치기', 'Expand node') : t('노드 접기', 'Collapse node')
@@ -128,9 +130,9 @@ export function BlockView({ id, data: nodeData, selected, isConnectable }: NodeP
             {label}
           </strong>
         )}
-        {!renaming && (state || data.stale) && (
+        {!renaming && (state || needsRun) && (
           <span className={'nl-phase nl-' + state}>
-            {data.stale && (!state || state === 'success')
+            {needsRun && (!state || state === 'success')
               ? t('재실행 필요', 'Run again')
               : t(...phaseLabel[state])}
           </span>
@@ -148,6 +150,7 @@ export function BlockView({ id, data: nodeData, selected, isConnectable }: NodeP
             className="nodrag"
             title={fold}
             aria-label={fold}
+            aria-expanded={!data.collapsed}
             onClick={() => patch(id, { collapsed: !data.collapsed })}
           >
             <Fold size={16} />
@@ -356,14 +359,8 @@ function Results({ id, data, selected, pick }: BodyProps & ReturnType<typeof use
 
 function Action({ id, data, selected }: BodyProps & { selected?: string }) {
   const { phase, busy, run, resume } = useBlocks()
-  const labels: Partial<Record<Kind, string>> = {
-    generate: t('이미지 생성', 'Generate image'),
-    assistant: t('작성하기', 'Write'),
-    analyze: t('이미지 분석', 'Analyze image'),
-    merge: t('텍스트 합치기', 'Merge text'),
-    upscale: t('확대하기', 'Upscale'),
-  }
-  const label = labels[data.kind] ?? t('실행', 'Run')
+  const action = layouts[data.kind].action
+  const label = action ? t(...action) : t('실행', 'Run')
   const running = phase[id] === 'running'
   const Icon = running ? LoaderCircle : data.kind === 'generate' ? Sparkles : Play
   const chosen = selected ?? data.batch?.[0]
@@ -530,14 +527,33 @@ function Generator({ id, data }: BodyProps) {
         <div className="nl-segments" role="group" aria-label={t('결과 전달 방식', 'Output mode')}>
           {(
             [
-              ['auto', 'Auto', t('첫 번째 이미지 전달', 'Send the first image')],
-              ['select', 'Select', t('선택한 이미지로 계속', 'Continue with selected image')],
-              ['all', 'All', t('각 이미지를 개별 전달', 'Send each image separately')],
+              [
+                'auto',
+                'Auto',
+                t(
+                  '선택한 한 장을 전달합니다. 기본값은 첫 번째 이미지입니다.',
+                  'Pass one image. The first is selected by default.',
+                ),
+              ],
+              [
+                'select',
+                'Select',
+                t(
+                  '이미지를 선택할 때까지 다음 단계를 기다립니다.',
+                  'Wait for your choice before continuing.',
+                ),
+              ],
+              [
+                'all',
+                'All',
+                t('이미지마다 다음 단계를 한 번씩 실행합니다.', 'Run the next step once for each image.'),
+              ],
             ] as const
           ).map(([mode, label, help]) => (
             <button
               key={mode}
               title={help}
+              aria-description={help}
               aria-pressed={(data.mode ?? 'auto') === mode}
               onClick={() => patch(id, { mode })}
             >

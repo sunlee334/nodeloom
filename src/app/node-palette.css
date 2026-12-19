@@ -1,0 +1,115 @@
+.palette-layer {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.palette-layer::backdrop {
+  background: #07070b47;
+}
+.node-palette {
+  --width: min(390px, 100vw - 20px);
+  --height: min(557px, 100dvh - 20px);
+  width: var(--width);
+  max-height: var(--height);
+  top: clamp(10px, 16dvh, 100dvh - var(--height) - 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #202024;
+  border-color: #50505b;
+  box-shadow: 0 18px 64px #0008;
+  padding: 0;
+  border-radius: 16px;
+}
+.node-palette header,
+.node-palette footer,
+.palette-query {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.node-palette header {
+  padding: 14px 16px 10px;
+  font-size: 14px;
+}
+.node-palette header span {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 12px;
+}
+.palette-query {
+  margin: 0 10px 6px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: #151518;
+  padding: 0 11px;
+}
+.palette-query:focus-within {
+  border-color: var(--accent);
+}
+.palette-query input {
+  flex: 1;
+  border: none;
+  padding: 9px 0;
+  background: transparent;
+  font-size: 14px;
+}
+.palette-list {
+  padding: 0 7px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.palette-list button {
+  padding: 9px 11px;
+}
+.palette-list button:not(:disabled):hover {
+  background: transparent;
+}
+.palette-list button[aria-selected='true']:not(:disabled) {
+  background: #b39afc22;
+}
+.palette-list svg[data-output='text'] {
+  color: #81d9bc;
+}
+.palette-list button span,
+.palette-list button small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.palette-list button small {
+  margin-left: auto;
+  color: #b8b7c4;
+  max-width: 53%;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.node-palette p {
+  color: #b8b7c4;
+  margin: 0;
+  text-align: center;
+  padding: 32px 10px;
+}
+.node-palette footer {
+  margin-top: 7px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  color: #b8b7c4;
+  font-size: 12px;
+  gap: 5px;
+}
+.node-palette kbd + kbd {
+  margin-left: 10px;
+}
+@media (max-height: 340px), (max-width: 345px) {
+  .node-palette footer {
+    display: none;
+  }
+}

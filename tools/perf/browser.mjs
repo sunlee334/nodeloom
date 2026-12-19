@@ -64,11 +64,14 @@ async function run(page) {
   const ack = page.waitForResponse(
     (r) => r.url() === endpoint + '/api/runs' && r.request().method() === 'POST',
   )
-  const start = await page.locator('[role="dialog"] button.solid:enabled').evaluate((button) => {
-    const timestamp = performance.now()
-    button.click()
-    return timestamp
-  })
+  const start = await page
+    .getByRole('dialog')
+    .locator('button.solid:enabled')
+    .evaluate((button) => {
+      const timestamp = performance.now()
+      button.click()
+      return timestamp
+    })
   const response = await ack
   assert.equal(response.status(), 202)
   const { id } = await response.json()

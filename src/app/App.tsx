@@ -27,23 +27,13 @@ import {
   FilePlus,
   Settings2,
   HelpCircle,
-  X,
   CloudCheck,
   Copy,
   Trash2,
   Ungroup,
-  Save,
   ImagePlus,
   Type,
-  Sparkles,
-  ScanSearch,
-  GalleryHorizontalEnd,
-  Download,
-  NotebookPen,
   Frame,
-  Combine,
-  Bot,
-  Scaling,
   Layers3,
   MousePointer2,
   Hand,
@@ -51,9 +41,9 @@ import {
 import { language, setLanguage, t } from '../../shared/i18n'
 import { BlockView } from '../canvas/blocks/Blocks'
 import { BlockContext } from '../canvas/blocks/context'
-import { api, byId, msg, uid, download, usd } from '../api'
+import { api, byId, msg, uid, usd } from '../api'
 import { inputs, invalidate, canLink } from '../../shared/graph/engine'
-import { nodeCatalog } from '../../shared/graph/nodeTypes'
+import { NodePalette, NodeToolbar, type AddPoint, type NodeMenu } from './NodePalette'
 import {
   block,
   empty,
@@ -67,19 +57,16 @@ import {
   unselect,
   example,
 } from '../canvas/graph'
-import {
-  type Block,
-  type Asset,
-  type Kind,
-  type Graph,
-  type Data,
-  type Scope,
-  kinds,
-} from '../../shared/model'
+import type { Block, Asset, Kind, Graph, Data, Scope } from '../../shared/model'
 import { useExecution } from '../runs/useExecution'
 import { active, type Initial, useWorkspace, referencedAssets } from './workspace'
-import { Dialog, Projects, Library, SaveTemplate, Inspector, Settings } from './Dialogs'
+import { Dialog, Settings } from './Dialogs'
+import { Projects, SaveTemplate } from './Projects'
+import { Library } from './Library'
+import { Inspector } from './Inspector'
+import { ImageViewer } from './ImageViewer'
 import { RunQueue } from '../runs/RunQueue'
+import { RunApproval } from '../runs/RunApproval'
 import { pending } from '../runs/useQueue'
 import { ResultStudio } from '../studio/ResultStudio'
 import { restoreGraph } from '../studio/recipes'
@@ -87,26 +74,19 @@ import { mentionIds } from '../../shared/graph/mentions'
 import { branchName, forkVersion, freeSpace } from '../studio/restore'
 import type { RestoreRequest } from '../../shared/history'
 const nodeTypes = { block: BlockView }
-const icons = {
-  image: ImagePlus,
-  prompt: Type,
-  generate: Sparkles,
-  assistant: Bot,
-  merge: Combine,
-  analyze: ScanSearch,
-  compare: GalleryHorizontalEnd,
-  upscale: Scaling,
-  output: Download,
-  note: NotebookPen,
-  group: Frame,
-}
 const fitOptions = {
-  padding: { x: '54px', bottom: innerWidth < 840 ? '135px' : '96px', top: '34px' },
+  padding: {
+    x: '54px',
+    top: '34px',
+    get bottom(): `${number}px` {
+      return innerWidth <= 840 ? '143px' : '96px'
+    },
+  },
   maxZoom: 1.18,
 } as const
 type Panel =
   'queue' | 'projects' | 'library' | 'template' | 'help' | 'settings' | 'run' | 'results' | 'versions'
-type Position = XYPosition & { source?: string; target?: string }
+type Popup = NodeMenu | { mode: 'actions'; id: string; at: XYPosition }
 const title = (a: Asset) => a.name.replace(/\.[a-z0-9]+$/i, '')
 const point = (event: MouseEvent | MouseEv | TouchEvent) => {
   const e = 'changedTouches' in event ? event.changedTouches[0] : event
@@ -148,18 +128,16 @@ export function App(initial: Initial) {
   const [target, setTarget] = useState<string>()
   const [photo, setPhoto] = useState<string>()
   const [inspector, setInspector] = useState<string>()
-  const [popup, setPopup] = useState<Position>()
+  const [popup, setPopup] = useState<Popup>()
   const [runMenu, setRunMenu] = useState(false)
-  const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
   const noticeTimer = useRef(0)
   const [guide, setGuide] = useState<Partial<XYPosition>>({})
   const clipboard = useRef<Graph>(undefined)
   const dragCopy = useRef<Graph>(undefined)
-  const [menuNode, setMenuNode] = useState<string>()
   const [dropState, setDropState] = useState(false)
   const focus = canvas.nodes.find((n) => n.id === inspector)
-  const focusMenu = canvas.nodes.find((n) => n.id === menuNode)
+  const focusMenu = popup?.mode === 'actions' && canvas.nodes.find((n) => n.id === popup.id)
   const asset = photo ? assets[photo] : undefined
   function toast(s: string) {
     clearTimeout(noticeTimer.current)
@@ -171,8 +149,6 @@ export function App(initial: Initial) {
     setTarget(undefined)
     setPopup(undefined)
     setRunMenu(false)
-    setMenuNode(undefined)
-    setSearch('')
   }
   function open(panel: Panel, id?: string) {
     close()
@@ -429,10 +405,9 @@ export function App(initial: Initial) {
       toast(msg(e))
     }
   }
-  function pop(p: Position, id?: string) {
+  function pop(menu: Popup) {
     close()
-    setMenuNode(id)
-    setPopup(p)
+    setPopup(menu)
   }
   function selectCanvas(id: string, add?: typeof canvas) {
     modified()
@@ -543,6 +518,7 @@ export function App(initial: Initial) {
     }
   }
   function onKey(e: KeyboardEvent) {
+    if (e.isComposing || e.keyCode === 229 || e.defaultPrevented) return
     if (e.key === 'Escape') {
       if (photo) setPhoto(undefined)
       else {
@@ -551,7 +527,7 @@ export function App(initial: Initial) {
       }
       return
     }
-    if (panel || photo || e.isComposing) return
+    if (panel || photo || popup || runMenu) return
     const text = (e.target as Element)?.closest('input,textarea,select,[contenteditable=true]')
     const cmd = e.metaKey || e.ctrlKey
     if (cmd && e.key === 'Enter') {
@@ -560,6 +536,11 @@ export function App(initial: Initial) {
       return
     }
     if (text) return
+    if (cmd && (e.key.toLowerCase() === 'k' || e.code === 'KeyK')) {
+      e.preventDefault()
+      pop({ mode: 'find' })
+      return
+    }
     if (cmd) {
       switch (e.key.toLowerCase()) {
         case 'z':
@@ -567,7 +548,7 @@ export function App(initial: Initial) {
           history(e.shiftKey)
           break
         case 'c':
-          if (!selected.length) return
+          if (!selected.length || window.getSelection()?.isCollapsed === false) return
           clipboard.current = subset(canvas, selected)
           break
         case 'v':
@@ -590,6 +571,9 @@ export function App(initial: Initial) {
         e.preventDefault()
         remove(current.map((n) => n.id))
       }
+    } else if (!e.altKey && (e.key === 'a' || e.code === 'KeyA')) {
+      e.preventDefault()
+      pop({ mode: 'add' })
     } else if (e.key === 'f') fit()
   }
   useEffect(() => {
@@ -606,29 +590,17 @@ export function App(initial: Initial) {
       window.removeEventListener('paste', onPaste)
     }
   })
-  const tools: Kind[] = ['image', 'prompt', 'generate', 'compare', 'note', 'group']
-  const allowed = kinds
-    .filter((kind) => {
-      if (!popup?.source && !popup?.target) return true
-      const temp = block(kind, 0, 0)
-      return canLink(
-        { nodes: [...canvas.nodes, temp], edges: canvas.edges },
-        popup.source ?? temp.id,
-        popup.target ?? temp.id,
-      )
-    })
-    .filter((k) => {
-      const { title, description } = nodeCatalog[k]
-      return (title + description).toLowerCase().includes(search.toLowerCase())
-    })
-  const offer = popup && flow.screenToFlowPosition(popup)
-  function chooseKind(kind: Kind) {
-    if (!offer || !popup) return
-    if (!popup.source && !popup.target && popup.y > innerHeight - 80) {
-      newBlock(kind)
-      return
-    }
-    newBlock(kind, { x: offer.x - (popup.target ? 300 : 0), y: offer.y - 55 }, popup.source, popup.target)
+  function chooseKind(kind: Kind, at?: AddPoint) {
+    if (!at) return newBlock(kind)
+    const offer = flow.screenToFlowPosition(at)
+    newBlock(kind, { x: offer.x - (at.target ? 300 : 0), y: offer.y - 55 }, at.source, at.target)
+  }
+  function findNode(id: string) {
+    close()
+    setInspector(undefined)
+    const padding =
+      current.length || choosing ? { ...fitOptions.padding, top: '74px' as const } : fitOptions.padding
+    void flow.fitView({ ...fitOptions, padding, nodes: [{ id }], duration: 270 })
   }
   function nodeActions(ids: string[]) {
     return (['node', 'until', 'from', 'selected', 'all'] as const).map((s) => (
@@ -638,6 +610,11 @@ export function App(initial: Initial) {
       </button>
     ))
   }
+  const feedback = notice && (
+    <div className="toast" role="status" onClick={() => setNotice('')}>
+      {notice}
+    </div>
+  )
   return (
     <div className="app">
       <header className="topbar">
@@ -647,13 +624,19 @@ export function App(initial: Initial) {
           aria-label={t('프로젝트 열기', 'Open projects')}
         >
           <img alt="" src="/mark.svg" />
-          Nodeloom
+          <span>Nodeloom</span>
         </button>
         <div className="divider" />
         <button
           className="crumb"
           onClick={() => open('projects')}
-          title={t('프로젝트 목록 및 이름 변경', 'Manage and rename projects')}
+          title={
+            canvas.project +
+            ' / ' +
+            canvas.name +
+            ' · ' +
+            t('프로젝트 목록 및 이름 변경', 'Manage and rename projects')
+          }
         >
           <FolderOpen />
           <span>
@@ -662,7 +645,7 @@ export function App(initial: Initial) {
           <strong>{canvas.name}</strong>
           <ChevronDown />
         </button>
-        <button className="saved" onClick={() => void flush()} title={save}>
+        <button className="saved" onClick={() => void flush()} title={save} aria-label={save}>
           <CloudCheck />
           <span>{save}</span>
         </button>
@@ -745,6 +728,7 @@ export function App(initial: Initial) {
           className="library-btn"
           onClick={() => open('library')}
           title={t('이미지 라이브러리', 'Image library')}
+          aria-label={t('라이브러리', 'Library')}
         >
           <LibraryBig />
           <span>{t('라이브러리', 'Library')}</span>
@@ -830,7 +814,7 @@ export function App(initial: Initial) {
             )
         }}
         onDoubleClick={(e) => {
-          if ((e.target as Element).classList.contains('react-flow__pane')) pop(point(e))
+          if ((e.target as Element).classList.contains('react-flow__pane')) pop({ mode: 'add', at: point(e) })
         }}
       >
         <BlockContext.Provider
@@ -892,7 +876,10 @@ export function App(initial: Initial) {
                 !s.toNode &&
                 (e.target as Element)?.closest('.react-flow__pane')
               ) {
-                pop({ ...point(e), [s.fromHandle?.type === 'target' ? 'target' : 'source']: s.fromNode.id })
+                pop({
+                  mode: 'add',
+                  at: { ...point(e), [s.fromHandle?.type === 'target' ? 'target' : 'source']: s.fromNode.id },
+                })
               }
             }}
             onPaneClick={() => {
@@ -901,11 +888,11 @@ export function App(initial: Initial) {
             }}
             onPaneContextMenu={(e) => {
               e.preventDefault()
-              pop(point(e))
+              pop({ mode: 'add', at: point(e) })
             }}
             onNodeContextMenu={(e, n) => {
               e.preventDefault()
-              pop(point(e), n.id)
+              pop({ mode: 'actions', at: point(e), id: n.id })
             }}
             onEdgeDoubleClick={(_, e) => unlink(e.id)}
             onMove={(_, vp) => setZoom(vp.zoom)}
@@ -941,93 +928,83 @@ export function App(initial: Initial) {
                 'Double-click the canvas or drop an image here.',
               )}
             </p>
-            <button className="solid" onClick={() => open('library')}>
-              {t('라이브러리에서 선택', 'Choose from library')}
-            </button>
+            <div className="start-actions">
+              <button className="solid" onClick={() => newBlock('image')}>
+                <ImagePlus />
+                {t('이미지 추가', 'Add image')}
+              </button>
+              <button onClick={() => newBlock('prompt')}>
+                <Type />
+                {t('프롬프트 작성', 'Write a prompt')}
+              </button>
+              <button onClick={() => open('library')}>
+                <LibraryBig />
+                {t('라이브러리에서 선택', 'Choose from library')}
+              </button>
+            </div>
           </div>
         )}
         {dropState && <div className="drop">{t('이미지를 여기에 놓으세요', 'Drop images here')}</div>}
       </main>
-      <div className="dock toolbar">
-        <button
-          title={t('노드 추가', 'Add node')}
-          className="add"
-          aria-label={t('노드 추가', 'Add node')}
-          onClick={(e) => pop({ x: e.clientX, y: e.clientY })}
-        >
-          <Plus />
-        </button>
-        <span className="divider" />
-        {tools.map((k) => {
-          const Icon = icons[k]
-          const { title, description } = nodeCatalog[k]
-          return (
-            <button
-              key={k}
-              aria-label={title}
-              title={title + ' · ' + description}
-              onClick={() => newBlock(k)}
-            >
-              <Icon />
-            </button>
-          )
-        })}
-        <span className="divider" />
-        <button title={t('자동 정렬', 'Auto arrange')} onClick={autoLayout}>
-          <Workflow />
-        </button>
-        <button
-          title={t('템플릿 저장', 'Save template')}
-          disabled={!canvas.nodes.length}
-          onClick={() => open('template')}
-        >
-          <Save />
-        </button>
-      </div>
-      <div className="dock tools-left">
-        <button
-          title={t('선택 도구', 'Select')}
-          className={!pan ? 'current' : ''}
-          onClick={() => setPan(false)}
-        >
-          <MousePointer2 />
-        </button>
-        <button title={t('이동 도구', 'Pan')} className={pan ? 'current' : ''} onClick={() => setPan(true)}>
-          <Hand />
-        </button>
-        <span className="divider" />
-        <button
-          title={t('실행 취소', 'Undo')}
-          disabled={!undo.current.length || busy}
-          onClick={() => history(false)}
-        >
-          <Undo2 />
-        </button>
-        <button
-          title={t('다시 실행', 'Redo')}
-          disabled={!redo.current.length || busy}
-          onClick={() => history(true)}
-        >
-          <Redo2 />
-        </button>
-      </div>
-      <div className="dock tools-right">
-        <button title={t('축소', 'Zoom out')} onClick={() => flow.zoomOut()}>
-          <Minus />
-        </button>
-        <button className="percent" title={t('100%로 보기', 'Actual size')} onClick={() => flow.zoomTo(1)}>
-          {Math.round(zoom * 100)}%
-        </button>
-        <button title={t('확대', 'Zoom in')} onClick={() => flow.zoomIn()}>
-          <Plus />
-        </button>
-        <span className="divider" />
-        <button title={t('화면 맞춤', 'Fit to view')} onClick={fit}>
-          <Maximize />
-        </button>
-        <button title={t('단축키', 'Keyboard shortcuts')} onClick={() => open('help')}>
-          <HelpCircle />
-        </button>
+      <div className="canvas-tools">
+        <div className="dock tools-left">
+          <button
+            title={t('선택 도구', 'Select')}
+            className={!pan ? 'current' : ''}
+            aria-pressed={!pan}
+            onClick={() => setPan(false)}
+          >
+            <MousePointer2 />
+          </button>
+          <button
+            title={t('이동 도구', 'Pan')}
+            className={pan ? 'current' : ''}
+            aria-pressed={pan}
+            onClick={() => setPan(true)}
+          >
+            <Hand />
+          </button>
+          <span className="divider" />
+          <button
+            title={t('실행 취소', 'Undo')}
+            disabled={!undo.current.length || busy}
+            onClick={() => history(false)}
+          >
+            <Undo2 />
+          </button>
+          <button
+            title={t('다시 실행', 'Redo')}
+            disabled={!redo.current.length || busy}
+            onClick={() => history(true)}
+          >
+            <Redo2 />
+          </button>
+        </div>
+        <NodeToolbar
+          empty={!canvas.nodes.length}
+          open={pop}
+          add={newBlock}
+          arrange={autoLayout}
+          saveTemplate={() => open('template')}
+        />
+        <div className="dock tools-right">
+          <button title={t('축소', 'Zoom out')} onClick={() => flow.zoomOut()}>
+            <Minus />
+          </button>
+          <button className="percent" title={t('100%로 보기', 'Actual size')} onClick={() => flow.zoomTo(1)}>
+            {Math.round(zoom * 100)}%
+          </button>
+          <button title={t('확대', 'Zoom in')} onClick={() => flow.zoomIn()}>
+            <Plus />
+          </button>
+          <span className="divider" />
+          <button title={t('화면 맞춤', 'Fit to view')} onClick={fit}>
+            <Maximize />
+          </button>
+          <button title={t('단축키', 'Keyboard shortcuts')} onClick={() => open('help')}>
+            <HelpCircle />
+          </button>
+        </div>
       </div>
       {current.length > 0 && !busy && !panel && !inspector && (
         <div className="dock selection">
@@ -1071,15 +1048,19 @@ export function App(initial: Initial) {
       )}
       {focus && (
         <Inspector
+          key={focus.id}
           canvas={canvas}
           node={focus}
           compiled={inputs(canvas, focus.id)}
+          assets={assets}
+          preview={setPhoto}
+          toast={toast}
           close={() => setInspector(undefined)}
           move={moveLink}
           unlink={unlink}
         />
       )}
-      {(runMenu || popup) && (
+      {(runMenu || popup?.mode === 'actions') && (
         <div
           className="backdrop"
           onMouseDown={close}
@@ -1107,60 +1088,32 @@ export function App(initial: Initial) {
           </button>
         </div>
       )}
-      {popup && (
+      {popup && popup.mode !== 'actions' && (
+        <NodePalette graph={canvas} menu={popup} add={chooseKind} find={findNode} close={close} />
+      )}
+      {popup?.mode === 'actions' && focusMenu && (
         <div
           className="pop"
           style={{
-            left: Math.max(8, Math.min(popup.x - 10, innerWidth - 272)),
-            top: Math.max(8, Math.min(popup.y - 15, innerHeight - (focusMenu ? 360 : 474))),
+            left: Math.max(8, Math.min(popup.at.x - 10, innerWidth - 272)),
+            top: Math.max(8, Math.min(popup.at.y - 15, innerHeight - 360)),
           }}
         >
-          {focusMenu ? (
-            <>
-              {nodeActions([focusMenu.id])}
-              <hr />
-              <button
-                onClick={() => {
-                  paste(subset(canvas, [focusMenu]))
-                }}
-              >
-                <Copy />
-                {t('복제', 'Duplicate')}
-              </button>
-              <button onClick={() => remove([focusMenu.id])}>
-                <Trash2 />
-                {t('삭제', 'Delete')}
-              </button>
-            </>
-          ) : (
-            <>
-              <input
-                autoFocus
-                placeholder={t('노드 검색', 'Search nodes')}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.nativeEvent.isComposing && allowed.length)
-                    chooseKind(allowed[0])
-                }}
-              />
-              {allowed.map((k) => {
-                const Icon = icons[k]
-                const { title, description } = nodeCatalog[k]
-                return (
-                  <button key={k} onClick={() => chooseKind(k)}>
-                    <Icon />
-                    {title} <small>{description}</small>
-                  </button>
-                )
-              })}
-              {!allowed.length && <p>{t('추가할 노드가 없습니다.', 'No matching nodes.')}</p>}
-            </>
-          )}
+          {nodeActions([focusMenu.id])}
+          <hr />
+          <button onClick={() => paste(subset(canvas, [focusMenu]))}>
+            <Copy />
+            {t('복제', 'Duplicate')}
+          </button>
+          <button onClick={() => remove([focusMenu.id])}>
+            <Trash2 />
+            {t('삭제', 'Delete')}
+          </button>
         </div>
       )}
       {panel === 'projects' && (
         <Projects
+          feedback={feedback}
           workspace={w}
           open={(c, add) => selectCanvas(c.id, add ? c : undefined)}
           rename={(project, name) => {
@@ -1185,9 +1138,12 @@ export function App(initial: Initial) {
           close={close}
         />
       )}
-      {panel === 'queue' && <RunQueue queue={queue} close={close} studio={() => open('results')} />}
+      {panel === 'queue' && (
+        <RunQueue queue={queue} notice={notice} close={close} studio={() => open('results')} />
+      )}
       {panel === 'library' && (
         <Library
+          feedback={feedback}
           paged={initial.runtime}
           assets={initial.runtime ? [] : Object.values(assets).sort((a, b) => b.created - a.created)}
           pick={(a) => {
@@ -1223,6 +1179,7 @@ export function App(initial: Initial) {
       )}
       {panel === 'settings' && (
         <Settings
+          feedback={feedback}
           status={status}
           canvas={canvas}
           close={close}
@@ -1258,6 +1215,35 @@ export function App(initial: Initial) {
       )}
       {panel === 'help' && (
         <Dialog title={t('Canvas 사용법', 'Canvas shortcuts')} close={close}>
+          <dl className="editor-keys">
+            {[
+              ['A', t('노드 추가', 'Add node')],
+              ['⌘K / Ctrl+K', t('이름이나 종류로 노드 찾기', 'Find a node by name or type')],
+              ['↑ ↓ / Enter / Esc', t('결과 이동 · 선택 · 닫기', 'Navigate results · Choose · Close')],
+              ['F', t('화면 맞춤', 'Fit to view')],
+              ['← / →', t('Result Studio에서 이전 · 다음 이미지', 'Previous or next image in Result Studio')],
+              ['0 / 1 / 2', t('원본 보기에서 화면 맞춤 · 100% · 200%', 'Fit, 100% or 200% in full screen')],
+              ['⌘S', t('저장', 'Save')],
+              ['⌘C / ⌘V', t('복사 · 붙여넣기', 'Copy · Paste')],
+              ['⌘D / Option ' + t('드래그', 'drag'), t('복제', 'Duplicate')],
+              ['⌘G', t('그룹화', 'Group')],
+              ['⌘Z / ⇧⌘Z', t('실행 취소 · 다시 실행', 'Undo · Redo')],
+              ['⌘Enter', t('선택 영역 실행', 'Run selection')],
+            ].map(([keys, action]) => (
+              <div key={keys}>
+                <dt>{action}</dt>
+                <dd>
+                  <kbd>{keys}</kbd>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p>
+            {t(
+              'Windows에서는 ⌘ 대신 Ctrl, Option 대신 Alt를 사용하세요.',
+              'On Windows, use Ctrl for ⌘ and Alt for Option.',
+            )}
+          </p>
           <p>
             {t(
               '빈 공간을 더블클릭하거나 노드의 포트를 빈 곳으로 끌어 새 노드를 연결하세요. 연결선을 더블클릭하면 해제됩니다.',
@@ -1282,91 +1268,28 @@ export function App(initial: Initial) {
               'Drag to select. Hold Space and drag to pan, or scroll with the trackpad. Pinch or turn the mouse wheel to zoom.',
             )}
           </p>
-          <p>
-            {t('⌘C / ⌘V\u3000복사 · 붙여넣기', '⌘C / ⌘V\u3000Copy · Paste')}
-            <br />
-            {t('⌘D / Option 드래그\u3000복제', '⌘D / Option-drag\u3000Duplicate')}
-            <br />
-            {t('⌘G\u3000그룹화', '⌘G\u3000Group')}
-            <br />
-            {t('⌘Enter\u3000선택 영역 실행', '⌘Enter\u3000Run selection')}
-            <br />
-            {t('⌘Z / ⇧⌘Z\u3000실행 취소 · 다시 실행', '⌘Z / ⇧⌘Z\u3000Undo · Redo')}
-            <br />
-            {t('F\u3000화면 맞춤', 'F\u3000Fit to view')}
-          </p>
         </Dialog>
       )}
       {panel === 'run' && proposal && (
-        <Dialog modal title={commands[proposal.options.scope]} close={close}>
-          <p>
-            {t(
-              `예상 요청 ${proposal.count.requests}건 · 생성 ${proposal.count.images}장`,
-              `Estimated requests ${proposal.count.requests} · Images ${proposal.count.images}`,
-            )}
-            {!status.chatgpt && t(' · 약 ', ' · About ') + usd(proposal.count.cost)}
-          </p>
-          <p>
-            {proposal.count.cost === 0
-              ? t('Mac에서 처리합니다.', 'This runs locally on your Mac.')
-              : status.chatgpt
-                ? t(
-                    'OpenAI에 프롬프트와 연결한 이미지를 보냅니다. ChatGPT 구독 한도를 사용하며 유료 API로 전환하지 않습니다.',
-                    'Your prompt and connected images will go to OpenAI using your ChatGPT allowance. Nodeloom will never switch to API billing automatically.',
-                  )
-                : t(
-                    'OpenAI에 입력한 텍스트와 연결한 이미지를 보냅니다. 실제 비용은 입력과 응답에 따라 달라집니다.',
-                    'Your text and connected images will go to OpenAI. Charges depend on the input and response.',
-                  )}
-          </p>
-          {proposal.optimized.length > 0 && status.chatgpt && (
-            <p>
-              {t(
-                '최적화를 켠 노드는 최대 1,536px WebP 사본을 보냅니다.',
-                'Nodes with optimization enabled send WebP copies up to 1,536 px.',
-              )}
-              {' · '}
-              {[...new Set(proposal.optimized)]
-                .map((id) => assets[id])
-                .filter(Boolean)
-                .map((asset) => asset.width + '×' + asset.height)
-                .join(', ')}
-            </p>
-          )}
-          <button className="solid" onClick={confirm}>
-            {t('실행', 'Run')}
-          </button>
-        </Dialog>
+        <RunApproval
+          title={commands[proposal.options.scope]}
+          proposal={proposal}
+          canvas={canvas}
+          subscription={!!status.chatgpt}
+          assets={assets}
+          close={close}
+          confirm={confirm}
+        />
       )}
       {asset && (
-        <div className="lightbox" onClick={() => setPhoto(undefined)}>
-          <img src={asset.url} alt={asset.name} />
-          <div>
-            {asset.name} · {asset.width} × {asset.height}{' '}
-            <button disabled={busy} onClick={() => open('results', asset.id)}>
-              <Images /> Result Studio
-            </button>
-            <button
-              className="icon"
-              aria-label={t('다운로드', 'Download')}
-              onClick={(e) => {
-                e.stopPropagation()
-                download(asset.id)
-              }}
-            >
-              <Download />
-            </button>
-            <button className="icon" aria-label={t('닫기', 'Close')}>
-              <X />
-            </button>
-          </div>
-        </div>
+        <ImageViewer
+          key={asset.id}
+          asset={asset}
+          close={() => setPhoto(undefined)}
+          studio={busy ? undefined : () => open('results', asset.id)}
+        />
       )}
-      {notice && (
-        <div className="toast" role="status" onClick={() => setNotice('')}>
-          {notice}
-        </div>
-      )}
+      {!panel && feedback}
     </div>
   )
 }

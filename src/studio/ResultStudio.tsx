@@ -2,6 +2,8 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState }
 import {
   ArrowRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Columns2,
   Copy,
   Download,
@@ -10,8 +12,10 @@ import {
   ImageOff,
   Images,
   Layers3,
+  Maximize2,
   Plus,
   Search,
+  SearchX,
   SquareArrowOutUpRight,
   Star,
   Workflow,
@@ -20,6 +24,7 @@ import {
 import { api, download, msg, uid, usd } from '../api'
 import { language, t } from '../../shared/i18n'
 import { ImageGrid, smallThumb } from '../app/ImageGrid'
+import { ImageViewer } from '../app/ImageViewer'
 import { effortLabel } from '../app/GPTPicker'
 import { ImageComparison } from '../canvas/blocks/Compare'
 import type { CanvasVersion, HistoryIndex, Recipe, RunSnapshot, StudioProps } from '../../shared/history'
@@ -128,7 +133,32 @@ export function ResultStudio(props: StudioProps) {
       className="studio"
       aria-label="Result Studio"
       onCancel={close}
-      onKeyDown={(event) => event.stopPropagation()}
+      onKeyDown={(event) => {
+        event.stopPropagation()
+        if (
+          (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') ||
+          tab !== 'results' ||
+          busy ||
+          event.defaultPrevented ||
+          event.nativeEvent.isComposing ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          !(event.target instanceof HTMLElement) ||
+          event.target.closest('dialog') !== event.currentTarget ||
+          event.target.isContentEditable ||
+          event.target.closest('input, textarea, select')
+        )
+          return
+        const button = event.currentTarget.querySelector<HTMLButtonElement>(
+          `button[aria-keyshortcuts="${event.key}"]`,
+        )
+        if (!button) return
+        event.preventDefault()
+        button.focus({ preventScroll: true })
+        button.click()
+      }}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) close()
       }}
@@ -217,6 +247,7 @@ function Results(
   const { assets, index, selected, select } = props
   const [query, search] = useState('')
   const [comparing, compare] = useState<string>()
+  const title = useRef<HTMLHeadingElement>(null)
   const { items, byOutput, children } = useMemo(() => catalog(index.recipes, assets), [index.recipes, assets])
   const term = query.trim().toLowerCase()
   const visible = term
@@ -243,10 +274,16 @@ function Results(
     visible.findIndex((a) => a.id === selected),
   )
   const item = visible[activeIndex]
+  const previous = visible[activeIndex - 1]
+  const next = visible[activeIndex + 1]
   const recipe = item && byOutput.get(item.id)
   const derived = item && children.get(item.id)
   const related = [...(recipe?.outputs ?? []), ...(recipe?.job.images ?? []), ...(derived ?? [])]
   const canCompare = visible.length > 1 || related.some((id) => id !== item?.id && assets[id])
+  useLayoutEffect(() => {
+    if (document.activeElement === document.body) title.current?.focus({ preventScroll: true })
+  }, [comparing, item, query])
+
   function comparisonImages() {
     const ids = new Set([item.id, ...related, ...visible.map((a) => a.id)])
     return [...ids].map((id) => assets[id]).filter(Boolean)
@@ -264,6 +301,22 @@ function Results(
             onChange={(e) => search(e.target.value)}
           />
         </label>
+        <div className="studio-count">
+          <span aria-live="polite">
+            {term
+              ? t(
+                  `검색 결과 ${visible.length}장`,
+                  `${visible.length} ${visible.length === 1 ? 'match' : 'matches'}`,
+                )
+              : t(`이미지 ${items.length}장`, `${items.length} ${items.length === 1 ? 'image' : 'images'}`)}
+          </span>
+          {query && (
+            <button className="studio-link" onClick={() => search('')}>
+              <X />
+              {t('검색 지우기', 'Clear search')}
+            </button>
+          )}
+        </div>
         <ImageGrid className="studio-grid" items={visible} key={query} activeIndex={activeIndex}>
           {(a) => (
             <button
@@ -281,24 +334,70 @@ function Results(
         </ImageGrid>
       </section>
       {item ? (
-        <Result
-          key={item.id}
-          {...props}
-          item={item}
-          recipe={recipe}
-          compare={canCompare ? () => compare(item.id) : undefined}
-          derived={derived ?? []}
-          jump={(id) => {
-            search('')
-            select(id)
-          }}
-        />
+        <div className="studio-result studio-viewer">
+          <div className="studio-navigation">
+            <div>
+              <h3 ref={title} tabIndex={-1} title={item.name}>
+                {item.name}
+              </h3>
+              <small>
+                {item.width} × {item.height}
+              </small>
+            </div>
+            <button
+              className="icon"
+              aria-label={t('이전 이미지', 'Previous image')}
+              title={t('이전 이미지 (←)', 'Previous image (←)')}
+              aria-keyshortcuts="ArrowLeft"
+              aria-disabled={!previous}
+              onClick={() => previous && select(previous.id)}
+            >
+              <ChevronLeft />
+            </button>
+            <span aria-live="polite">
+              {activeIndex + 1} / {visible.length}
+            </span>
+            <button
+              className="icon"
+              aria-label={t('다음 이미지', 'Next image')}
+              title={t('다음 이미지 (→)', 'Next image (→)')}
+              aria-keyshortcuts="ArrowRight"
+              aria-disabled={!next}
+              onClick={() => next && select(next.id)}
+            >
+              <ChevronRight />
+            </button>
+          </div>
+          <Result
+            key={item.id}
+            {...props}
+            item={item}
+            recipe={recipe}
+            compare={canCompare ? () => compare(item.id) : undefined}
+            derived={derived ?? []}
+            jump={(id) => {
+              search('')
+              select(id)
+            }}
+          />
+        </div>
       ) : (
         <div className="studio-empty">
-          <Images />
-          {term
-            ? t('검색 결과가 없습니다.', 'No results found.')
-            : t('생성하거나 가져온 이미지가 없습니다.', 'Generate or import an image to see it here.')}
+          {term ? (
+            <>
+              <SearchX />
+              <h3>{t('검색 결과가 없습니다.', 'No results found.')}</h3>
+              <p>{t('다른 이름이나 프롬프트로 검색해 보세요.', 'Try a different name or prompt.')}</p>
+            </>
+          ) : (
+            <>
+              <Images />
+              {t(
+                '이미지를 생성하거나 가져오면 여기에 표시됩니다.',
+                'Generate or import an image to see it here.',
+              )}
+            </>
+          )}
         </div>
       )}
       {canCompare && comparing && (
@@ -345,6 +444,7 @@ function Result({
   const settings = job?.kind === 'generate' ? job : item.settings
   const source = workspace.canvases.find((c) => c.id === job?.canvas)
   const linked = index.versions.filter((v) => v.canvasId === job?.canvas)
+  const [viewing, setViewing] = useState(false)
   const [copied, setCopied] = useState(false)
   const [path, setPath] = useState(!!recipe?.hasGraph)
   const [latest, setLatest] = useState(false)
@@ -398,42 +498,53 @@ function Result({
   }
 
   return (
-    <div className="studio-result">
+    <>
       <section className="studio-stage" aria-label={t('이미지와 연결 관계', 'Image and related results')}>
-        <div className="studio-photo">
+        <button
+          className="studio-photo"
+          aria-label={t('원본 보기', 'View original')}
+          title={t('원본 보기', 'View original')}
+          onClick={() => setViewing(true)}
+        >
           <img alt={item.name} src={item.url} />
-        </div>
+          <Maximize2 />
+        </button>
+        {viewing && <ImageViewer asset={item} close={() => setViewing(false)} />}
         <div className="studio-caption">
-          <h3 title={item.name}>{item.name}</h3>
-          <span>
-            {item.width} × {item.height}
-          </span>
           <button
-            className="icon"
+            className="studio-compare"
             aria-label={t('이미지 비교', 'Compare images')}
             title={t('이미지 비교', 'Compare images')}
             disabled={!compare}
             onClick={compare}
           >
             <Columns2 />
+            {t('이미지 비교', 'Compare')}
           </button>
           <button
-            className="icon"
+            className="studio-extract"
             aria-label={t('Image 노드로 꺼내기', 'Add as Image node')}
             title={t('Image 노드로 꺼내기', 'Add as Image node')}
             onClick={() => extract(item)}
           >
             <SquareArrowOutUpRight />
+            {t('Image 노드로 꺼내기', 'Add as Image node')}
           </button>
           <button
             className="icon"
             aria-label={t('즐겨찾기', 'Favorite')}
+            title={t('즐겨찾기', 'Favorite')}
             aria-pressed={item.favorite}
             onClick={() => act(() => api.edit(item.id, { favorite: !item.favorite }), update)}
           >
             <Star fill={item.favorite ? 'currentColor' : 'none'} />
           </button>
-          <button className="icon" aria-label={t('다운로드', 'Download')} onClick={() => download(item.id)}>
+          <button
+            className="icon"
+            aria-label={t('다운로드', 'Download')}
+            title={t('다운로드', 'Download')}
+            onClick={() => download(item.id)}
+          >
             <Download />
           </button>
         </div>
@@ -453,6 +564,18 @@ function Result({
           </h3>
           <p>{date(recipe?.created ?? item.created)}</p>
           <dl>
+            {item.folder && (
+              <>
+                <dt>{t('폴더', 'Folder')}</dt>
+                <dd>{item.folder}</dd>
+              </>
+            )}
+            {item.tags.length > 0 && (
+              <>
+                <dt>{t('태그', 'Tags')}</dt>
+                <dd>{item.tags.join(', ')}</dd>
+              </>
+            )}
             {model && (
               <>
                 <dt>{t('모델', 'Model')}</dt>
@@ -577,7 +700,10 @@ function Result({
           )}
           {!recipe && (
             <p>
-              {t('저장된 생성 기록이 없어 복원할 수 없습니다.', 'No run history to restore for this image.')}
+              {t(
+                '저장된 생성 기록이 없습니다. Image 노드로 꺼내 새 작업에 사용할 수 있습니다.',
+                'This image has no saved run. Add it as an Image node to use it in a new workflow.',
+              )}
             </p>
           )}
         </div>
@@ -661,7 +787,7 @@ function Result({
           </div>
         )}
       </aside>
-    </div>
+    </>
   )
 }
 
