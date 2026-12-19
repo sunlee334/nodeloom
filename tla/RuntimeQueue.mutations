@@ -1,0 +1,111 @@
+mutation persist an unknown phase on cancel
+detects TypeOK
+only aborted-writer
+- stage' = [stage EXCEPT ![k] = "stopped"]
++ stage' = [stage EXCEPT ![k] = "aborted"]
+
+mutation admit a third local worker in the background
+detects Capacity
+only two-local
+- Cardinality(Active \ Cloud) < Slots
++ Cardinality(Active \ Cloud) <= Slots
+
+mutation release a cancelled subscription slot while its provider is still active
+detects Capacity
+only cancel-pool
+- THEN Active \cap Cloud = {} /\ ~Paused
++ THEN (Active \ stopped) \cap Cloud = {} /\ ~Paused
+
+mutation ignore a paused subscription
+detects Capacity
+only limited
+- THEN Active \cap Cloud = {} /\ ~Paused
++ THEN Active \cap Cloud = {}
+
+mutation dispatch after the attempt row but before the job reservation
+detects Reserved
+only single
+- ledger' = [ledger EXCEPT ![k] = "pending"]
++ UNCHANGED ledger
+
+mutation publish before persisting the job reply
+detects Reserved
+only single
+- ledger' = [ledger EXCEPT ![k] = "reply"]
++ UNCHANGED ledger
+
+mutation automatically resend an external job with an unknown outcome on restart
+detects ConfirmedOnly
+only dispatched-cloud
+- ELSE IF k \in Cloud /\ Unanswered(k) THEN "uncertain" ELSE "waiting"
++ ELSE "waiting"
+
+mutation accept a delayed copy of an earlier confirmation after another failure
+detects ConfirmedOnly
+only new-confirmations
+-   /\ token = round[k] + 1
+
+mutation reset a committed reply during recovery
+detects Cached
+only committed-reply
+- ELSE IF ledger[k] \in Replies THEN ledger[k] ELSE "none"]
++ ELSE "none"]
+
+mutation apply a response from an older timed out request to a retry
+detects Cached
+only loss-retry
+- IF pc[k] = "sent" /\ n = sends[k]
++ IF pc[k] = "sent"
+
+mutation allow the late worker to attach a result after cancellation
+detects Cancelled
+only aborted-writer
+- IF k \in stopped THEN stage
++ IF FALSE THEN stage
+
+mutation wake a child whose parent failed
+detects Dependencies
+only limited
+- IF stage[k] = "success" THEN "success" ELSE "stopped"
++ IF TRUE THEN "success" ELSE "stopped"
+
+mutation commit retry without the descendant reset in the same transaction
+detects Dependencies
+only new-confirmations
+- child' = [child EXCEPT ![k] = "waiting"]
++ UNCHANGED child
+
+mutation fail to arm the callback deadline
+detects Progress
+only delayed-reply
+- "loss" \in Faults /\ pc[k] = "sent"
++ FALSE /\ pc[k] = "sent"
+
+mutation ignore every pending local step on restart
+detects Progress
+only local-recovery
+- ELSE IF k \in Cloud /\ Unanswered(k) THEN "uncertain" ELSE "waiting"
++ ELSE IF k \in Cloud /\ Unanswered(k) THEN "uncertain" ELSE "running"
+
+mutation send a cached reply back to the provider
+detects Cached
+only committed-reply
+- IF ledger[k] \in Replies THEN "complete" ELSE "prepare"
++ "prepare"
+
+mutation drop a late reply from job history on cancellation
+detects reach:LateReply
+- pc[k] \in {"saving", "files"}
++ pc[k] \in {"saving", "files"} /\ k \notin stopped
+
+mutation lose the final image set committed just before the process exited
+detects Cached
+only completed-files
+- ELSE IF ledger[k] = "files" THEN "rebuilt"
++ ELSE IF ledger[k] = "files" THEN "none"
+
+mutation restore the parent output without invalidating its child's cached sample
+detects Dependencies
+only sample-child
+- stale' = {k \in Keys : stage[k] = "success" /\ child[k] = "waiting"}
++ stale' = {}

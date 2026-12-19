@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { estimate, inputs } from '../../src/canvas/engine'
+import { estimate, inputs } from '../../shared/graph/engine'
 import { copyGraph } from '../../src/canvas/graph'
 import type { Recipe } from '../../shared/history'
 import { restoreGraph } from '../../src/studio/recipes'

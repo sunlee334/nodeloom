@@ -12,7 +12,7 @@ const graph = z.object({
     id, position: point, parentId: id.optional(),
     data: z.looseObject({
       kind: z.enum(kinds), title: z.string(), text: z.string().optional(),
-      gpt: gptChoice.optional(), effort: id.optional(), literalMentions: z.array(z.string()).optional(),
+      optimizeReferences:z.boolean().optional(),gpt: gptChoice.optional(), effort: id.optional(), literalMentions: z.array(z.string()).optional(),
       assetId: id.optional(), selected: id.optional(), batch: z.array(id).optional(), history: z.array(id).optional(),
       resultText: z.string().optional(), mode: z.enum(['auto', 'select', 'all']).optional(),
       partial: z.object({ signature: z.string(), outputs: z.array(z.array(z.string())) }).optional(),
@@ -25,7 +25,7 @@ export const canvas = template.extend({
   project: z.string(), viewport: point.extend({ zoom: z.number().positive() }).optional(), versionId: id.optional(),
 })
 
-function validLinks({ nodes, edges }: z.infer<typeof graph>) {
+export function validLinks({ nodes, edges }: z.infer<typeof graph>) {
   const byId = new Map(nodes.map(node => [node.id, node]))
   return byId.size === nodes.length && new Set(edges.map(edge => edge.id)).size === edges.length
     && nodes.every(node => !node.parentId || (node.data.kind !== 'group' && byId.get(node.parentId)?.data.kind === 'group'))

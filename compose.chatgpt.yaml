@@ -41,4 +41,6 @@ services:
 
 volumes:
   codex-auth:
+    name: ${NODELOOM_AUTH_VOLUME:-${COMPOSE_PROJECT_NAME}_codex-auth}
+    external: ${NODELOOM_AUTH_EXTERNAL:-false}
   chatgpt-ticket:

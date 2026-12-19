@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { test, saved } from './fixture'
-import { inputs } from '../../src/canvas/engine'
+import { inputs } from '../../shared/graph/engine'
 import { block, wire } from '../../src/canvas/graph'
 import type { Asset, Canvas, Workspace } from '../../shared/model'
 import type { HistoryIndex, Recipe } from '../../shared/history'

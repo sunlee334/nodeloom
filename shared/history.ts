@@ -54,5 +54,6 @@ export type StudioProps = {
   close: () => void
   restore: (request: RestoreRequest) => void
   extract: (asset: Asset) => void
+  addAssets: (assets:Asset[])=>void
   update: (asset: Asset) => void
 }

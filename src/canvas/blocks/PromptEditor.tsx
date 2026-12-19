@@ -1,9 +1,9 @@
 import { AtSign, FileOutput, Link2, Plus } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Block } from '../../../shared/model'
-import { t } from '../../i18n'
-import { canLink } from '../engine'
-import { mentionIds, promptTokens } from '../mentions'
+import { t } from '../../../shared/i18n'
+import { canLink } from '../../../shared/graph/engine'
+import { mentionIds, promptTokens } from '../../../shared/graph/mentions'
 import { useBlocks, type BodyProps } from './context'
 
 function readText(root: Node): string {

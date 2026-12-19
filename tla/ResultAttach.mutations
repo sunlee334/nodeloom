@@ -1,0 +1,122 @@
+mutation advance a cursor before the event exists
+detects TypeOK
+only empty
+- /\ cursor' = [cursor EXCEPT ![t] = n]
++ /\ cursor' = [cursor EXCEPT ![t] = n + 1]
+
+mutation accept a superseded result with unchanged inputs
+detects LatestOnly
+only newer-owner
+- /\ LET attach == i = head /\ planned[i] = doc
++ /\ LET attach == planned[i] = doc
+
+mutation commit against the earlier input check after an intervening edit
+detects LatestOnly
+only edited-input
+- /\ LET attach == i = head /\ planned[i] = doc
++ /\ LET attach == i = head
+
+mutation discard the only live result
+detects LatestOnly
+only single
+- /\ LET attach == i = head /\ planned[i] = doc
++ /\ LET attach == FALSE
+
+mutation omit the result event from its commit
+detects PublishedOnce
+only single
+- /\ patches' = IF attach THEN Append(patches, i) ELSE patches
++ /\ patches' = patches
+
+mutation permit a second completion
+detects PublishedOnce
+only single
+- /\ up /\ i <= head /\ i \notin Finished
++ /\ up /\ i <= head
+
+mutation restore acceptance of a pre-upgrade save without revision or cursor
+detects VersionChecked
+only old-client
+- ok == HasCursor /\ HasRevision /\ Len(writes) = 0
++ ok == ~HasRevision \/ Len(writes) = 0
+
+mutation omit revision comparison
+detects VersionChecked
+only two-tabs
+- ok == HasCursor /\ HasRevision /\ Len(writes) = 0
++ ok == HasCursor /\ HasRevision
+
+mutation reuse successful validation of a duplicate request
+detects VersionChecked
+only copied-put
+- ok == HasCursor /\ HasRevision /\ Len(writes) = 0
++ ok == HasCursor /\ HasRevision /\ (Len(writes) = 0 \/ writes = <<t>>)
+
+mutation omit cursor requirement
+detects VersionChecked
+only cursor-edit
+- ok == HasCursor /\ HasRevision /\ Len(writes) = 0
++ ok == HasRevision /\ Len(writes) = 0
+
+mutation omit header requirement
+detects VersionChecked
+only revision-edit
+- ok == HasCursor /\ HasRevision /\ Len(writes) = 0
++ ok == HasCursor /\ Len(writes) = 0
+
+mutation store the server inputs in place of the edit
+detects KeptEdit
+only edited-input
+- /\ doc' = IF ok THEN merged ELSE doc
++ /\ doc' = IF ok THEN [merged EXCEPT !.key = doc.key] ELSE doc
+
+mutation report a stale write as saved
+detects Acknowledged
+only two-tabs
+- /\ replies' = replies \cup {<<m, ok>>}
++ /\ replies' = replies \cup {<<m, TRUE>>}
+
+mutation acknowledge before the workspace transaction commits
+detects Acknowledged
+only empty
+- IN /\ writes' = IF ok THEN Append(writes, t) ELSE writes
++ IN /\ writes' = writes
+
+mutation lose acknowledged changes on restart
+detects Acknowledged
+only committed-crash
+- /\ up' = FALSE /\ crashes' = crashes + 1
+-   /\ UNCHANGED <<database, browser, wire>>
++ /\ up' = FALSE /\ crashes' = crashes + 1
++   /\ writes' = <<>>
++   /\ UNCHANGED <<head, planned, ledger, patches, doc, savedAt, browser, wire>>
+
+mutation overwrite an attached result with the stale snapshot
+detects CurrentOutput
+only stale-put
+- merged == IF HasCursor THEN Replay(view[t], cursor[t] + 1, Last) ELSE view[t]
++ merged == view[t]
+
+mutation stop replay after the first event
+detects CurrentOutput
+only between-results
+- IN Replay(next, first + 1, through)
++ IN next
+
+mutation allow a delayed event to attach to changed local inputs
+detects LocalEdits
+only edited-input
+- next == IF planned[i] = base THEN [base EXCEPT !.output = i] ELSE base
++ next == [base EXCEPT !.output = i]
+
+mutation leave recovered runs pending indefinitely
+detects Settled
+only progress-restart
+- /\ up /\ i <= head /\ i \notin Finished
++ /\ up /\ crashes = 0 /\ i <= head /\ i \notin Finished
+
+mutation fail to wake the caller after a lost response
+detects Answered
+only progress-loss
+- /\ "loss" \in Faults /\ phase[t] = "waiting"
++ /\ FALSE /\ phase[t] = "waiting"

@@ -1,10 +1,10 @@
 ---- MODULE UploadTarget ----
 (*
-  Source read at 34144de2ca11319b692b962da99b594d9a242d24 plus local changes.
-  src/app/App.tsx:178-226,255-269,282-333,355-417 862ea0ee12b1a3501c096e20e3e0c614b9221520
+  Source read at 34a2b1fd0333845244963451374cf1a61b361544 plus local changes.
+  src/app/App.tsx:185-253,281-295,308-359,381-443 4e5b25a7f09da840e8d9a709c9e44f902a858f1f
     files, addAssets, addImage, patch, newBlock, remove, selectCanvas,
     original, dest, assets, nodes and edges
-  src/app/workspace.ts:49-56,70-79,88-93 3b7f18aad8d28ef1601b1127a9eb9f3e92808987
+  src/app/workspace.ts:99-107,118-129,136-141 bcf77bd50f4a824f02d14ec3ca91ea65c25435a0
     now, edit and switchTo share latest.current
 
   Start at await api.upload for one file. Target is an existing image,

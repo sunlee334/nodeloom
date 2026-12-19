@@ -1,0 +1,64 @@
+spec RuntimeQueue.tla
+check INVARIANTS TypeOK Capacity Reserved ConfirmedOnly Cached Cancelled Dependencies
+run empty            | Items=0 Cloud={} Slots=1 Faults={} Retries=0
+run single           | Items=1 Cloud={1} Slots=1 Faults={} Retries=0
+run one-local        | Items=3 Cloud={} Slots=1 Faults={} Retries=0
+run two-local        | Items=3 Cloud={} Slots=2 Faults={} Retries=0
+run mixed            | Items=5 Cloud={1,2} Slots=2 Faults={} Retries=0
+
+reach BusyPool | full-pool
+reach Held | limited
+reach BeforeJob | only-attempt
+reach BeforeSend | reserved-cloud
+reach AfterSend | dispatched-cloud
+reach ResumedLocal | interrupted-local
+reach ReusedReply | committed-reply
+reach Reconciled | completed-files
+reach ParentCommitted | sample-child
+reach LostReply | missing-response
+reach CopiedReply | repeated-response
+reach LateReply | aborted-writer
+reach Retried | new-confirmations
+run full-pool         | Items=3 Cloud={1} Slots=2 Faults={} Retries=0
+run limited           | Items=2 Cloud={1,2} Slots=1 Faults={"error"} Retries=0
+run only-attempt      | Items=1 Cloud={1} Slots=1 Faults={"crash"} Retries=0
+run reserved-cloud    | Items=1 Cloud={1} Slots=1 Faults={"crash"} Retries=0
+run dispatched-cloud  | Items=1 Cloud={1} Slots=1 Faults={"crash"} Retries=0
+run interrupted-local | Items=1 Cloud={} Slots=1 Faults={"crash"} Retries=0
+run committed-reply   | Items=1 Cloud={} Slots=1 Faults={"crash"} Retries=0
+run completed-files   | Items=1 Cloud={1} Slots=1 Faults={"crash"} Retries=0
+run sample-child      | Items=1 Cloud={1} Slots=1 Faults={"crash"} Retries=0
+run missing-response  | Items=1 Cloud={1} Slots=1 Faults={"loss"} Retries=0
+run repeated-response | Items=1 Cloud={1} Slots=1 Faults={"copy"} Retries=0
+run aborted-writer    | Items=1 Cloud={1} Slots=1 Faults={"cancel"} Retries=0
+run new-confirmations | Items=1 Cloud={1} Slots=1 Faults={"error"} Retries=2
+
+# Faults can occur before or after any send. Confirmations need an error,
+# a missing reply, or a restart with a pending external reservation.
+run crash-denied      | Items=1 Cloud={1} Slots=1 Faults={"crash","error"} Retries=0
+run crash-loss        | Items=1 Cloud={1} Slots=1 Faults={"crash","loss"} Retries=0
+run crash-copy        | Items=1 Cloud={} Slots=1 Faults={"crash","copy"} Retries=0
+run crash-cancel      | Items=1 Cloud={1} Slots=1 Faults={"crash","cancel"} Retries=0
+run crash-retry       | Items=1 Cloud={1} Slots=1 Faults={"crash"} Retries=2
+run fail-loss         | Items=1 Cloud={1} Slots=1 Faults={"error","loss"} Retries=0
+run fail-copy         | Items=1 Cloud={1} Slots=1 Faults={"error","copy"} Retries=0
+run fail-cancel       | Items=1 Cloud={1} Slots=1 Faults={"error","cancel"} Retries=0
+run loss-copy         | Items=1 Cloud={1} Slots=1 Faults={"loss","copy"} Retries=0
+run loss-cancel       | Items=1 Cloud={1} Slots=1 Faults={"loss","cancel"} Retries=0
+run loss-retry        | Items=1 Cloud={1} Slots=1 Faults={"loss"} Retries=2
+run copy-cancel       | Items=1 Cloud={1} Slots=1 Faults={"copy","cancel"} Retries=0
+run cancel-pool       | Items=2 Cloud={1,2} Slots=1 Faults={"cancel"} Retries=0
+run restart-two       | Items=2 Cloud={1} Slots=1 Faults={"crash"} Retries=0
+
+spec RuntimeQueue.tla
+check PROPERTY Progress
+run normal-progress   | Items=2 Cloud={1} Slots=1 Faults={} Retries=0
+run worker-release    | Items=1 Cloud={1} Slots=1 Faults={"cancel"} Retries=0
+run local-recovery    | Items=1 Cloud={} Slots=1 Faults={"crash"} Retries=0
+run server-recovery   | Items=1 Cloud={1} Slots=1 Faults={"crash"} Retries=0
+run delayed-reply     | Items=1 Cloud={1} Slots=1 Faults={"loss"} Retries=0
+run two-replies       | Items=1 Cloud={1} Slots=1 Faults={"copy"} Retries=0
+run failed-parent     | Items=1 Cloud={1} Slots=1 Faults={"error"} Retries=0
+run parked-cloud      | Items=2 Cloud={1,2} Slots=1 Faults={"error"} Retries=0
+# Progress after a retry of an interrupted external request requires both options.
+run confirm-recovery  | Items=1 Cloud={1} Slots=1 Faults={"crash"} Retries=1

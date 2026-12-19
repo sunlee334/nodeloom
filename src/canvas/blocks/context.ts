@@ -1,6 +1,6 @@
 import { createContext, useContext, useState } from 'react'
 import type { Asset, Block, Data, GPTDefaults, Graph, Phase, Status } from '../../../shared/model'
-import { t } from '../../i18n'
+import { t } from '../../../shared/i18n'
 
 export type BodyProps = Pick<Block, 'id' | 'data'>
 

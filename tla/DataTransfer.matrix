@@ -1,0 +1,51 @@
+spec DataTransfer.tla
+check INVARIANTS TypeOK SourcePreserved Ownership NoReplacement CompleteOnly ReportValid
+run empty | Images=0 Initial="fresh" Fault="none" MaxCrashes=0
+run single | Images=1 Initial="fresh" Fault="none" MaxCrashes=0
+run bundle | Images=5 Initial="fresh" Fault="none" MaxCrashes=0
+
+reach RetainedImage | recheck-prefix
+run recheck-prefix | Images=2 Initial="fresh" Fault="none" MaxCrashes=1
+reach RetainedDB | recheck-db
+run recheck-db | Images=0 Initial="fresh" Fault="none" MaxCrashes=1
+reach AlreadyPublished | retry-rename
+run retry-rename | Images=0 Initial="fresh" Fault="none" MaxCrashes=1
+reach InterruptedClaim | retry-claim
+run retry-claim | Images=0 Initial="fresh" Fault="none" MaxCrashes=1
+reach DriftBlocked | late-write
+run late-write | Images=0 Initial="fresh" Fault="late" MaxCrashes=0
+reach ImageBlocked | bad-image
+run bad-image | Images=1 Initial="fresh" Fault="image" MaxCrashes=0
+
+run prior-good | Images=1 Initial="target" Fault="none" MaxCrashes=0
+run prior-edits | Images=0 Initial="edited" Fault="none" MaxCrashes=0
+run foreign-owner | Images=0 Initial="foreign" Fault="none" MaxCrashes=0
+run partial-marker | Images=0 Initial="unfinished" Fault="none" MaxCrashes=0
+run corrupt-stage | Images=1 Initial="tampered" Fault="none" MaxCrashes=0
+run linked-stage | Images=1 Initial="linked" Fault="none" MaxCrashes=0
+run invalid-records | Images=0 Initial="fresh" Fault="records" MaxCrashes=0
+run no-space | Images=0 Initial="fresh" Fault="space" MaxCrashes=0
+run extra-file | Images=0 Initial="fresh" Fault="extra" MaxCrashes=0
+
+# Interruptions and validation failures coincide. One source-class fault per run.
+run repeat | Images=3 Initial="fresh" Fault="none" MaxCrashes=2
+run resume-image | Images=3 Initial="fresh" Fault="image" MaxCrashes=1
+run resume-late | Images=1 Initial="fresh" Fault="late" MaxCrashes=1
+run resume-edits | Images=1 Initial="edited" Fault="none" MaxCrashes=1
+run resume-records | Images=0 Initial="fresh" Fault="records" MaxCrashes=1
+run resume-space | Images=0 Initial="fresh" Fault="space" MaxCrashes=1
+run resume-extra | Images=1 Initial="fresh" Fault="extra" MaxCrashes=1
+run resume-owner | Images=0 Initial="foreign" Fault="none" MaxCrashes=1
+run resume-shared | Images=1 Initial="linked" Fault="none" MaxCrashes=1
+run resume-mismatch | Images=1 Initial="tampered" Fault="none" MaxCrashes=1
+run check-image | Images=1 Initial="target" Fault="image" MaxCrashes=0
+run check-records | Images=0 Initial="target" Fault="records" MaxCrashes=0
+
+spec DataTransfer.tla
+check PROPERTIES Terminates CanResume
+run settle-empty | Images=0 Initial="fresh" Fault="none" MaxCrashes=0
+run settle-crash | Images=1 Initial="fresh" Fault="none" MaxCrashes=2
+run settle-verify | Images=1 Initial="target" Fault="none" MaxCrashes=0
+run settle-foreign | Images=0 Initial="foreign" Fault="none" MaxCrashes=0
+run settle-corrupt | Images=1 Initial="fresh" Fault="image" MaxCrashes=0
+run settle-change | Images=0 Initial="fresh" Fault="late" MaxCrashes=0

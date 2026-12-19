@@ -1,8 +1,8 @@
-import { isBatchSource, restoredSignature } from '../canvas/engine'
-import { t } from '../i18n'
+import { isBatchSource, restoredSignature } from '../../shared/graph/engine'
+import { t } from '../../shared/i18n'
 import { block, wire } from '../canvas/graph'
 import type { Recipe, RunSnapshot } from '../../shared/history'
-import { mentionIds } from '../canvas/mentions'
+import { mentionIds } from '../../shared/graph/mentions'
 import type { Canvas, Graph, Job } from '../../shared/model'
 
 function settings(job: Job): Graph {
@@ -98,6 +98,7 @@ export function restoreGraph(
   delete data.sample
   data.stale = !!latest
   data.model = job.model
+  data.optimizeReferences=job.optimizeReferences
   if (job.effort) {
     data.effort = job.effort
     data.gpt = { model: job.model, effort: job.effort }

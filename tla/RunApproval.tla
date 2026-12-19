@@ -1,14 +1,14 @@
 ---- MODULE RunApproval ----
 (*
-  Source read at 34144de2ca11319b692b962da99b594d9a242d24 plus local changes.
-  src/canvas/execution.ts:17-185 dd4c74bc8330149682b4dd1125535de005dc4a9b
+  Source read at 34a2b1fd0333845244963451374cf1a61b361544 plus local changes.
+  src/runs/useExecution.ts:14-196 2bd9722a5b4f8f4c58cb7e08cfa05511f297ee1e
     executionInputs, ask, confirm, execute, resume, stop, proposal, choice
-  src/canvas/blocks/context.ts:35-45 4eb23f2a886cd8fb3f91559e588f4a269d30dcc3
+  src/canvas/blocks/context.ts:35-45 25ba222365d224cecf1de174f33715b2459c145c
     useImageChoice, pick, draft and data.selected
-  src/canvas/engine.ts:19-28,292-319,364-475 3315c187d40a64afba1e7cc19ac1b5dd055dd5c9
+  shared/graph/engine.ts:19-28,304-331,376-487 528a5c8c93b976cede08dd0b81715e63b1b62de4
     prepare, needsChoice, interruptible, run, signal, candidates and hooks.job
 
-  One browser, one controller and a paid plan with a cached Select batch,
+  Browser execution path. One browser, one controller and a paid plan with a cached Select batch,
   no prior selection and one downstream request. Stop at the first dispatch.
   Inputs include provider, effective model and effort. Two distinct
   executionInputs strings represent different plans. Edits, including

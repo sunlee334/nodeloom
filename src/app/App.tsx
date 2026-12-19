@@ -17,6 +17,7 @@ import {
   Images,
   History,
   LibraryBig,
+  ListChecks,
   Plus,
   Minus,
   Maximize,
@@ -47,12 +48,12 @@ import {
   MousePointer2,
   Hand,
 } from 'lucide-react'
-import { language, setLanguage, t } from '../i18n'
+import { language, setLanguage, t } from '../../shared/i18n'
 import { BlockView } from '../canvas/blocks/Blocks'
 import { BlockContext } from '../canvas/blocks/context'
 import { api, byId, msg, uid, download, usd } from '../api'
-import { inputs, invalidate, canLink } from '../canvas/engine'
-import { nodeCatalog } from '../canvas/nodeTypes'
+import { inputs, invalidate, canLink } from '../../shared/graph/engine'
+import { nodeCatalog } from '../../shared/graph/nodeTypes'
 import {
   block,
   empty,
@@ -75,12 +76,14 @@ import {
   type Scope,
   kinds,
 } from '../../shared/model'
-import { useExecution } from '../canvas/execution'
-import { active, type Initial, useWorkspace } from './workspace'
+import { useExecution } from '../runs/useExecution'
+import { active, type Initial, useWorkspace, referencedAssets } from './workspace'
 import { Dialog, Projects, Library, SaveTemplate, Inspector, Settings } from './Dialogs'
+import { RunQueue } from '../runs/RunQueue'
+import { pending } from '../runs/useQueue'
 import { ResultStudio } from '../studio/ResultStudio'
 import { restoreGraph } from '../studio/recipes'
-import { mentionIds } from '../canvas/mentions'
+import { mentionIds } from '../../shared/graph/mentions'
 import { branchName, forkVersion, freeSpace } from '../studio/restore'
 import type { RestoreRequest } from '../../shared/history'
 const nodeTypes = { block: BlockView }
@@ -101,7 +104,8 @@ const fitOptions = {
   padding: { x: '54px', bottom: innerWidth < 840 ? '135px' : '96px', top: '34px' },
   maxZoom: 1.18,
 } as const
-type Panel = 'projects' | 'library' | 'template' | 'help' | 'settings' | 'run' | 'results' | 'versions'
+type Panel =
+  'queue' | 'projects' | 'library' | 'template' | 'help' | 'settings' | 'run' | 'results' | 'versions'
 type Position = XYPosition & { source?: string; target?: string }
 const title = (a: Asset) => a.name.replace(/\.[a-z0-9]+$/i, '')
 const point = (event: MouseEvent | MouseEv | TouchEvent) => {
@@ -123,6 +127,7 @@ export function App(initial: Initial) {
     latest,
     save,
     flush,
+    receive,
     edit,
     change,
     now,
@@ -176,16 +181,37 @@ export function App(initial: Initial) {
     setPanel(panel)
   }
   function addAssets(list: Asset[]) {
-    setAssets((a) => ({ ...a, ...byId(list) }))
+    if (list.length) setAssets((a) => ({ ...a, ...byId(list) }))
   }
+  useEffect(() => {
+    if (!initial.runtime) return
+    const missing = referencedAssets([canvas]).filter((id) => !assets[id])
+    if (!missing.length) return
+    let active = true
+    api
+      .resolve(missing)
+      .then((items) => {
+        if (active) setAssets((current) => ({ ...byId(items), ...current }))
+      })
+      .catch((error) => {
+        if (active) toast(msg(error))
+      })
+    return () => {
+      active = false
+    }
+  }, [canvas.nodes, initial.runtime])
   function center() {
     return flow.screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
   }
   function fit() {
     requestAnimationFrame(() => requestAnimationFrame(() => flow.fitView({ ...fitOptions, duration: 270 })))
   }
-  const { phase, busy, choosing, proposal, status, ask, confirm, resume, stop, modified, refresh } =
+  const { queue, phase, busy, choosing, proposal, status, ask, confirm, resume, stop, modified, refresh } =
     useExecution(initial.status, {
+      receive,
+      flush,
+      runtime: initial.runtime,
+      cursor: () => latest.current.cursor ?? 0,
       now,
       toast,
       patch,
@@ -641,6 +667,21 @@ export function App(initial: Initial) {
           <span>{save}</span>
         </button>
         <div className="push" />
+        {initial.runtime && (
+          <button
+            className="queue-toggle"
+            onClick={() => open('queue')}
+            title={t('실행 대기열', 'Run queue')}
+            aria-label={t('실행 대기열', 'Run queue')}
+          >
+            <ListChecks />
+            {queue.offline || queue.runs.some((r) => r.state === 'uncertain' || r.state === 'failed') ? (
+              <b>!</b>
+            ) : (
+              queue.runs.some(pending) && <b>{queue.runs.filter(pending).length}</b>
+            )}
+          </button>
+        )}
         <label className="language-picker" title={t('인터페이스 언어', 'Interface language')}>
           <Globe2 size={16} aria-hidden="true" />
           <span>{t('한국어', 'English')}</span>
@@ -1018,7 +1059,12 @@ export function App(initial: Initial) {
               onClick={() => resume(id)}
               title={t(i + 1 + '번으로 계속', 'Continue with image ' + (i + 1))}
             >
-              <img width="34" height="34" src={assets[id]?.thumb} alt={String(i + 1)} />
+              <img
+                width="34"
+                height="34"
+                src={assets[id]?.thumb ?? '/api/assets/' + encodeURIComponent(id) + '/thumb'}
+                alt={String(i + 1)}
+              />
             </button>
           ))}
         </div>
@@ -1139,10 +1185,15 @@ export function App(initial: Initial) {
           close={close}
         />
       )}
+      {panel === 'queue' && <RunQueue queue={queue} close={close} studio={() => open('results')} />}
       {panel === 'library' && (
         <Library
-          assets={Object.values(assets).sort((a, b) => b.created - a.created)}
-          pick={(a) => addImage(a, target)}
+          paged={initial.runtime}
+          assets={initial.runtime ? [] : Object.values(assets).sort((a, b) => b.created - a.created)}
+          pick={(a) => {
+            addAssets([a])
+            addImage(a, target)
+          }}
           files={(l) => void files(l, target)}
           preview={setPhoto}
           update={(a) => addAssets([a])}
@@ -1156,6 +1207,7 @@ export function App(initial: Initial) {
           canvas={{ ...canvas, viewport: flow.getViewport() }}
           workspace={w}
           assets={assets}
+          addAssets={addAssets}
           initialTab={panel}
           initialAssetId={target}
           close={close}
@@ -1267,6 +1319,20 @@ export function App(initial: Initial) {
                     'Your text and connected images will go to OpenAI. Charges depend on the input and response.',
                   )}
           </p>
+          {proposal.optimized.length > 0 && status.chatgpt && (
+            <p>
+              {t(
+                '최적화를 켠 노드는 최대 1,536px WebP 사본을 보냅니다.',
+                'Nodes with optimization enabled send WebP copies up to 1,536 px.',
+              )}
+              {' · '}
+              {[...new Set(proposal.optimized)]
+                .map((id) => assets[id])
+                .filter(Boolean)
+                .map((asset) => asset.width + '×' + asset.height)
+                .join(', ')}
+            </p>
+          )}
           <button className="solid" onClick={confirm}>
             {t('실행', 'Run')}
           </button>

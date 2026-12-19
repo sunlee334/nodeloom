@@ -1,4 +1,4 @@
-import { t } from '../i18n'
+import { t } from '../../shared/i18n'
 import { ChevronDown } from 'lucide-react'
 import { resolveGPT } from '../../shared/gpt'
 import type { GPTChoice, GPTModel } from '../../shared/model'

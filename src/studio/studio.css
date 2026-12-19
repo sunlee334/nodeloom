@@ -336,6 +336,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .studio-list button {
+  min-height: 60px;
   justify-content: flex-start;
 }
 .studio-list img,

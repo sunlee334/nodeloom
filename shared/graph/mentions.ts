@@ -1,4 +1,4 @@
-import type { Data } from '../../shared/model'
+import type { Data } from '../model'
 
 type Prompt = Pick<Data, 'text' | 'literalMentions'>
 

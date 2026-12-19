@@ -4,23 +4,29 @@ import { DatabaseSync } from 'node:sqlite'
 import express, { type ErrorRequestHandler } from 'express'
 import multer from 'multer'
 import { z } from 'zod'
-import type { Reply, Status } from '../shared/model.ts'
+import type { Reply, Status, Workspace } from '../shared/model.ts'
 import { rates } from '../shared/price.ts'
+import { documents } from './storage/documents.ts'
+import { installRuntime } from './runtime/routes.ts'
 import { library } from './storage/assets.ts'
 import { canvas, gptChoice, historyStore, readSnapshot, template } from './storage/history.ts'
 import { execute, id, imageModel, parseJob, Problem, safeError, textModel } from './jobs.ts'
 import type { Subscription } from './subscription.ts'
 
 const workspace = z.object({
-  active: z.string(), templates: z.array(template), canvases: z.array(canvas),
+  active: z.string(),
+  templates: z.array(template),
+  canvases: z.array(canvas),
   gpt: z.object({ image: gptChoice.optional(), text: gptChoice.optional() }).optional(),
 })
-const edits = z.object({
-  name: z.string().trim().min(1).max(512),
-  favorite: z.boolean(),
-  tags: z.array(z.string().trim().max(128)).max(100),
-  folder: z.string().max(256),
-}).partial()
+const edits = z
+  .object({
+    name: z.string().trim().min(1).max(512),
+    favorite: z.boolean(),
+    tags: z.array(z.string().trim().max(128)).max(100),
+    folder: z.string().max(256),
+  })
+  .partial()
 const upload = multer({
   defParamCharset: 'utf8',
   limits: { fileSize: 32 * 1024 ** 2, files: 1, fields: 1, fieldSize: 16 },
@@ -40,6 +46,7 @@ export function createApp(dataDir: string, subscription?: Subscription) {
     );
     CREATE INDEX IF NOT EXISTS node_usage ON jobs(canvas, node);
   `)
+  const docs = subscription && documents(db)
   const assets = library(db, resolve(dataDir))
   const history = historyStore(db)
   let busy = false
@@ -52,28 +59,60 @@ export function createApp(dataDir: string, subscription?: Subscription) {
     res.set('X-Frame-Options', 'DENY')
     next()
   })
-  app.use('/api', (req, res, next) => {
-    const site = req.get('Sec-Fetch-Site')
-    const origin = req.get('Origin')
-    if ((origin && origin !== 'http://' + req.headers.host) || (site && !['same-origin', 'none'].includes(site)))
-      throw new Problem(403, '다른 사이트에서 보낸 요청은 허용되지 않습니다.')
-    res.set('Cross-Origin-Resource-Policy', 'same-origin')
-    res.set('Cache-Control', 'no-store')
-    next()
-  }, express.json({ limit: '16mb' }))
+  app.use(
+    '/api',
+    (req, res, next) => {
+      const site = req.get('Sec-Fetch-Site')
+      const origin = req.get('Origin')
+      if (
+        (origin && origin !== 'http://' + req.headers.host) ||
+        (site && !['same-origin', 'none'].includes(site))
+      )
+        throw new Problem(403, '다른 사이트에서 보낸 요청은 허용되지 않습니다.')
+      res.set('Cross-Origin-Resource-Policy', 'same-origin')
+      res.set('Cache-Control', 'no-store')
+      next()
+    },
+    express.json({ limit: '16mb' }),
+  )
 
   app.get('/api/workspace', (_req, res) => {
+    if (docs) {
+      res.set('X-Workspace-Revision', String(docs.revision())).json(docs.get())
+      return
+    }
     const value = db.prepare('SELECT value FROM workspace WHERE id = 1').get()?.value
     res.type('json').send(value ?? 'null')
   })
   app.put('/api/workspace', (req, res) => {
     workspace.parse(req.body)
-    const statement = req.get('If-None-Match') === '*'
-      ? 'INSERT INTO workspace VALUES (1, ?) ON CONFLICT(id) DO NOTHING'
-      : 'INSERT OR REPLACE INTO workspace VALUES (1, ?)'
+    if (docs) {
+      z.number().int().nonnegative().optional().parse(req.body.cursor)
+      docs.save(req.body as Workspace, req.get('If-None-Match') === '*', req.get('X-Workspace-Revision'))
+      runtime?.editing()
+      res.set('X-Workspace-Revision', String(docs.revision())).json({ saved: true })
+      return
+    }
+    const statement =
+      req.get('If-None-Match') === '*'
+        ? 'INSERT INTO workspace VALUES (1, ?) ON CONFLICT(id) DO NOTHING'
+        : 'INSERT OR REPLACE INTO workspace VALUES (1, ?)'
     const { changes } = db.prepare(statement).run(JSON.stringify(req.body))
     if (!changes) throw new Problem(412, '다른 창에서 작업공간을 만들었습니다. 다시 열어 주세요.')
     res.json(req.body)
+  })
+  app.get('/api/library', (req, res) => {
+    const input = z
+      .object({
+        search: z.string().max(1024).default(''),
+        filter: z.enum(['all', 'favorites', 'generated', 'samples']).default('all'),
+        cursor: z.coerce.number().int().positive().optional(),
+      })
+      .parse(req.query)
+    res.json(assets.page(input))
+  })
+  app.post('/api/assets/resolve', (req, res) => {
+    res.json(assets.resolve(z.array(id).parse(req.body.ids)))
   })
   app.get('/api/assets', (_req, res) => res.json(assets.list()))
   app.post('/api/assets', upload, async (req, res) => {
@@ -88,38 +127,65 @@ export function createApp(dataDir: string, subscription?: Subscription) {
     const { path, asset, format } = assets.get(req.params.id)
     res.download(path, asset.name.replace(/[\\/\x00-\x1f]/g, '_') + '.' + format)
   })
-  app.get('/api/assets/:id/thumb', (req, res) => res.sendFile(assets.get(req.params.id).thumb))
+  app.get('/api/assets/:id/thumb', async (req, res) => {
+    const { thumb } = assets.get(req.params.id)
+    const file = req.query.size === 'small' ? await assets.preview(thumb) : thumb
+    res.set('Cache-Control', 'private, max-age=86400, immutable').sendFile(file)
+  })
   app.get('/api/assets/:id', (req, res) => res.sendFile(assets.get(req.params.id).path))
 
+  let checking: ReturnType<Subscription['catalog']> | undefined
   app.get('/api/status', async (_req, res) => {
     if (subscription) {
-      const chatgpt = await subscription.catalog()
-      const name = (chatgpt.models.find(m => m.isDefault) ?? chatgpt.models[0])?.id ?? ''
-      res.json({ chatgpt, key: false, imageModel: name, textModel: name, month: 0, costs: {} } satisfies Status)
+      checking ??= subscription.catalog().finally(() => {
+        checking = undefined
+      })
+      const chatgpt = await checking
+      const name = (chatgpt.models.find((m) => m.isDefault) ?? chatgpt.models[0])?.id ?? ''
+      res.json({
+        chatgpt,
+        key: false,
+        imageModel: name,
+        textModel: name,
+        month: 0,
+        costs: {},
+      } satisfies Status)
       return
     }
     const now = new Date()
     const start = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
     const month = db.prepare('SELECT SUM(cost) AS total FROM jobs WHERE created >= ?').get(start)
-    const costs = db.prepare('SELECT canvas, SUM(cost) AS total FROM jobs WHERE cost IS NOT NULL GROUP BY canvas').all()
+    const costs = db
+      .prepare('SELECT canvas, SUM(cost) AS total FROM jobs WHERE cost IS NOT NULL GROUP BY canvas')
+      .all()
     res.json({
-      key: Boolean(process.env.OPENAI_API_KEY?.trim()), imageModel, textModel,
+      key: Boolean(process.env.OPENAI_API_KEY?.trim()),
+      imageModel,
+      textModel,
       month: Number(month?.total ?? 0),
-      costs: Object.fromEntries(costs.map(row => [String(row.canvas), Number(row.total)])),
+      costs: Object.fromEntries(costs.map((row) => [String(row.canvas), Number(row.total)])),
     } satisfies Status)
   })
   app.get('/api/usage', (req, res) => {
-    const rows = db.prepare(`SELECT * FROM jobs WHERE canvas = ? AND node = ?
-      AND (reply IS NOT NULL OR usage IS NOT NULL) ORDER BY rowid DESC`)
+    const rows = db
+      .prepare(
+        `SELECT * FROM jobs WHERE canvas = ? AND node = ?
+      AND (reply IS NOT NULL OR usage IS NOT NULL) ORDER BY rowid DESC`,
+      )
       .all(id.parse(req.query.canvas), id.parse(req.query.node))
-    res.json(rows.map(row => {
-      const reply: Reply | null = JSON.parse(String(row.reply))
-      return {
-        ...JSON.parse(String(row.request)), created: row.created, cost: row.cost,
-        usage: JSON.parse(String(row.usage)), rates: JSON.parse(String(row.rates)),
-        assets: reply?.assets.map(asset => asset.id) ?? [],
-      }
-    }))
+    res.json(
+      rows.map((row) => {
+        const reply: Reply | null = JSON.parse(String(row.reply))
+        return {
+          ...JSON.parse(String(row.request)),
+          created: row.created,
+          cost: row.cost,
+          usage: JSON.parse(String(row.usage)),
+          rates: JSON.parse(String(row.rates)),
+          assets: reply?.assets.map((asset) => asset.id) ?? [],
+        }
+      }),
+    )
   })
 
   app.get('/api/history', (_req, res) => res.json(history.list()))
@@ -127,49 +193,84 @@ export function createApp(dataDir: string, subscription?: Subscription) {
   app.get('/api/versions/:id', (req, res) => res.type('json').send(history.version(req.params.id)))
   app.post('/api/versions', (req, res) => res.json(history.saveVersion(req.body)))
 
-  app.post('/api/job', async (req, res) => {
-    const job = parseJob(req.body, !!subscription)
-    const snapshot = readSnapshot(job, req.body.snapshot)
+  async function dispatch(input: unknown, signal: AbortSignal, queued = false): Promise<Reply> {
+    const job = parseJob(input, !!subscription)
+    const snapshot = readSnapshot(job, z.object({ snapshot: z.unknown().optional() }).parse(input).snapshot)
     const prior = history.previous(job, snapshot)
     if (prior) {
       if (prior.error) throw new Problem(Number(prior.status), String(prior.error))
       if (!prior.reply) throw new Problem(409, '이미 요청한 작업입니다. 처리 또는 과금 여부를 확인하세요.')
-      res.type('json').send(prior.reply)
-      return
+      return JSON.parse(String(prior.reply))
     }
-    if (busy) throw new Problem(409, '다른 작업이 진행 중입니다. 완료 후 실행하세요.')
+    if (!queued && busy) throw new Problem(409, '다른 작업이 진행 중입니다. 완료 후 실행하세요.')
     const sources = job.images.map(assets.get)
-    const prices = subscription || job.kind === 'upscale' ? null : job.kind === 'generate' ? rates.image : rates.text
+    const prices =
+      subscription || job.kind === 'upscale' ? null : job.kind === 'generate' ? rates.image : rates.text
     // Reserve before sending. An unanswered request after a crash must never be replayed automatically.
     history.reserve(job, prices, snapshot)
-    busy = true
+    if (!queued) busy = true
     try {
-      const cancel = new AbortController()
-      res.once('close', () => cancel.abort())
-      const { buffers, usage, cost, text } = await execute(job, sources, subscription, cancel.signal)
-      db.prepare('UPDATE jobs SET usage = ?, cost = ? WHERE id = ?')
-        .run(JSON.stringify(usage ?? null), cost ?? null, job.id)
+      const { buffers, usage, cost, text } = await execute(job, sources, subscription, signal)
+      db.prepare('UPDATE jobs SET usage = ?, cost = ? WHERE id = ?').run(
+        JSON.stringify(usage ?? null),
+        cost ?? null,
+        job.id,
+      )
       if (!text && !buffers.length) throw new Problem(502, '응답에 결과가 없습니다. 요청 내역을 확인하세요.')
       const reply: Reply = { assets: [], text, cost }
       for (const [i, bytes] of buffers.entries()) {
         const name = job.kind === 'upscale' ? sources[0].asset.name + ' 2×' : '시안 ' + (i + 1)
-        reply.assets.push(await assets.save(bytes, name, {
-          jobId: job.id, model: job.model, prompt: job.prompt, cost,
-          settings: job.kind === 'generate' ? { ratio: job.ratio, quality: job.quality, count: job.count } : undefined,
-        }))
+        reply.assets.push(
+          await assets.save(bytes, name, {
+            jobId: job.id,
+            model: job.model,
+            prompt: job.prompt,
+            cost,
+            settings:
+              job.kind === 'generate'
+                ? { ratio: job.ratio, quality: job.quality, count: job.count }
+                : undefined,
+          }),
+        )
       }
       db.prepare('UPDATE jobs SET reply = ? WHERE id = ?').run(JSON.stringify(reply), job.id)
-      res.json(reply)
+      return reply
     } catch (error) {
       const problem = safeError(error)
-      db.prepare('UPDATE jobs SET error = ?, status = ? WHERE id = ?').run(problem.message, problem.status, job.id)
+      db.prepare('UPDATE jobs SET error = ?, status = ? WHERE id = ?').run(
+        problem.message,
+        problem.status,
+        job.id,
+      )
       throw problem
     } finally {
-      busy = false
+      if (!queued) busy = false
+    }
+  }
+  const runtime =
+    docs &&
+    installRuntime(
+      app,
+      db,
+      docs,
+      assets,
+      (input, signal) => dispatch(input, signal, true),
+      () => busy,
+    )
+  app.post('/api/job', async (req, res) => {
+    const cancel = new AbortController()
+    res.once('close', () => cancel.abort())
+    if (runtime?.processing()) throw new Problem(409, '다른 작업이 진행 중입니다. 완료 후 실행하세요.')
+    try {
+      res.json(await dispatch(req.body, cancel.signal))
+    } finally {
+      runtime?.wake()
     }
   })
 
-  app.use('/api', () => { throw new Problem(404, '요청한 경로를 찾지 못했습니다.') })
+  app.use('/api', () => {
+    throw new Problem(404, '요청한 경로를 찾지 못했습니다.')
+  })
   const errors: ErrorRequestHandler = (error, _req, res, next) => {
     if (res.headersSent) return next(error)
     if (error instanceof z.ZodError || error.type === 'entity.parse.failed')

@@ -1,0 +1,109 @@
+mutation advance past the next image
+detects TypeOK
+only single
+- i' = i + 1
++ i' = i + 2
+
+mutation modify the source while copying an original
+detects SourcePreserved
+only single
+-   /\ UNCHANGED <<i, saved, stage, published, db, origin, crashes>>
++   /\ source' = 2
++   /\ UNCHANGED <<i, saved, stage, published, db, changed, bad, crashes>>
+
+mutation accept another migration's owner marker
+detects Ownership
+only foreign-owner
+- stage \in {"other", "partial"}
++ stage = "partial"
+
+mutation copy a retained image twice after a restart
+detects Ownership
+only recheck-prefix
+- ~Visible /\ images[i] = "missing" THEN "linkImage"
++ ~Visible THEN "linkImage"
+
+mutation rename over an existing target after verification
+detects NoReplacement
+only prior-good
+- Visible THEN "report"
++ Visible THEN "publish"
+
+mutation bypass free space check
+detects CompleteOnly
+only no-space
+- Fault = "space" \/ (~Visible
++ FALSE \/ (~Visible
+
+mutation accept invalid references or duplicate canvas identifiers
+detects CompleteOnly
+only invalid-records
+- Fault = "records" THEN "refused"
++ FALSE THEN "refused"
+
+mutation skip checking the source image hash or decoding its thumbnail
+detects CompleteOnly
+only bad-image
+- ELSE IF i = bad THEN "refused"
+
+mutation accept a retained file without comparing digests
+detects CompleteOnly
+only corrupt-stage
+- IF images[i] = "exact"
++ IF images[i] # "shared"
+
+mutation accept a hard link to the original
+detects CompleteOnly
+only linked-stage
+- IF images[i] = "exact"
++ IF images[i] # "damaged"
+
+mutation skip the source version check before publishing
+detects CompleteOnly
+only late-write
+- saved # source THEN "refused"
++ FALSE THEN "refused"
+
+mutation install a payload containing unrelated files
+detects CompleteOnly
+only extra-file
+- IF Fault = "extra" THEN "refused" ELSE "publish"
++ "publish"
+
+mutation accept an old staged backup after the source changed and the process died
+detects CompleteOnly
+only resume-late
+- IF db = saved THEN "reread" ELSE "refused"
++ "reread"
+
+mutation verify an edited store by existence alone
+detects ReportValid
+only prior-edits
+- IF db = saved THEN "reread" ELSE "refused"
++ "reread"
+
+mutation return success before publishing
+detects ReportValid
+only single
+- ELSE "publish"
++ ELSE "report"
+
+mutation leave a crashed process without a restart
+detects Terminates
+only settle-crash
+- pc' = "start"
++ pc' = "down"
+
+mutation expose the staging directory before writing its marker
+detects CanResume
+only settle-crash
+-   /\ pc' = "claim"
+-   /\ UNCHANGED <<i, saved, storage, origin, crashes>>
++   /\ pc' = "claim"
++   /\ stage' = "partial"
++   /\ UNCHANGED <<i, saved, payload, published, origin, crashes>>
+
+mutation fail to recognize a committed target after a crash
+detects reach:AlreadyPublished
+- THEN "refused" ELSE "snapshot"
++ THEN "refused" ELSE IF Visible THEN "refused" ELSE "snapshot"

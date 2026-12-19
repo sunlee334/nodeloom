@@ -1,10 +1,10 @@
-import { t } from '../i18n'
-import type { Block, Canvas, Data, GPTDefaults, GPTModel, Graph, Job, Kind, Phase, Reply, Scope } from '../../shared/model'
-import { resolveGPT } from '../../shared/gpt'
-import type { RunJob } from '../../shared/history'
-import { promptTokens } from './mentions'
-import { nodeCatalog } from './nodeTypes'
-import { estimateJob } from '../../shared/price'
+import { t } from '../i18n.ts'
+import type { Block, Canvas, Data, GPTDefaults, GPTModel, Graph, Job, Kind, Phase, Reply, Scope } from '../model'
+import { resolveGPT } from '../gpt.ts'
+import type { RunJob } from '../history'
+import { promptTokens } from './mentions.ts'
+import { nodeCatalog } from './nodeTypes.ts'
+import { estimateJob } from '../price.ts'
 
 export type RunOptions = { scope: Scope; ids: string[]; force?: boolean }
 type Hooks = {
@@ -63,8 +63,10 @@ export function invalidate(graph: Graph, ids: string[]): Graph {
 }
 
 class InputError extends Error {
-  constructor(readonly node: Block, reason: string) {
+  readonly node: Block
+  constructor(node: Block, reason: string) {
     super(`「${node.data.title}」 ${reason}`)
+    this.node = node
   }
 }
 
@@ -125,6 +127,15 @@ function order(options: RunOptions, { graph, nodes, parents }: Index) {
   for (const node of nodes.values()) visit(node)
   if (!result.length) throw new Error(t('실행할 노드를 선택해 주세요.', 'Select nodes to run.'))
   return result
+}
+
+export function dependencies(graph: Graph, options: RunOptions) {
+  const context = index(graph)
+  const steps = order(options, context)
+  const included = new Set(steps.map(n => n.id))
+  return steps.map(({ id }) => ({
+    id, parents: [...reachable(graph, [id], true)].filter(parent => parent !== id && included.has(parent)),
+  }))
 }
 
 function allResults(data: Data) {
@@ -277,7 +288,8 @@ function prepare(context: Index, node: Block, force = false, widths = new Map<st
     if (kind === 'upscale' && images.length !== 1) throw new InputError(node, t('확대할 이미지를 한 장씩 연결해 주세요.', 'Connect one image at a time for upscaling.'))
     if (images.length > 16) throw new InputError(node, t('한 번에 최대 16장의 이미지를 사용할 수 있습니다.', 'Use up to 16 images per request.'))
     if (prompt.length > 32000) throw new InputError(node, t('프롬프트는 32,000자까지 입력할 수 있습니다.', 'Keep the prompt within 32,000 characters.'))
-    const base = { prompt, images, model: data.model, ...(data.effort && { effort: data.effort }) }
+    const base = { prompt, images, model: data.model,
+      ...(images.length && kind!=='upscale' && data.optimizeReferences && {optimizeReferences:true}), ...(data.effort && { effort: data.effort }) }
     if (kind === 'generate') {
       jobs.push({ ...base, kind, count, quality: data.quality ?? 'medium', ratio: data.ratio ?? '1:1' })
     } else if (kind === 'assistant' || kind === 'analyze' || kind === 'upscale') {
@@ -376,16 +388,16 @@ async function interruptible<T>(signal: AbortSignal, start: () => Promise<T>) {
 
 const running = new Set<string>()
 
-export async function run(canvas: Canvas, options: RunOptions, hooks: Hooks): Promise<void> {
+export async function run(canvas: Canvas, options: RunOptions, hooks: Hooks, lock = canvas.id): Promise<void> {
   const { signal, phase } = hooks
   signal.throwIfAborted()
-  if (running.has(canvas.id)) throw new Error(t('이 캔버스에서 이미 실행 중입니다.', 'This canvas is already running.'))
+  if (running.has(lock)) throw new Error(t('이 캔버스에서 이미 실행 중입니다.', 'This canvas is already running.'))
   const graph = structuredClone({ nodes: canvas.nodes, edges: canvas.edges })
   const { project, name: canvasName } = canvas
   const context = index(graph)
   const waiting = new Set<string>()
   let current: Block | undefined
-  running.add(canvas.id)
+  running.add(lock)
   try {
     estimate(graph, options)
     const steps = order(options, context)
@@ -470,6 +482,6 @@ export async function run(canvas: Canvas, options: RunOptions, hooks: Hooks): Pr
     if (error instanceof InputError || !failed) throw error
     throw new InputError(failed, error instanceof Error ? error.message : t('실행에 실패했습니다.', 'Run failed.'))
   } finally {
-    running.delete(canvas.id)
+    running.delete(lock)
   }
 }

@@ -1,0 +1,50 @@
+spec ResultAttach.tla
+check INVARIANTS TypeOK LatestOnly PublishedOnce VersionChecked KeptEdit Acknowledged CurrentOutput LocalEdits
+run empty | Runs=0 Tabs=1 Retries=0 Faults={}
+run single | Runs=1 Tabs=1 Retries=0 Faults={}
+run three-results | Runs=3 Tabs=1 Retries=0 Faults={}
+run five-results | Runs=5 Tabs=1 Retries=0 Faults={}
+run three-tabs | Runs=1 Tabs=3 Retries=0 Faults={}
+
+reach Superseded | newer-owner
+reach InputChanged | edited-input
+reach Replayed | stale-put
+reach PartialView | between-results
+reach Contended | two-tabs
+reach OldTab | old-client
+reach Repeated | copied-put
+reach Retried | two-retries
+reach Recovered | committed-crash
+run newer-owner | Runs=2 Tabs=1 Retries=0 Faults={}
+run edited-input | Runs=1 Tabs=1 Retries=0 Faults={"edit"}
+run stale-put | Runs=1 Tabs=1 Retries=0 Faults={}
+run between-results | Runs=2 Tabs=1 Retries=0 Faults={}
+run two-tabs | Runs=0 Tabs=2 Retries=0 Faults={}
+run old-client | Runs=1 Tabs=1 Retries=0 Faults={"missingCursor","missingRevision"}
+run copied-put | Runs=0 Tabs=1 Retries=0 Faults={"duplicate"}
+run two-retries | Runs=0 Tabs=1 Retries=2 Faults={"loss"}
+run committed-crash | Runs=1 Tabs=1 Retries=0 Faults={"crash"}
+
+run same-input-multiple | Runs=2 Tabs=2 Retries=0 Faults={"edit"}
+run edit-loss | Runs=1 Tabs=1 Retries=1 Faults={"edit","loss"}
+run edit-repeat | Runs=1 Tabs=1 Retries=0 Faults={"edit","duplicate"}
+run edit-restart | Runs=1 Tabs=1 Retries=0 Faults={"edit","crash"}
+run loss-repeat | Runs=0 Tabs=1 Retries=1 Faults={"loss","duplicate"}
+run loss-restart | Runs=0 Tabs=1 Retries=1 Faults={"loss","crash"}
+run repeat-restart | Runs=0 Tabs=2 Retries=0 Faults={"duplicate","crash"}
+run cursor-edit | Runs=1 Tabs=1 Retries=0 Faults={"missingCursor","edit"}
+run cursor-loss | Runs=0 Tabs=1 Retries=1 Faults={"missingCursor","loss"}
+run cursor-repeat | Runs=0 Tabs=1 Retries=0 Faults={"missingCursor","duplicate"}
+run cursor-restart | Runs=0 Tabs=1 Retries=0 Faults={"missingCursor","crash"}
+run revision-edit | Runs=1 Tabs=1 Retries=0 Faults={"missingRevision","edit"}
+run revision-loss | Runs=0 Tabs=1 Retries=1 Faults={"missingRevision","loss"}
+run revision-repeat | Runs=0 Tabs=1 Retries=0 Faults={"missingRevision","duplicate"}
+run revision-restart | Runs=0 Tabs=1 Retries=0 Faults={"missingRevision","crash"}
+
+spec ResultAttach.tla
+check PROPERTIES Settled Answered
+run progress-competing | Runs=2 Tabs=2 Retries=0 Faults={}
+run progress-edit | Runs=1 Tabs=1 Retries=0 Faults={"edit"}
+run progress-loss | Runs=1 Tabs=1 Retries=1 Faults={"loss"}
+run progress-replay | Runs=1 Tabs=1 Retries=0 Faults={"duplicate"}
+run progress-restart | Runs=1 Tabs=1 Retries=0 Faults={"crash"}

@@ -17,10 +17,12 @@ import {
   Image as ImageIcon,
 } from 'lucide-react'
 import { api, download, usd, msg, type Usage } from '../api'
-import { language, t } from '../i18n'
+import { language, t } from '../../shared/i18n'
 import { serverMessage } from '../serverMessage'
 import { copyGraph, empty } from '../canvas/graph'
 import type { Workspace, Asset, Canvas, Status, Template, Block, GPTDefaults } from '../../shared/model'
+import { ImageGrid, smallThumb } from './ImageGrid'
+import { useLibrary } from './LibraryGrid'
 import { GPTPicker, effortLabel } from './GPTPicker'
 
 type Close = { close: () => void }
@@ -354,6 +356,7 @@ export function SaveTemplate({
   )
 }
 type LibraryProps = {
+  paged?: boolean
   assets: Asset[]
   pick: (a: Asset) => void
   files: (list: File[]) => void
@@ -363,6 +366,7 @@ type LibraryProps = {
   toast: (s: string) => void
 }
 export function Library({
+  paged = false,
   assets,
   pick,
   files,
@@ -374,25 +378,21 @@ export function Library({
 }: LibraryProps & Close) {
   const [search, setSearch] = useState(''),
     [filter, set] = useState('all'),
-    [selected, setSelected] = useState('')
+    [selected, setSelected] = useState<Asset>()
   const filters = {
     all: t('전체', 'All'),
     favorites: t('즐겨찾기', 'Favorites'),
     generated: t('생성 결과', 'Generated'),
     samples: t('예제', 'Samples'),
   }
-  const item = assets.find((a) => a.id === selected)
-  const show = assets.filter(
-    (a) =>
-      (filter === 'all' ||
-        (filter === 'favorites' && a.favorite) ||
-        (filter === 'generated' && a.model && !a.sample) ||
-        (filter === 'samples' && a.sample)) &&
-      [a.name, a.folder, ...a.tags].join(' ').toLowerCase().includes(search.toLowerCase()),
-  )
+  const item = paged ? selected : assets.find((a) => a.id === selected?.id)
+  const library = useLibrary(assets, paged, search, filter)
   async function save(a: Asset, v: Partial<Asset>) {
     try {
-      update(await api.edit(a.id, v))
+      const updated = await api.edit(a.id, v)
+      library.replace(updated)
+      setSelected((previous) => (previous?.id === updated.id ? updated : previous))
+      update(updated)
     } catch (e) {
       toast(msg(e))
       return false
@@ -433,20 +433,30 @@ export function Library({
           </button>
         ))}
       </div>
-      <div className="assets">
-        {show.map((a) => (
+      <ImageGrid
+        className="assets"
+        key={library.query}
+        items={library.items}
+        total={library.total}
+        onEnd={library.onEnd}
+      >
+        {(a) => (
           <div key={a.id} className={item?.id === a.id ? 'picked' : ''}>
             <button
               className="photo"
               draggable
               onDragStart={(e) => {
+                if (paged) update(a)
                 e.dataTransfer.setData('application/nodeloom-asset', a.id)
                 setTimeout(close, 40)
               }}
-              onClick={() => setSelected(a.id)}
+              onClick={() => {
+                if (paged) update(a)
+                setSelected(a)
+              }}
               onDoubleClick={() => pick(a)}
             >
-              <img draggable={false} src={a.thumb} alt={a.name} />
+              <img draggable={false} src={smallThumb(a)} alt={a.name} decoding="async" />
               <span>{a.name}</span>
             </button>
             <button
@@ -457,9 +467,18 @@ export function Library({
               <Star fill={a.favorite ? '#ffdc87' : 'none'} />
             </button>
           </div>
-        ))}
-      </div>
-      {!show.length && <p>{t('표시할 이미지가 없습니다.', 'No images to show.')}</p>}
+        )}
+      </ImageGrid>
+      {library.error ? (
+        <p role="alert">
+          {library.error}
+          <button onClick={library.retry}>{t('다시 시도', 'Retry')}</button>
+        </p>
+      ) : library.loading ? (
+        <p role="status">{t('이미지 불러오는 중…', 'Loading images…')}</p>
+      ) : (
+        !library.items.length && <p>{t('표시할 이미지가 없습니다.', 'No images to show.')}</p>
+      )}
       {item ? (
         <section className="assetbottom" key={item.id}>
           <p>

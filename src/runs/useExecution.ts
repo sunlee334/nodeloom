@@ -1,18 +1,15 @@
-import { t } from '../i18n'
+import { t } from '../../shared/i18n'
 import { serverMessage } from '../serverMessage'
-import { useState, useRef } from 'react'
+import { useQueue, type QueueHooks } from './useQueue'
+import { useEffect, useState, useRef } from 'react'
 import { useReactFlow } from '@xyflow/react'
 import { api, msg, usd } from '../api'
-import { run, estimate, withModels, type RunOptions } from './engine'
-import type { Block, Asset, Data, GPTDefaults, Status, Canvas, Scope, Phase } from '../../shared/model'
-type ExecutionHooks = {
-  now: () => Canvas
-  defaults: () => GPTDefaults | undefined
-  toast: (text: string) => void
+import { run, estimate, withModels, dependencies, inputs, type RunOptions } from '../../shared/graph/engine'
+import type { Block, Data, Status, Canvas, Scope, Phase } from '../../shared/model'
+type ExecutionHooks = QueueHooks & {
   patch: (id: string, part: Partial<Data>, execution: boolean) => void
   open: (panel: 'run' | 'settings') => void
   close: () => void
-  addAssets: (assets: Asset[]) => void
 }
 function executionInputs(canvas: Canvas, subscription: boolean) {
   return JSON.stringify({
@@ -22,10 +19,9 @@ function executionInputs(canvas: Canvas, subscription: boolean) {
     edges: canvas.edges.map(({ source, target }) => [source, target]),
   })
 }
-export function useExecution(
-  initial: Status,
-  { now, defaults, toast, patch, open, close, addAssets }: ExecutionHooks,
-) {
+export function useExecution(initial: Status, hooks: ExecutionHooks) {
+  const { now, defaults, toast, patch, open, close, addAssets, runtime } = hooks
+  const queue = useQueue(hooks)
   const flow = useReactFlow<Block>()
   const [status, setStatus] = useState(initial)
   const current = now().nodes.filter((n) => n.selected)
@@ -37,6 +33,8 @@ export function useExecution(
     options: RunOptions
     count: ReturnType<typeof estimate>
     inputs: string
+    optimized: string[]
+    plan?: ReturnType<typeof queue.prepare>
   }>()
   const [choosing, setChoosing] = useState<{ id: string; ids: string[] }>()
   const refreshId = useRef(0)
@@ -51,6 +49,9 @@ export function useExecution(
         if (refreshId.current === id) toast(msg(e))
       })
   }
+  useEffect(() => {
+    if (runtime) refresh()
+  }, [runtime])
   function executionCanvas() {
     const canvas = now()
     return status.chatgpt ? withModels(canvas, status.chatgpt.models, defaults()) : canvas
@@ -97,7 +98,15 @@ export function useExecution(
         return
       }
       if (count.cost > 0 || count.requests > 1) {
-        setProposal({ options, count, inputs: executionInputs(snapshot, !!status.chatgpt) })
+        setProposal({
+          options,
+          count,
+          optimized: dependencies(snapshot, options)
+            .filter((step) => snapshot.nodes.find((n) => n.id === step.id)?.data.optimizeReferences)
+            .flatMap((step) => inputs(snapshot, step.id).images),
+          plan: runtime ? queue.prepare(snapshot, options) : undefined,
+          inputs: executionInputs(snapshot, !!status.chatgpt),
+        })
         open('run')
       } else void execute(snapshot, options)
     } catch (e) {
@@ -125,11 +134,12 @@ export function useExecution(
       )
       return
     }
-    void execute(snapshot, proposal.options)
+    void execute(snapshot, proposal.options, proposal.plan)
   }
-  async function execute(snapshot: Canvas, options: RunOptions) {
+  async function execute(snapshot: Canvas, options: RunOptions, plan?: ReturnType<typeof queue.prepare>) {
     if (controller.current) return
     close()
+    if (runtime) return queue.submit(snapshot, options, plan)
     const ac = new AbortController()
     controller.current = ac
     setBusy(true)
@@ -181,5 +191,6 @@ export function useExecution(
     choice.current = undefined
     setChoosing(undefined)
   }
-  return { phase, busy, choosing, proposal, status, ask, confirm, resume, stop, modified, refresh }
+  const session = runtime ? queue : { phase, busy, choosing, resume, stop }
+  return { ...session, queue, proposal, status, ask, confirm, modified, refresh }
 }

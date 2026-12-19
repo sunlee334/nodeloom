@@ -32,10 +32,10 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { Asset, Block, Kind, Phase } from '../../../shared/model'
-import { t } from '../../i18n'
+import { t } from '../../../shared/i18n'
 import { GPTPicker } from '../../app/GPTPicker'
-import { inputs } from '../engine'
-import { nodeCatalog } from '../nodeTypes'
+import { inputs } from '../../../shared/graph/engine'
+import { nodeCatalog } from '../../../shared/graph/nodeTypes'
 import { useBlocks, useImageChoice, type BodyProps } from './context'
 import { Compare } from './Compare'
 import { PromptEditor } from './PromptEditor'
@@ -399,19 +399,31 @@ function Model({ id, data }: BodyProps) {
   if (status.chatgpt) {
     const image = data.kind === 'generate'
     return (
-      <GPTPicker
-        label={
-          image
-            ? t('이미지 생성', 'Image generation')
-            : data.kind === 'analyze'
-              ? t('이미지 분석', 'Image analysis')
-              : 'AI Assistant'
-        }
-        models={status.chatgpt.models}
-        defaults={image ? defaults?.image : defaults?.text}
-        choice={data.gpt}
-        onChange={(gpt) => patch(id, { gpt })}
-      />
+      <div className="nl-gpt-settings">
+        <GPTPicker
+          label={
+            image
+              ? t('이미지 생성', 'Image generation')
+              : data.kind === 'analyze'
+                ? t('이미지 분석', 'Image analysis')
+                : 'AI Assistant'
+          }
+          models={status.chatgpt.models}
+          defaults={image ? defaults?.image : defaults?.text}
+          choice={data.gpt}
+          onChange={(gpt) => patch(id, { gpt })}
+        />
+        {(image || data.kind === 'analyze') && (
+          <label className="nl-reference nodrag">
+            <input
+              type="checkbox"
+              checked={!!data.optimizeReferences}
+              onChange={(event) => patch(id, { optimizeReferences: event.target.checked })}
+            />
+            {t('참조 최적화 · 1,536px', 'Optimize references · 1,536 px')}
+          </label>
+        )}
+      </div>
     )
   }
   if (data.kind === 'generate') {

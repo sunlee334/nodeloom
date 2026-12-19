@@ -552,6 +552,26 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px 6px;
 }
+.nl-gpt-settings {
+  grid-column: 1 / -1;
+  flex: 1;
+  min-width: 0;
+}
+.nl-reference {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: #c5c4d0;
+  font-size: 12px;
+  cursor: pointer;
+}
+.nl-block .nl-reference input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+}
 .nl-block .gpt-picker {
   grid-column: 1 / -1;
   column-gap: 6px;

@@ -1,11 +1,11 @@
 ---- MODULE CanvasRun ----
 (*
-  Source read at 34144de2ca11319b692b962da99b594d9a242d24 plus local changes.
-  src/canvas/engine.ts blob
-  3315c187d40a64afba1e7cc19ac1b5dd055dd5c9. Lines 364-475 cover interruptible,
+  Source read at 34a2b1fd0333845244963451374cf1a61b361544 plus local changes.
+  shared/graph/engine.ts blob
+  528a5c8c93b976cede08dd0b81715e63b1b62de4. Lines 376-487 cover interruptible,
   run, running, signal, hooks.job, hooks.choose and the guarded result patches.
 
-  One JS module, one canvas ID. Attempts are numbered in call order and have
+  One JS module, one execution lock (canvas ID in the browser, run/step ID on the server). Attempts are numbered in call order and have
   separate AbortSignals. Synchronous phases and patch hooks neither reenter nor
   throw. Checking running and inserting the ID are one turn. A continuation
   checks the signal, applies the result and starts its next hook or executes

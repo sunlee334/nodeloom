@@ -1,8 +1,8 @@
-import { t } from '../i18n'
+import { t } from '../../shared/i18n'
 import type { XYPosition, Edge } from '@xyflow/react'
 import { api, uid } from '../api'
-import { promptTokens } from './mentions'
-import { nodeCatalog } from './nodeTypes'
+import { promptTokens } from '../../shared/graph/mentions'
+import { nodeCatalog } from '../../shared/graph/nodeTypes'
 import type { Block, Graph, Data, Kind, Canvas } from '../../shared/model'
 
 export function block(kind: Kind, x: number, y: number, change: Partial<Data> = {}): Block {

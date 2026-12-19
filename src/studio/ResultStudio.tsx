@@ -18,7 +18,8 @@ import {
   X,
 } from 'lucide-react'
 import { api, download, msg, uid, usd } from '../api'
-import { language, t } from '../i18n'
+import { language, t } from '../../shared/i18n'
+import { ImageGrid, smallThumb } from '../app/ImageGrid'
 import { effortLabel } from '../app/GPTPicker'
 import { ImageComparison } from '../canvas/blocks/Compare'
 import type { CanvasVersion, HistoryIndex, Recipe, RunSnapshot, StudioProps } from '../../shared/history'
@@ -54,7 +55,7 @@ function catalog(recipes: Recipe[], assets: StudioProps['assets']) {
 }
 
 export function ResultStudio(props: StudioProps) {
-  const { initialTab, initialAssetId, close, assets, update } = props
+  const { initialTab, initialAssetId, close, assets, addAssets } = props
   const dialog = useRef<HTMLDialogElement>(null)
   const locked = useRef(false)
   const [busy, setBusy] = useState(false)
@@ -78,7 +79,7 @@ export function ResultStudio(props: StudioProps) {
       for (const id of [...job.images, ...outputs]) if (!assets[id]) missing.add(id)
     }
     for (const { preview } of history.versions) if (preview && !assets[preview]) missing.add(preview)
-    const added = missing.size ? await api.list().catch(() => null) : []
+    const added = missing.size ? await api.resolve([...missing]).catch(() => null) : []
     return { history, added: added?.filter((item) => missing.has(item.id)) }
   })
   useEffect(() => {
@@ -86,7 +87,7 @@ export function ResultStudio(props: StudioProps) {
     load()
       .then(({ history, added }) => {
         if (!live) return
-        if (added) added.forEach(update)
+        if (added) addAssets(added)
         else
           setError(t('일부 이미지의 정보를 불러오지 못했습니다.', 'Could not load details for some images.'))
         setIndex(history)
@@ -216,7 +217,6 @@ function Results(
   const { assets, index, selected, select } = props
   const [query, search] = useState('')
   const [comparing, compare] = useState<string>()
-  const active = useRef<HTMLButtonElement>(null)
   const { items, byOutput, children } = useMemo(() => catalog(index.recipes, assets), [index.recipes, assets])
   const term = query.trim().toLowerCase()
   const visible = term
@@ -238,21 +238,19 @@ function Results(
           .includes(term)
       })
     : items
-  const item = visible.find((a) => a.id === selected) ?? visible[0]
+  const activeIndex = Math.max(
+    0,
+    visible.findIndex((a) => a.id === selected),
+  )
+  const item = visible[activeIndex]
   const recipe = item && byOutput.get(item.id)
   const derived = item && children.get(item.id)
-  const peers = new Set([
-    ...(item ? [item.id] : []),
-    ...(recipe?.outputs ?? []),
-    ...(recipe?.job.images ?? []),
-    ...(derived ?? []),
-    ...visible.map((a) => a.id),
-  ])
-  const images = [...peers].map((id) => assets[id]).filter(Boolean)
-  const canCompare = images.length > 1
-  useEffect(() => {
-    active.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [item?.id, query])
+  const related = [...(recipe?.outputs ?? []), ...(recipe?.job.images ?? []), ...(derived ?? [])]
+  const canCompare = visible.length > 1 || related.some((id) => id !== item?.id && assets[id])
+  function comparisonImages() {
+    const ids = new Set([item.id, ...related, ...visible.map((a) => a.id)])
+    return [...ids].map((id) => assets[id]).filter(Boolean)
+  }
   return (
     <>
       <section className="studio-rail" aria-label={t('이미지 목록', 'Images')}>
@@ -266,22 +264,21 @@ function Results(
             onChange={(e) => search(e.target.value)}
           />
         </label>
-        <div className="studio-grid">
-          {visible.map((a) => (
+        <ImageGrid className="studio-grid" items={visible} key={query} activeIndex={activeIndex}>
+          {(a) => (
             <button
               key={a.id}
               aria-pressed={a === item}
               aria-label={a.name}
               title={a.name}
               onClick={() => select(a.id)}
-              ref={a === item ? active : undefined}
             >
-              <img src={a.thumb} loading="lazy" alt="" />
+              <img src={smallThumb(a)} loading="lazy" decoding="async" alt="" />
               <span>{a.name}</span>
               {a.favorite && <Star fill="currentColor" />}
             </button>
-          ))}
-        </div>
+          )}
+        </ImageGrid>
       </section>
       {item ? (
         <Result
@@ -306,7 +303,7 @@ function Results(
       )}
       {canCompare && comparing && (
         <ImageComparison
-          images={images}
+          images={comparisonImages()}
           selected={comparing}
           pick={compare}
           dismiss={() => {
@@ -384,18 +381,18 @@ function Result({
           {title}
           <small>{ids.length}</small>
         </strong>
-        <div>
-          {ids.map((id, i) => {
+        <ImageGrid items={ids}>
+          {(id, i) => {
             const image = assets[id]
             const name = type + ' ' + (i + 1) + ' · ' + (image?.name ?? t('이미지 없음', 'Image unavailable'))
             return (
               <button key={id} title={name} aria-label={name} disabled={!image} onClick={() => jump(id)}>
-                {image ? <img src={image.thumb} alt="" loading="lazy" /> : <ImageOff />}
+                {image ? <img src={smallThumb(image)} alt="" loading="lazy" /> : <ImageOff />}
                 <span>{i + 1}</span>
               </button>
             )
-          })}
-        </div>
+          }}
+        </ImageGrid>
       </div>
     )
   }
@@ -468,6 +465,19 @@ function Result({
                 <dd>{effortLabel(job.effort, true)}</dd>
                 <dt>{t('사용 방식', 'Access')}</dt>
                 <dd>{t('ChatGPT 구독', 'ChatGPT subscription')}</dd>
+              </>
+            )}
+            {job?.optimizeReferences && (
+              <>
+                <dt>{t('참조 최적화', 'Optimized references')}</dt>
+                <dd>
+                  WebP · 1,536 px · Q90 ·{' '}
+                  {job.images
+                    .map((id) => assets[id])
+                    .filter(Boolean)
+                    .map((a) => a.width + '×' + a.height)
+                    .join(', ')}
+                </dd>
               </>
             )}
             {settings && (
@@ -719,9 +729,12 @@ function Versions({
   const [savedName, setSavedName] = useState('')
   const retryId = useRef<string | undefined>(undefined)
   const [selected, setSelected] = useState<string>()
-  const rail = useRef<HTMLDivElement>(null)
   const versions = source ? index.versions.filter((v) => v.canvasId === source) : index.versions
-  const current = versions.find((v) => v.id === selected) ?? versions[0]
+  const activeIndex = Math.max(
+    0,
+    versions.findIndex((v) => v.id === selected),
+  )
+  const current = versions[activeIndex]
   const from = (key?: string) => key && index.versions.find((v) => v.id === key)?.name
   const preview = current?.preview ? assets[current.preview] : undefined
 
@@ -738,22 +751,26 @@ function Versions({
             {t('저장한 버전', 'Saved versions')} · {versions.length}
           </strong>
         )}
-        <div ref={rail} className="studio-list">
-          {versions.map((v) => (
+        <ImageGrid className="studio-list" key={versions[0]?.id} items={versions} activeIndex={activeIndex}>
+          {(v) => (
             <button
               key={v.id}
               aria-pressed={current === v}
               aria-label={v.name}
               onClick={() => setSelected(v.id)}
             >
-              {v.preview && assets[v.preview] ? <img src={assets[v.preview].thumb} alt="" /> : <History />}
+              {v.preview && assets[v.preview] ? (
+                <img src={smallThumb(assets[v.preview])} alt="" loading="lazy" />
+              ) : (
+                <History />
+              )}
               <span>
                 {v.name}
                 <small>{date(v.created)}</small>
               </span>
             </button>
-          ))}
-        </div>
+          )}
+        </ImageGrid>
       </section>
       <div className="studio-result">
         {current ? (
@@ -810,7 +827,6 @@ function Versions({
                   setName('')
                   setSavedName(v.name)
                   retryId.current = undefined
-                  rail.current?.scrollTo(0, 0)
                 },
               )
             }}

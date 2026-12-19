@@ -49,6 +49,7 @@ export type Data = {
   literalMentions?: string[]
   role?: string
   omitLabel?: boolean
+  optimizeReferences?:boolean
   pinnedInput?: string
   assetId?: string
   model?: string
@@ -76,7 +77,7 @@ export type Canvas = Graph & {
   versionId?: string
 }
 export type Template = Graph & { id: string; name: string }
-export type Workspace = { canvases: Canvas[]; active: string; templates: Template[]; gpt?: GPTDefaults }
+export type Workspace = { cursor?: number; canvases: Canvas[]; active: string; templates: Template[]; gpt?: GPTDefaults }
 export type Job = {
   id: string
   canvas: string
@@ -84,6 +85,7 @@ export type Job = {
   kind: 'generate' | 'assistant' | 'analyze' | 'upscale'
   prompt: string
   images: string[]
+  optimizeReferences?:boolean
   model?: string
   effort?: string
   count?: number

@@ -1,21 +1,56 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, byId, msg } from '../api'
-import { t } from '../i18n'
+import { t } from '../../shared/i18n'
+import { mergeFeed, type RunFeed } from '../../shared/runtime'
 import { example } from '../canvas/graph'
 import type { Workspace, Asset, Canvas, Graph, Status } from '../../shared/model'
 
+export function referencedAssets(graphs: Graph[]) {
+  const ids = new Set<string>()
+  for (const graph of graphs) {
+    for (const { data } of graph.nodes) {
+      for (const id of [
+        data.assetId,
+        data.selected,
+        data.pinnedInput,
+        ...(data.batch ?? []),
+        ...(data.history ?? []),
+      ])
+        if (id) ids.add(id)
+    }
+  }
+  return [...ids]
+}
+
 export async function load() {
-  const [remote, status, assets] = await Promise.all([api.get(), api.status(), api.list()])
-  let workspace = remote
+  let workspace = await api.get()
+  const runtime = api.runtime()
+  const ids = runtime && workspace ? referencedAssets([active(workspace)]) : []
+  const pending: Status = {
+    chatgpt: { models: [] },
+    key: false,
+    month: 0,
+    costs: {},
+    imageModel: '',
+    textModel: '',
+  }
+  const [status, assets] = runtime
+    ? [pending, ids.length ? await api.resolve(ids) : []]
+    : await Promise.all([api.status(), api.list()])
   if (workspace === null) {
     const { canvas, refs } = await example()
     assets.push(...refs)
-    workspace = { canvases: [canvas], active: canvas.id, templates: [] }
+    workspace = { canvases: [canvas], active: canvas.id, templates: [], ...(runtime && { cursor: 0 }) }
     await api.create(workspace)
   }
-  return { workspace, status, assets: byId(assets) }
+  return { workspace, runtime, status, assets: byId(assets) }
 }
-export type Initial = { workspace: Workspace; assets: Record<string, Asset>; status: Status }
+export type Initial = {
+  runtime: boolean
+  workspace: Workspace
+  assets: Record<string, Asset>
+  status: Status
+}
 export const active = (w: Workspace) => w.canvases.find((c) => c.id === w.active)!
 export function useWorkspace(initial: Workspace) {
   const [value, setValue] = useState(initial)
@@ -27,25 +62,38 @@ export function useWorkspace(initial: Workspace) {
     failed: t('저장 실패 · 다시 시도', 'Save failed · Retry'),
   }[state]
   const dirty = useRef<Workspace | null>(null)
-  const sending = useRef(false)
+  const sending = useRef<Promise<boolean> | null>(null)
   const timer = useRef(0)
-  const flush = useCallback(async () => {
-    if (sending.current) return
-    sending.current = true
-    try {
-      while (dirty.current) {
-        const snapshot: Workspace = dirty.current
-        await api.save(snapshot)
-        if (snapshot === dirty.current) dirty.current = null
+  const flush = useCallback((): Promise<boolean> => {
+    if (sending.current) return sending.current
+    if (!dirty.current) return Promise.resolve(true)
+    const send = async () => {
+      try {
+        while (dirty.current) {
+          const snapshot: Workspace = dirty.current
+          await api.save(snapshot)
+          if (snapshot === dirty.current) dirty.current = null
+        }
+        setSave('saved')
+        return true
+      } catch (e) {
+        setSave('failed')
+        console.error(msg(e))
+        return false
+      } finally {
+        sending.current = null
       }
-      setSave('saved')
-    } catch (e) {
-      setSave('failed')
-      console.error(msg(e))
-    } finally {
-      sending.current = false
     }
+    sending.current = send()
+    return sending.current
   }, [])
+  const receive = (feed: RunFeed) => {
+    const next = mergeFeed(latest.current, feed)
+    if (next === latest.current) return
+    latest.current = next
+    if (dirty.current && feed.changes.length) dirty.current = mergeFeed(dirty.current, feed)
+    if (feed.changes.length) setValue(next)
+  }
   const change = (w: Workspace, persist = true) => {
     latest.current = w
     setValue(w)
@@ -91,5 +139,5 @@ export function useWorkspace(initial: Workspace) {
     const w = latest.current
     change({ ...w, active: id, canvases: add ? [...w.canvases, add] : w.canvases })
   }
-  return { value, latest, save, flush, change, edit, now, checkpoint, history, switchTo, undo, redo }
+  return { value, latest, save, flush, receive, change, edit, now, checkpoint, history, switchTo, undo, redo }
 }

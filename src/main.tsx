@@ -4,7 +4,7 @@ import '@xyflow/react/dist/style.css'
 import './app/style.css'
 import { load } from './app/workspace'
 import { App } from './app/App'
-import { t, language } from './i18n'
+import { t, language } from '../shared/i18n'
 import { msg } from './api'
 
 document.documentElement.lang = language()

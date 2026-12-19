@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { canLink, estimate, inputs, invalidate, run, withModels, type RunOptions } from '../../src/canvas/engine'
+import { canLink, estimate, inputs, invalidate, run, withModels, type RunOptions } from '../../shared/graph/engine'
 import type { RunJob } from '../../shared/history'
 import { restoreGraph } from '../../src/studio/recipes'
 import { resolveGPT } from '../../shared/gpt'

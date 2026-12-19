@@ -1,7 +1,7 @@
 ---- MODULE AssetPublish ----
-(* Source read at 7e39e31bb2d74743512195d30161feb01bebe45f plus local
-   server/storage/assets.ts blob c163f02b717b25ba3497baf682f071f1835d20af.
-   writeImage (10-21), called by library.save (41-65) for an original
+(* Source read at 34a2b1fd0333845244963451374cf1a61b361544 plus local
+   server/storage/assets.ts blob 1b064a56a9323c47b781b20e98a19771fdc94840.
+   writeImage (12-23), called by library.save (49-98) for an original
    or thumbnail. Model one shared hash path. Each writer owns a fresh
    UUID temp. A complete file is identified by its writer, so replacing
    an inode counts even for identical bytes. first remembers the original

@@ -1,7 +1,12 @@
-import { language } from './i18n'
+import { language } from '../shared/i18n'
 
 // Server errors can also come from requests saved by older versions.
 const translations: Record<string, string> = {
+  '작업 상태가 변경되었습니다. 다시 확인하세요.':'The run changed. Review it again.',
+  '작업을 찾을 수 없습니다.':'Run not found.',
+  '이미 전송했을 수 있습니다. 구독 사용량을 확인하세요.':'The request may have been sent. Check your subscription usage.',
+  '다른 창에서 변경했습니다. 저장 전에 다시 열어 주세요.':'Another tab saved changes. Reopen before saving.',
+  '작업 기록을 다시 열어 주세요.':'Reopen the run history.',
   'Docker의 ChatGPT 연결 서비스를 확인하고 모델을 새로고침하세요.': 'Check the ChatGPT service in Docker and refresh the models.',
   '다른 ChatGPT 작업이 진행 중입니다.': 'Another ChatGPT task is running.',
   'ChatGPT로 보낼 요청을 확인하세요.': 'Check the request before sending it to ChatGPT.',

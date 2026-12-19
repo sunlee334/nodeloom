@@ -13,8 +13,8 @@ import {
   SquareSplitHorizontal,
 } from 'lucide-react'
 import type { Asset } from '../../../shared/model'
-import { t } from '../../i18n'
-import { inputs } from '../engine'
+import { t } from '../../../shared/i18n'
+import { inputs } from '../../../shared/graph/engine'
 import { useBlocks, useImageChoice, type BodyProps } from './context'
 
 const home = { zoom: 1, x: 0, y: 0 }

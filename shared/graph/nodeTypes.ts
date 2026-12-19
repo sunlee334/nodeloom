@@ -1,5 +1,5 @@
-import type { Kind } from '../../shared/model'
-import { t } from '../i18n'
+import type { Kind } from '../model'
+import { t } from '../i18n.ts'
 
 type NodeType = {
   title: string
