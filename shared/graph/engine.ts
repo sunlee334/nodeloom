@@ -4,6 +4,7 @@ import { resolveGPT } from '../gpt.ts'
 import type { RunJob } from '../history'
 import { promptTokens } from './mentions.ts'
 import { facePriority, faceRole, naturalPhoto } from './guidance.ts'
+import { campaignIdentity, campaignInstruction, generationGuidance, missingCampaignReferences, shotProductIssue } from './campaign.ts'
 import { nodeCatalog } from './nodeTypes.ts'
 import { estimateJob } from '../price.ts'
 
@@ -188,6 +189,10 @@ function collect({ parents, pendingChoices }: Index, target: Block, strict: bool
         refs.set(parent.id, { source: parent, ids })
       }
     }
+    if (node === target && node.data.shotProductId) {
+      const issue = shotProductIssue(node.data, [...refs.values()].map(({ source }) => source.data))
+      if (issue) return issue
+    }
     const text = node.data.text?.trim()
       || (node.data.kind === 'analyze' ? '이미지의 특징을 한국어로 자세히 설명해 주세요.' : '')
     if (!text) return
@@ -201,7 +206,7 @@ function collect({ parents, pendingChoices }: Index, target: Block, strict: bool
     }
     parts.push(tokens)
   }
-  read(target)
+  const blockedShot = read(target)
   const ordered = [...refs.values()]
   const pin = target.data.pinnedInput
   if (pin) {
@@ -209,17 +214,21 @@ function collect({ parents, pendingChoices }: Index, target: Block, strict: bool
     if (ref) ref.ids = [pin]
     else if (strict) throw new InputError(target, t('복원한 입력 이미지가 변경되었습니다. 입력 고정을 해제해 주세요.', 'The restored input image has changed. Unpin the input.'))
   }
-  const guidance = target.data.kind === 'generate' && parts.length ? target.data.guidance : undefined
-  return { refs: ordered, parts, guidance }
+  const guidance = target.data.kind === 'generate' && parts.length ? generationGuidance(target.data) : undefined
+  const campaign = target.data.kind === 'generate' && target.data.campaign === true
+  const warning = blockedShot?.warning ??
+    (campaign ? missingCampaignReferences(ordered.map(({ source }) => source.data)) : undefined)
+  if (strict && warning) throw new InputError(target, warning)
+  return { refs: ordered, parts, guidance, campaign, warning, rebindProduct: blockedShot?.rebindProduct }
 }
 
-function compile({ refs, parts, guidance }: ReturnType<typeof collect>, lane?: { ref: Reference; id: string }) {
+function compile({ refs, parts, guidance, campaign }: ReturnType<typeof collect>, lane?: { ref: Reference; id: string }) {
   const images = new Map<string, number>()
   const labels = new Map<string, string>()
   const faces = new Set<number>()
   for (const ref of refs) {
     const { id, data } = ref.source
-    const face = guidance?.facePriority && faceRole.test(data.role ?? '')
+    const face = guidance?.facePriority && faceRole.test(data.role ?? '') && (!campaign || data.preserve?.identity !== false)
     const ids = ref === lane?.ref ? [lane.id] : ref.ids
     const positions: number[] = []
     for (const asset of ids) {
@@ -241,11 +250,14 @@ function compile({ refs, parts, guidance }: ReturnType<typeof collect>, lane?: {
   }).join(''))
   for (const { source } of refs) {
     const label = labels.get(source.id)
-    if (label && source.data.kind === 'image' && !source.data.omitLabel && !mentioned.has(source.id)) lines.push(label)
+    if (!label || source.data.kind !== 'image') continue
+    const instruction = campaign && campaignInstruction(source.data)
+    if (instruction) lines.push(`${label} ${instruction}`)
+    else if (!source.data.omitLabel && !mentioned.has(source.id)) lines.push(label)
   }
   if (faces.size || guidance?.naturalPhoto) {
     const existing = lines.flatMap(text => text.split(/\r?\n/))
-    const identity = faces.size ? facePriority(faces) : undefined
+    const identity = faces.size ? (campaign ? campaignIdentity(faces) : facePriority(faces)) : undefined
     if (identity && !existing.includes(identity)) lines.unshift(identity)
     if (guidance?.naturalPhoto && !existing.includes(naturalPhoto)) lines.push(naturalPhoto)
   }
@@ -272,7 +284,8 @@ function inputPlan(context: Index, node: Block, strict: boolean, widths?: Map<st
     return { images: kind === 'assistant' ? [] : input.images, text: kind === 'upscale' ? '' : input.text }
   }
   return {
-    combined, hasPrompt: content.parts.length > 0, multipleStreams: variable.length > 1,
+    combined, warning: content.warning, rebindProduct: content.rebindProduct,
+    hasPrompt: content.parts.length > 0, multipleStreams: variable.length > 1,
     stream, count: stream?.ids.length || 1, at
   }
 }
@@ -283,7 +296,11 @@ export function requestPreview(graph: Graph, id: string, requested = 0) {
   if (!node) return { images: [], text: '', index: 0, count: 1 }
   const plan = inputPlan(context, node, false)
   const selected = Number.isInteger(requested) && requested >= 0 && requested < plan.count ? requested : 0
-  return { ...plan.at(selected), index: selected, count: plan.count }
+  return {
+    ...plan.at(selected), index: selected, count: plan.count,
+    ...(plan.warning && { warning: plan.warning }),
+    ...(plan.rebindProduct && { rebindProduct: plan.rebindProduct }),
+  }
 }
 
 function prepare(context: Index, node: Block, force = false, widths = new Map<string, number>()) {

@@ -36,6 +36,7 @@ import {
   Frame,
   Layers3,
   MousePointer2,
+  Clapperboard,
   Hand,
 } from 'lucide-react'
 import { language, setLanguage, t } from '../../shared/i18n'
@@ -62,6 +63,7 @@ import { useExecution } from '../runs/useExecution'
 import { active, type Initial, useWorkspace, referencedAssets } from './workspace'
 import { Dialog, Settings } from './Dialogs'
 import { Projects, SaveTemplate } from './Projects'
+import { Director } from '../campaign/Director'
 import { Library } from './Library'
 import { Inspector } from './Inspector'
 import { ImageViewer } from './ImageViewer'
@@ -85,7 +87,7 @@ const fitOptions = {
   maxZoom: 1.18,
 } as const
 type Panel =
-  'queue' | 'projects' | 'library' | 'template' | 'help' | 'settings' | 'run' | 'results' | 'versions'
+  'queue' | 'projects' | 'library' | 'template' | 'help' | 'settings' | 'run' | 'results' | 'versions' | 'director'
 type Popup = NodeMenu | { mode: 'actions'; id: string; at: XYPosition }
 const title = (a: Asset) => a.name.replace(/\.[a-z0-9]+$/i, '')
 const point = (event: MouseEvent | MouseEv | TouchEvent) => {
@@ -293,6 +295,11 @@ export function App(initial: Initial) {
   function duplicate() {
     paste(subset(now(), selection(now())))
   }
+  function insertCampaign(graph: Graph) {
+    setInspector(undefined)
+    paste(graph, freeSpace(now(), graph))
+    fit()
+  }
   function newBlock(
     kind: Kind,
     pos?: XYPosition,
@@ -371,7 +378,7 @@ export function App(initial: Initial) {
       to = g.nodes.find((n) => n.id === dest)
     if (dest && !to) return
     if (to?.data.kind === 'image') {
-      patch(to.id, { assetId: a.id, title: title(a) })
+      patch(to.id, { assetId: a.id, title: title(a), ...(a.id !== to.data.assetId && { product: undefined }) })
       close()
       return
     }
@@ -941,6 +948,10 @@ export function App(initial: Initial) {
                 <LibraryBig />
                 {t('라이브러리에서 선택', 'Choose from library')}
               </button>
+              <button onClick={() => open('director')}>
+                <Clapperboard />
+                {t('광고 디렉터', 'Ad director')}
+              </button>
             </div>
           </div>
         )}
@@ -1110,6 +1121,17 @@ export function App(initial: Initial) {
           </button>
         </div>
       )}
+      <Director
+        key={canvas.id}
+        visible={panel === 'director'}
+        workspace={w}
+        assets={assets}
+        insert={insertCampaign}
+        saveBrands={(brands) => change({ ...latest.current, brands })}
+        saveProfiles={(profiles) => change({ ...latest.current, profiles })}
+        close={close}
+        feedback={feedback}
+      />
       {panel === 'projects' && (
         <Projects
           feedback={feedback}
@@ -1119,6 +1141,8 @@ export function App(initial: Initial) {
             edit({ project, name }, false)
             close()
           }}
+          insertCampaign={insertCampaign}
+          director={() => open('director')}
           insert={(t) => {
             paste(t, {
               x: center().x - Math.min(...t.nodes.map((n) => n.position.x)),

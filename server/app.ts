@@ -16,6 +16,25 @@ import type { Subscription } from './subscription.ts'
 const workspace = z.object({
   active: z.string(),
   templates: z.array(template),
+  profiles: z
+    .array(
+      z.object({
+        id,
+        name: z.string().trim().min(1).max(128),
+        appearance: z.string().max(2048),
+        assetIds: z.array(id).min(1).max(15),
+      }),
+    )
+    .optional(),
+  brands: z
+    .array(
+      z.object({
+        id,
+        name: z.string().trim().min(1).max(128),
+        style: z.string().trim().min(1).max(2048),
+      }),
+    )
+    .optional(),
   canvases: z.array(canvas),
   gpt: z.object({ image: gptChoice.optional(), text: gptChoice.optional() }).optional(),
 })

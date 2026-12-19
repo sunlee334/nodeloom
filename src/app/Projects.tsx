@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
-import { Check, Files, Search, X, FolderOpen, Layers3, FilePlus2, Image as ImageIcon } from 'lucide-react'
+import { Check, Clapperboard, Files, Search, X, FolderOpen, Layers3, FilePlus2, Image as ImageIcon } from 'lucide-react'
 import { t } from '../../shared/i18n'
 import { copyGraph, empty } from '../canvas/graph'
-import type { Workspace, Canvas, Template } from '../../shared/model'
+import type { Workspace, Canvas, Graph, Template } from '../../shared/model'
+import { campaignGraph } from '../campaign/graph'
 import { Dialog, type Close, type PanelProps } from './Dialogs'
 
 export function Projects({
@@ -11,6 +12,8 @@ export function Projects({
   open,
   rename,
   insert,
+  insertCampaign,
+  director,
   example,
   feedback,
 }: {
@@ -18,6 +21,8 @@ export function Projects({
   open: (c: Canvas, add?: boolean) => void
   rename: (project: string, name: string) => void
   insert: (t: Template) => void
+  insertCampaign: (graph: Graph) => void
+  director: () => void
   example: () => void
 } & PanelProps) {
   const current = w.canvases.find((c) => c.id === w.active)!
@@ -115,6 +120,18 @@ export function Projects({
           </button>
         )}
       </div>
+      {!term && (
+        <div className="ad-launch">
+          <button onClick={director}>
+            <Clapperboard />
+            {t('광고 디렉터', 'Ad director')}
+          </button>
+          <button onClick={() => insertCampaign(campaignGraph())}>
+            <Layers3 />
+            {t('인플루언서 광고 템플릿 삽입', 'Insert influencer ad template')}
+          </button>
+        </div>
+      )}
       {!canvases.length && !templates.length && (
         <p role="status">{t('검색 결과가 없습니다.', 'No results found.')}</p>
       )}

@@ -34,7 +34,8 @@ import {
 import type { Asset, Block, Kind, Phase } from '../../../shared/model'
 import { t } from '../../../shared/i18n'
 import { GPTPicker } from '../../app/GPTPicker'
-import { inputs } from '../../../shared/graph/engine'
+import { inputs, requestPreview } from '../../../shared/graph/engine'
+import { generationGuidance, imageRole, imageRoles } from '../../../shared/graph/campaign'
 import { nodeCatalog } from '../../../shared/graph/nodeTypes'
 import { useBlocks, useImageChoice, type BodyProps } from './context'
 import { Compare } from './Compare'
@@ -188,8 +189,12 @@ export function BlockView({ id, data: nodeData, selected, isConnectable }: NodeP
 
 function ImageInput({ id, data }: BodyProps) {
   const { assets, patch, library, upload } = useBlocks()
+  const role = imageRole(data.role)
+  const options = role?.options
   const file = useRef<HTMLInputElement>(null)
   const asset = assets[data.assetId ?? '']
+  const info = data.product && data.product.assetId === data.assetId ? data.product : undefined
+  const details = info?.details ?? ''
   const add = () => file.current?.click()
   return (
     <>
@@ -225,17 +230,9 @@ function ImageInput({ id, data }: BodyProps) {
               onChange={(e) => patch(id, { role: e.target.value })}
             />
             <datalist id={'nl-roles-' + id}>
-              {[
-                ['인물', 'Person'],
-                ['의상', 'Outfit'],
-                ['배경', 'Background'],
-                ['포즈', 'Pose'],
-                ['화풍', 'Style'],
-                ['구도', 'Composition'],
-                ['사물', 'Object'],
-              ].map(([role, label]) => (
+              {imageRoles.map(({ role, english }) => (
                 <option key={role} value={role}>
-                  {t(role, label)}
+                  {t(role, english)}
                 </option>
               ))}
             </datalist>
@@ -258,6 +255,48 @@ function ImageInput({ id, data }: BodyProps) {
           {!asset && t('라이브러리에서 선택', 'Choose from library')}
         </button>
       </div>
+      {asset && options && (
+        <div
+          className="nl-row nl-preserve nodrag"
+          role="group"
+          aria-label={t('광고 보존 옵션', 'Ad preservation settings')}
+        >
+          <span>{t('광고 유지', 'In ads')}</span>
+          {options.map(({ key, label }) => (
+            <label className="nl-reference" key={key}>
+              <input
+                type="checkbox"
+                checked={data.preserve?.[key] !== false}
+                onChange={(e) => patch(id, { preserve: { ...data.preserve, [key]: e.target.checked } })}
+              />
+              {t(...label)}
+            </label>
+          ))}
+        </div>
+      )}
+      {asset && role?.role === '제품' && (
+        <details key={asset.id} className="nl-product nodrag">
+          <summary>
+            {t('광고 제품 설명', 'Product details for ads')}
+            {details && ' · ' + details.length}
+          </summary>
+          <textarea
+            className="nl-text nowheel"
+            aria-label={t('광고 제품 설명', 'Product details for ads')}
+            placeholder={t('제품명, 용량, 라벨과 사용 방법', 'Name, size, label and usage')}
+            rows={3}
+            maxLength={4096}
+            value={details}
+            onChange={(e) =>
+              patch(id, {
+                product: e.target.value || info?.category
+                  ? { ...info, assetId: asset.id, details: e.target.value }
+                  : undefined,
+              })
+            }
+          />
+        </details>
+      )}
     </>
   )
 }
@@ -456,10 +495,27 @@ function Model({ id, data }: BodyProps) {
   )
 }
 
+function CampaignWarning({ id, data }: BodyProps) {
+  const { graph, patch } = useBlocks()
+  if (!data.campaign && !data.shotProductId) return null
+  const { warning, rebindProduct } = requestPreview(graph, id)
+  if (!warning) return null
+  return (
+    <>
+      <small className="nl-alert">{warning}</small>
+      {rebindProduct && (
+        <button className="nodrag" onClick={() => patch(id, { shotProductId: rebindProduct })}>
+          {t('이 장면 지시를 새 제품에 적용', 'Apply these directions to the new product')}
+        </button>
+      )}
+    </>
+  )
+}
+
 function Generator({ id, data }: BodyProps) {
   const { patch, status } = useBlocks()
   const choice = useImageChoice(id, data)
-  const guidance = data.guidance ?? { facePriority: false, naturalPhoto: false }
+  const guidance = generationGuidance(data)
   const dimensions =
     data.ratio === '2:3' ? '1024 × 1536' : data.ratio === '3:2' ? '1536 × 1024' : '1024 × 1024'
   const quality = (
@@ -518,6 +574,15 @@ function Generator({ id, data }: BodyProps) {
           {t('자연스러운 사진', 'Natural photo')}
         </label>
       </div>
+      <label className="nl-reference nl-campaign nodrag">
+        <input
+          type="checkbox"
+          checked={!!data.campaign}
+          onChange={(e) => patch(id, { campaign: e.target.checked })}
+        />
+        {t('광고 모드 · 인물과 제품 참조', 'Ad mode · Person and product references')}
+      </label>
+      <CampaignWarning id={id} data={data} />
       <div className={status.chatgpt ? 'nl-gpt-image nodrag' : 'nl-row nodrag'}>
         <Model id={id} data={data} />
         <label
@@ -615,6 +680,7 @@ function TextProcessor({ id, data }: BodyProps) {
         value={data.text ?? ''}
         onChange={(e) => patch(id, { text: e.target.value })}
       />
+      <CampaignWarning id={id} data={data} />
       {data.resultText && <div className="nl-text nl-result nodrag nowheel">{data.resultText}</div>}
       <div className="nl-row nodrag">
         {merge ? (

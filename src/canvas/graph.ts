@@ -112,7 +112,16 @@ export function copyGraph(
     if (asTemplate) {
       for (const k of ['batch', 'selected', 'history', 'signature', 'partial', 'pinnedInput', 'stale', 'resultText', 'sample'] as const)
         delete data[k]
-      if (!keepRefs) delete data.assetId
+      if (!keepRefs) {
+        delete data.assetId
+        delete data.product
+        if (data.shotProductId) {
+          delete data.shotProductId
+          delete data.adAnalysis
+          delete data.text
+          delete data.literalMentions
+        }
+      }
     }
     const parentId = ids.get(n.parentId ?? '')
     return {

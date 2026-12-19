@@ -1,4 +1,5 @@
 import type { Node, Edge, Viewport } from '@xyflow/react'
+import type { Language } from './i18n'
 export const kinds = [
   'image',
   'prompt',
@@ -40,6 +41,10 @@ export type Asset = {
   sample?: boolean
   settings?: { ratio: string; quality: string; count: number }
 }
+export const preservationKeys = ['identity', 'shape', 'color', 'label'] as const
+export type Preservation = (typeof preservationKeys)[number]
+export const productCategoryKeys = ['beauty', 'fashion', 'food', 'electronics'] as const
+export type ProductCategory = (typeof productCategoryKeys)[number]
 export type Data = {
   kind: Kind
   gpt?: GPTChoice
@@ -48,6 +53,11 @@ export type Data = {
   text?: string
   literalMentions?: string[]
   role?: string
+  campaign?: boolean
+  adAnalysis?: 'product' | 'shots'
+  shotProductId?: string
+  product?: { assetId: string; details: string; category?: { key: ProductCategory; language: Language } }
+  preserve?: Partial<Record<Preservation, boolean>>
   omitLabel?: boolean
   guidance?: { facePriority: boolean; naturalPhoto: boolean }
   optimizeReferences?:boolean
@@ -78,7 +88,17 @@ export type Canvas = Graph & {
   versionId?: string
 }
 export type Template = Graph & { id: string; name: string }
-export type Workspace = { cursor?: number; canvases: Canvas[]; active: string; templates: Template[]; gpt?: GPTDefaults }
+export type InfluencerProfile = { id: string; name: string; appearance: string; assetIds: string[] }
+export type BrandPreset = { id: string; name: string; style: string }
+export type Workspace = {
+  cursor?: number
+  canvases: Canvas[]
+  active: string
+  templates: Template[]
+  profiles?: InfluencerProfile[]
+  brands?: BrandPreset[]
+  gpt?: GPTDefaults
+}
 export type Job = {
   id: string
   canvas: string

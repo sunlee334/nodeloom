@@ -576,6 +576,31 @@
   margin: 0;
   accent-color: var(--accent);
 }
+.nl-preserve {
+  color: var(--nl-dim);
+  font-size: 11px;
+  flex-wrap: wrap;
+}
+.nl-preserve .nl-reference,
+.nl-campaign {
+  margin-top: 0;
+  gap: 4px;
+}
+.nl-preserve .nl-reference {
+  font-size: 11px;
+}
+.nl-product summary {
+  cursor: pointer;
+  color: var(--nl-dim);
+  font-size: 12px;
+}
+.nl-product textarea {
+  margin-top: 6px;
+  resize: vertical;
+}
+.nl-campaign:has(:checked) {
+  color: var(--nl-mint);
+}
 .nl-block .gpt-picker {
   grid-column: 1 / -1;
   column-gap: 6px;

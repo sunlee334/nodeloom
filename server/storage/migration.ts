@@ -155,6 +155,7 @@ function checkRecords(db: DatabaseSync, counts: Record<string, number>, files: M
       graph(canvas)
     }
     workspace.templates.forEach(graph)
+    workspace.profiles?.forEach((profile) => profile.assetIds.forEach(image))
   }
   if (counts.canvas_versions) {
     for (const row of db.prepare('SELECT id,metadata,canvas FROM canvas_versions').iterate()) {

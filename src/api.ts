@@ -63,7 +63,22 @@ async function getWorkspace() {
     !w.canvases.every((c) => hasGraph(c) && typeof c.project === 'string') ||
     !w.canvases.some((c) => c.id === w.active) ||
     !Array.isArray(w.templates) ||
-    !w.templates.every(hasGraph)
+    !w.templates.every(hasGraph) ||
+    (w.brands !== undefined &&
+      (!Array.isArray(w.brands) ||
+        !w.brands.every(
+          (b) => typeof b?.id === 'string' && typeof b.name === 'string' && typeof b.style === 'string',
+        ))) ||
+    (w.profiles !== undefined &&
+      (!Array.isArray(w.profiles) ||
+        !w.profiles.every(
+          (p) =>
+            typeof p?.id === 'string' &&
+            typeof p.name === 'string' &&
+            typeof p.appearance === 'string' &&
+            Array.isArray(p.assetIds) &&
+            p.assetIds.every((id) => typeof id === 'string'),
+        )))
   )
     throw new Error(
       t('저장된 작업공간의 형식을 확인할 수 없습니다.', 'The saved workspace format is invalid.'),

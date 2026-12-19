@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import type { CanvasVersion, HistoryIndex, Recipe } from '../../shared/history.ts'
-import { kinds, type Job, type Reply } from '../../shared/model.ts'
+import { kinds, preservationKeys, productCategoryKeys, type Job, type Reply } from '../../shared/model.ts'
 import { id, Problem } from '../jobs.ts'
 
 const point = z.object({ x: z.number(), y: z.number() })
@@ -13,6 +13,13 @@ const graph = z.object({
     data: z.looseObject({
       kind: z.enum(kinds), title: z.string(), text: z.string().optional(),
       guidance: z.object({ facePriority: z.boolean(), naturalPhoto: z.boolean() }).optional(),
+      campaign: z.boolean().optional(), preserve: z.partialRecord(z.enum(preservationKeys), z.boolean()).optional(),
+      adAnalysis: z.enum(['product', 'shots']).optional(),
+      shotProductId: id.optional(),
+      product: z.object({
+        assetId: id, details: z.string().max(4096),
+        category: z.object({ key: z.enum(productCategoryKeys), language: z.enum(['ko', 'en']) }).optional(),
+      }).optional(),
       optimizeReferences:z.boolean().optional(),gpt: gptChoice.optional(), effort: id.optional(), literalMentions: z.array(z.string()).optional(),
       assetId: id.optional(), selected: id.optional(), batch: z.array(id).optional(), history: z.array(id).optional(),
       resultText: z.string().optional(), mode: z.enum(['auto', 'select', 'all']).optional(),
