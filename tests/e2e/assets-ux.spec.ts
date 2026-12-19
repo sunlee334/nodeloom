@@ -22,6 +22,7 @@ test('라이브러리에서 이미지를 바꿔도 목록이 움직이지 않고
   const search = library.getByPlaceholder('이름, 폴더, 태그 검색')
   const add = library.getByRole('button', { name: 'Canvas에 추가' })
   await expect(add).toBeEnabled()
+  await expect(library.locator('.library-list > p')).toHaveText(/더블클릭.*추가/)
   await search.fill('없는 이미지')
   await expect(library.locator('.assets .photo')).toHaveCount(0)
   await expect(add).toHaveCount(0)
@@ -37,6 +38,7 @@ test('라이브러리에서 이미지를 바꿔도 목록이 움직이지 않고
   expect(originals).toEqual([])
   await add.click()
   await expect(p.locator('.nl-image')).toHaveCount(3)
+  await expect(p.locator('.react-flow__edge')).toHaveCount(3)
 })
 
 test('a wide reference stays visible in a narrow window and can be connected after resetting favorites', async ({
@@ -66,6 +68,7 @@ test('a wide reference stays visible in a narrow window and can be connected aft
   await expect(preview.getByRole('img')).toHaveCSS('object-fit', 'contain')
   await expect(preview).toContainText('1200 × 300')
   await expect(connect).toBeInViewport({ ratio: 1 })
+  await expect(library.locator('.library-list > p')).toHaveText(/Double-click.*connect/)
   await expect(library.getByRole('button', { name: 'Save' })).toBeInViewport({ ratio: 1 })
   await favorite.click()
   await expect(favorite).toHaveAttribute('aria-pressed', 'true')
@@ -79,6 +82,7 @@ test('a wide reference stays visible in a narrow window and can be connected aft
   await tile.click()
   await connect.click()
   await expect(p.locator('.nl-image')).toHaveCount(3)
+  await expect(p.locator('.react-flow__edge')).toHaveCount(4)
 })
 
 test('Result Studio는 검색 범위 안에서만 이동하고 입력 중에는 방향키를 가로채지 않는다', async ({
@@ -124,3 +128,35 @@ test('Result Studio는 검색 범위 안에서만 이동하고 입력 중에는 
   await p.keyboard.press('ArrowRight')
   await expect(title).toHaveText(first)
 })
+
+for (const language of ['ko', 'en']) {
+  test(
+    '라이브러리에서 기존 이미지는 교체하고 빈 노드에는 이미지를 지정한다 · ' + language,
+    async ({ ui: p }) => {
+      const ko = language === 'ko'
+      if (!ko) await p.getByLabel('인터페이스 언어').selectOption('en')
+      const choose = ko ? '라이브러리에서 선택' : 'Choose from library'
+      const images = p.locator('.nl-image')
+      const edges = p.locator('.react-flow__edge')
+      const library = p.getByRole('dialog')
+      const hint = library.locator('.library-list > p')
+      const action = library.locator('.assetbottom .solid')
+      await images.first().getByLabel(choose).click()
+      await expect(action).toHaveText(ko ? '이미지 교체' : 'Replace image')
+      await expect(hint).toHaveText(ko ? /더블클릭.*교체/ : /Double-click.*replace/)
+      await library.getByRole('button', { name: '알프스', exact: true }).dblclick()
+      await expect(images.first().getByRole('img', { name: '알프스' })).toBeVisible()
+      await expect(images).toHaveCount(2)
+      await expect(edges).toHaveCount(3)
+      await p.getByRole('button', { name: 'Image', exact: true }).click()
+      await images.last().getByLabel(choose).click()
+      await expect(action).toHaveText(ko ? '이미지 지정' : 'Set image')
+      await expect(hint).toHaveText(ko ? /더블클릭.*지정/ : /Double-click.*set/)
+      await library.getByRole('button', { name: '모델', exact: true }).click()
+      await action.click()
+      await expect(images.last().getByRole('img', { name: '모델' })).toBeVisible()
+      await expect(images).toHaveCount(3)
+      await expect(edges).toHaveCount(3)
+    },
+  )
+}

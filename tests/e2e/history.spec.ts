@@ -44,6 +44,36 @@ async function saveVersion(p: Page, name: string) {
   ).toBeVisible()
 }
 
+test('원본을 열 수 있는 결과에만 확대 커서를 표시한다', async ({ ui: p }) => {
+  await openStudio(p)
+  const original = button(p, '원본 보기')
+  await expect(original).toHaveCSS('cursor', 'zoom-in')
+  await original.click()
+  const viewer = p.getByRole('dialog', { name: '원본 보기' })
+  await expect(viewer).toBeVisible()
+  await p.keyboard.press('Escape')
+  await expect(viewer).toHaveCount(0)
+  await p.keyboard.press('Escape')
+  await saveVersion(p, '이미지 포함')
+  const preview = studio(p).locator('.studio-photo img')
+  await expect(preview).toBeVisible()
+  await expect(preview).not.toHaveCSS('cursor', 'zoom-in')
+})
+
+test('이미지 없는 Canvas 버전은 마우스를 올리기 전에도 기본 아이콘이 보인다', async ({ ui: p }) => {
+  await p.getByRole('button', { name: '프로젝트 열기' }).click()
+  await p.getByText('새 Canvas', { exact: true }).click()
+  await p.getByPlaceholder('새 Canvas 이름').fill('초안')
+  await p.getByText('만들기', { exact: true }).click()
+  await p.getByRole('button', { name: '프롬프트 작성' }).click()
+  await saveVersion(p, '프롬프트만 저장')
+  await p.mouse.move(0, 0)
+  const placeholder = studio(p).locator('.studio-photo > svg')
+  await expect(placeholder).toBeVisible()
+  await expect(placeholder).toHaveCSS('opacity', '1')
+  await expect(placeholder).not.toHaveCSS('cursor', 'zoom-in')
+})
+
 test('수동 버전은 변경 전의 선택과 뷰포트를 별도 Canvas로 복원하고 출발 버전을 기록한다', async ({
   ui: p,
 }) => {

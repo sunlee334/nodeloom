@@ -1,5 +1,7 @@
 import { expect } from '@playwright/test'
-import { test } from './fixture'
+import { saved, test } from './fixture'
+import { block, wire } from '../../src/canvas/graph'
+import type { Workspace } from '../../shared/model'
 
 test('참조 순서를 확인하고 원본을 확대해도 입력과 상세 설정을 유지한다', async ({ ui: p }) => {
   const inspector = p.locator('.inspector')
@@ -10,6 +12,7 @@ test('참조 순서를 확인하고 원본을 확대해도 입력과 상세 설�
   const panel = await inspector.boundingBox()
   const generator = await p.locator('.nl-generate').boundingBox()
   expect(panel!.x + panel!.width).toBeLessThan(generator!.x)
+  await expect(inspector.getByRole('combobox', { name: '요청' })).toHaveCount(0)
   const refs = inspector.getByRole('list', { name: '참조 이미지' })
   await expect(refs.getByRole('button')).toHaveText([/모델/, /알프스/])
   const opener = refs.getByRole('button').first()
@@ -24,6 +27,52 @@ test('참조 순서를 확인하고 원본을 확대해도 입력과 상세 설�
   await expect(viewer).toHaveCount(0)
   await expect(opener).toBeFocused()
   await expect(p.locator('.react-flow__edge')).toHaveCount(3)
+})
+
+test('All 출력은 요청마다 참조 이미지와 복사할 프롬프트의 번호가 일치한다', async ({ ui: p }) => {
+  await saved(p)
+  const url = new URL('/api/workspace', p.url()).href
+  const workspace: Workspace = await (await p.request.get(url)).json()
+  const canvas = workspace.canvases[0]
+  delete canvas.viewport
+  const source = canvas.nodes.find((n) => n.data.kind === 'generate')!
+  const background = canvas.nodes.find((n) => n.data.role === '배경')!
+  source.data.mode = 'all'
+  const target = block('generate', 1214, 60, {
+    title: '변형',
+    text: `@[${source.id}] 와 @[${background.id}]`,
+  })
+  canvas.nodes.push(target)
+  canvas.edges.push(wire(source, target.id), wire(background, target.id))
+  expect((await p.request.put(url, { data: workspace })).ok()).toBe(true)
+  const requests: string[] = []
+  p.on('request', (request) => {
+    if (request.method() === 'POST' && /\/api\/(plans|runs|job)$/.test(request.url())) {
+      requests.push(request.url())
+    }
+  })
+  await p.reload()
+  await p.getByLabel('변형 상세 설정').click()
+  const inspector = p.locator('.inspector')
+  const refs = inspector.getByRole('list', { name: '참조 이미지' }).getByRole('button')
+  const prompt = '@Image Generator (이미지 1) 와 @알프스 (이미지 2 · 배경)'
+  await expect(inspector.locator('.compiled')).toHaveText(prompt)
+  await expect(refs).toHaveText([/알파인 룩 01/, /알프스/])
+  const request = inspector.getByRole('combobox', { name: '요청' })
+  await expect(request.locator('option:checked')).toHaveText('1 / 2')
+  await request.press('2')
+  await expect(refs).toHaveText([/알파인 룩 02/, /알프스/])
+  await expect(inspector.locator('.compiled')).toHaveText(prompt)
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await inspector.getByRole('button', { name: '프롬프트 복사' }).click()
+  await expect.poll(() => p.evaluate(() => navigator.clipboard.readText())).toBe(prompt)
+  await p.getByLabel('인터페이스 언어').selectOption('en')
+  await inspector.getByRole('combobox', { name: 'Request' }).press('1')
+  await expect(inspector.getByRole('list', { name: 'Reference images' }).getByRole('button')).toHaveText([
+    /알파인 룩 01/,
+    /알프스/,
+  ])
+  expect(requests).toEqual([])
 })
 
 test('원본을 닫으면 이미지 라이브러리의 검색과 선택이 유지된다', async ({ ui: p }) => {
