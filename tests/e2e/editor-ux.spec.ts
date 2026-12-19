@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { test, saved } from './fixture'
 
 test('노드 추가 메뉴에서 방향키, 한글 조합, 취소와 빈 검색 결과를 처리한다', async ({ ui: p }) => {
@@ -61,6 +61,26 @@ async function graph(page: Page) {
   return { nodes, edges }
 }
 
+async function expectNodeInView(node: Locator) {
+  await expect(node).toBeVisible()
+  await expect
+    .poll(() =>
+      node.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        const canvas = el.closest('.react-flow')!.getBoundingClientRect()
+        return (
+          box.width > 0 &&
+          box.height > 0 &&
+          box.left >= Math.max(0, canvas.left) &&
+          box.top >= Math.max(0, canvas.top) &&
+          box.right <= Math.min(innerWidth, canvas.right) &&
+          box.bottom <= Math.min(innerHeight, canvas.bottom)
+        )
+      }),
+    )
+    .toBe(true)
+}
+
 test('이름과 종류로 그룹 안팎의 노드를 찾아 그래프 변경이나 실행 없이 이동한다', async ({ ui: p }) => {
   const requests: string[] = []
   p.on('request', (r) => {
@@ -81,13 +101,13 @@ test('이름과 종류로 그룹 안팎의 노드를 찾아 그래프 변경이�
   await menu.getByRole('combobox').fill('모델')
   await expect(menu.getByRole('option')).toContainText('Group')
   await menu.getByRole('option').click()
-  await expect(portrait).toBeInViewport({ ratio: 1 })
+  await expectNodeInView(portrait)
   await p.getByRole('button', { name: '노드 찾기' }).click()
   await menu.getByRole('combobox').fill(' IMAGE ')
   await p.keyboard.press('ArrowDown')
   await expect(menu.getByRole('option', { selected: true })).toContainText('알프스')
   await p.keyboard.press('Enter')
-  await expect(p.locator('.nl-image').last()).toBeInViewport({ ratio: 1 })
+  await expectNodeInView(p.locator('.nl-image').last())
   expect(await graph(p)).toEqual(before)
   expect(requests).toEqual([])
 })
