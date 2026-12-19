@@ -1,0 +1,248 @@
+{
+  "date": "2026-12-19",
+  "unit": "ms",
+  "warmupExcludedPerSeries": 1,
+  "codexCli": "0.179.0",
+  "dockerEngine": "29.10.2",
+  "samples": {
+    "page": [
+      {
+        "workspace": 6,
+        "status": 960.6,
+        "assets": 7.1,
+        "ms": 1032.3,
+        "assetsCount": 4,
+        "models": 9,
+        "errors": 0
+      },
+      {
+        "workspace": 4.3,
+        "status": 955,
+        "assets": 4.1,
+        "ms": 1019.9,
+        "assetsCount": 4,
+        "models": 9,
+        "errors": 0
+      },
+      {
+        "workspace": 4,
+        "status": 989.3,
+        "assets": 4.5,
+        "ms": 1052.5,
+        "assetsCount": 4,
+        "models": 9,
+        "errors": 0
+      },
+      {
+        "assets": 4.3,
+        "workspace": 4.4,
+        "status": 990.3,
+        "ms": 1055.7,
+        "assetsCount": 4,
+        "models": 9,
+        "errors": 0
+      },
+      {
+        "workspace": 7.1,
+        "status": 1165.4,
+        "assets": 6.9,
+        "ms": 1236.2,
+        "assetsCount": 4,
+        "models": 9,
+        "errors": 0
+      },
+      {
+        "workspace": 3.6,
+        "assets": 3.6,
+        "status": 1124.9,
+        "ms": 1195.1,
+        "assetsCount": 4,
+        "models": 9,
+        "errors": 0
+      },
+      {
+        "assets": 5.1,
+        "workspace": 5.2,
+        "status": 977.3,
+        "ms": 1054.8,
+        "assetsCount": 4,
+        "models": 9,
+        "errors": 0
+      }
+    ],
+    "scale": [
+      {
+        "workspace": 26,
+        "assets": 47.1,
+        "status": 1100.4,
+        "ms": 1240.1,
+        "open": 311.9,
+        "total": 10000,
+        "filter": 50.6,
+        "found": 100,
+        "reset": 294.7,
+        "again": 10000,
+        "models": 9,
+        "errors": 0
+      },
+      {
+        "workspace": 23,
+        "assets": 42.5,
+        "status": 1072.8,
+        "ms": 1216.9,
+        "open": 305.5,
+        "total": 10000,
+        "filter": 42.9,
+        "found": 100,
+        "reset": 293.8,
+        "again": 10000,
+        "models": 9,
+        "errors": 0
+      },
+      {
+        "workspace": 3.1,
+        "assets": 52.7,
+        "status": 1170.5,
+        "ms": 1318.5,
+        "open": 305.3,
+        "total": 10000,
+        "filter": 42,
+        "found": 100,
+        "reset": 298.6,
+        "again": 10000,
+        "models": 9,
+        "errors": 0
+      },
+      {
+        "workspace": 3.5,
+        "status": 1116.5,
+        "assets": 42,
+        "ms": 1262.6,
+        "open": 304.4,
+        "total": 10000,
+        "filter": 61.6,
+        "found": 100,
+        "reset": 293.4,
+        "again": 10000,
+        "models": 9,
+        "errors": 0
+      },
+      {
+        "workspace": 3.4,
+        "status": 1120.8,
+        "assets": 52.4,
+        "ms": 1261,
+        "open": 305.1,
+        "total": 10000,
+        "filter": 44.1,
+        "found": 100,
+        "reset": 290.4,
+        "again": 10000,
+        "models": 9,
+        "errors": 0
+      },
+      {
+        "workspace": 25,
+        "status": 1045.2,
+        "assets": 44.8,
+        "ms": 1190.6,
+        "open": 304.6,
+        "total": 10000,
+        "filter": 44.9,
+        "found": 100,
+        "reset": 293.1,
+        "again": 10000,
+        "models": 9,
+        "errors": 0
+      },
+      {
+        "workspace": 22.6,
+        "assets": 42.3,
+        "status": 1036.9,
+        "ms": 1179.7,
+        "open": 306.1,
+        "total": 10000,
+        "filter": 43.1,
+        "found": 100,
+        "reset": 293.5,
+        "again": 10000,
+        "models": 9,
+        "errors": 0
+      }
+    ],
+    "mac": [
+      {
+        "init": 48.332,
+        "ms": 49.3,
+        "arch": "arm64"
+      },
+      {
+        "init": 53.355,
+        "ms": 54.256,
+        "arch": "arm64"
+      },
+      {
+        "init": 49.337,
+        "ms": 50.211,
+        "arch": "arm64"
+      },
+      {
+        "init": 52.376,
+        "ms": 53.141,
+        "arch": "arm64"
+      },
+      {
+        "init": 49.305,
+        "ms": 50.114,
+        "arch": "arm64"
+      },
+      {
+        "init": 45.95,
+        "ms": 46.812,
+        "arch": "arm64"
+      },
+      {
+        "init": 48.485,
+        "ms": 49.32,
+        "arch": "arm64"
+      }
+    ],
+    "container": [
+      {
+        "init": 72.622,
+        "ms": 73.86,
+        "arch": "arm64"
+      },
+      {
+        "init": 72.945,
+        "ms": 74.191,
+        "arch": "arm64"
+      },
+      {
+        "init": 73.262,
+        "ms": 74.314,
+        "arch": "arm64"
+      },
+      {
+        "init": 73.877,
+        "ms": 75.193,
+        "arch": "arm64"
+      },
+      {
+        "init": 77.454,
+        "ms": 78.556,
+        "arch": "arm64"
+      },
+      {
+        "init": 71.308,
+        "ms": 73.097,
+        "arch": "arm64"
+      },
+      {
+        "init": 74.726,
+        "ms": 75.808,
+        "arch": "arm64"
+      }
+    ]
+  }
+}
