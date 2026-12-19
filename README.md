@@ -1,20 +1,50 @@
 # Nodeloom
 
-Nodeloom is a local web app for Apple Silicon Macs. Connect reference images and prompts on a canvas, compare variations, and use any result as the starting point for another image.
+Nodeloom is a local, single-user image workflow editor for Apple Silicon Macs. Connect reference images and prompts on a canvas, compare variations, and use a result as the starting point for the next image.
 
-Choose **English** or **Korean** from the globe menu in the top bar. Nodeloom starts in Korean and remembers your choice in this browser. Switching languages keeps your project names, prompts, image roles, and generated text intact.
+Each generation and upscale saves the inputs and connections behind it. You can reopen a result and restore its workflow without running it again. The interface supports English and Korean.
 
-Nodeloom uses your ChatGPT subscription through Codex for image generation, analysis, and writing. You can try the sample, edit, compare, upscale, and restore previous work offline.
+[Quick start](#quick-start) · [Connect ChatGPT](#connect-chatgpt) · [Node reference](#node-reference) · [Development](#development) · [Contributing](#contributing) · [License](#license)
 
-![The sample canvas connects a portrait and a mountain scene to a shared prompt and an Image Generator with two results.](docs/preview.png)
+![A portrait and a mountain reference feed a shared prompt and an Image Generator with two variations.](docs/preview.png)
 
-## Run Nodeloom
+| What you want to do | What you need |
+| --- | --- |
+| Explore the sample, import and organize images, compare results, upscale 2×, or restore a workflow | The local app. No account or API key required. |
+| Generate or edit images, analyze a reference, or refine a prompt | A ChatGPT account with access to the relevant Codex tools. Approved requests send the compiled prompt and any attached images to OpenAI and use your subscription allowance. |
 
-**Upgrading an existing library?** Follow the [offline migration guide](docs/migration.md) before starting this version. It keeps your previous database and originals available for rollback. Reload older tabs after switching.
+## Quick start
 
-### Docker Desktop with ChatGPT
+For a new library, install Git and start Docker Desktop on your Mac. The first build needs an internet connection. Docker supplies Node.js and the local upscaler.
 
-Run the web app and Codex helper together on your Mac. For a fresh installation, add this line to the repository's local `.env` file.
+> [!IMPORTANT]
+> Upgrading from the previous storage format? Follow the [migration guide](docs/migration.md) **before starting the new server**. Verify the copy before the first launch upgrades its database. Keep the old directory for rollback.
+
+```sh
+git clone https://github.com/sunlee334/nodeloom.git
+cd nodeloom
+docker compose up -d --build --wait
+```
+
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The first launch opens the [Alpine Lookbook sample](public/examples/). Use the globe menu in the top bar to switch from Korean to **English**. Your browser remembers the choice. Project names, prompts, and generated text stay as you wrote them.
+
+### Upscale a sample without signing in
+
+1. In **Image Generator**, click the second thumbnail. The preview shows a 625 × 625 image.
+2. Drag the output port on the right into empty space and choose **Upscaler**.
+3. Click **Upscale** on the new node. The preview changes to 1250 × 1250.
+4. Drag the Upscaler's output port into empty space. Choose **Output**, then click **Download original** to save the PNG.
+5. Hover over the enlarged preview and click **Open in Result Studio**. Click **Restore** to add a copy of its five connected nodes to the canvas. Press `⌘Z` to undo the copy.
+
+Run `docker compose down` to stop the app. Your library stays on the Mac. Start it again with `docker compose up -d --wait`.
+
+## Connect ChatGPT
+
+The default configuration uses ChatGPT through Codex. If the helper is unavailable, AI jobs stop. Nodeloom never switches to API billing automatically. Choose one of the two helpers below.
+
+### Run both services in Docker
+
+In the repository root, create or edit `.env`. Add the following line, or uncomment it in a copy of [`.env.example`](.env.example). Keep your existing data path if you set one.
 
 ```dotenv
 COMPOSE_FILE=compose.yaml:compose.chatgpt.yaml
@@ -23,16 +53,15 @@ COMPOSE_FILE=compose.yaml:compose.chatgpt.yaml
 ```sh
 docker compose up -d --build --wait
 docker compose exec chatgpt codex login --device-auth
-docker compose exec chatgpt codex login status
 ```
 
-Approve the device sign-in in your browser. Then open [Nodeloom on your Mac](http://127.0.0.1:4173) and refresh the models in **ChatGPT settings**. The helper keeps the login in its own Docker volume. The web app sees a temporary connection ticket. Subsequent launches only need `docker compose up -d --wait`. See [Docker sign-in and recovery](docs/docker-chatgpt.md) for details.
+Approve the device sign-in in your browser. Keep the code private. Run `docker compose exec chatgpt codex login status` to confirm the login. In Nodeloom, open **ChatGPT settings** and click **Refresh models**.
 
-The following alternative uses a Mac helper with the base Compose file or a native Node.js server. Run only one web server per data directory.
+Only the helper mounts the `codex-auth` volume. The web app reads a short-lived connection ticket from a separate, read-only mount. Keep the Compose project name stable and use `docker compose down` without `--volumes` to preserve the login. See [Docker sign-in and recovery](docs/docker-chatgpt.md) for existing volumes, sign-out, and switching helpers.
 
 ### Connect ChatGPT on your Mac
 
-Install Node.js 24.15 or later and the [Codex CLI](https://learn.chatgpt.com/docs/cli). This version was checked with Codex CLI 0.179.0. In the repository root, run the following commands. Skip the login step if Codex already uses your ChatGPT account.
+To reuse a Mac login, use the base [Compose file](compose.yaml) or the [native Node.js server](#development). Leave `COMPOSE_FILE` unset. Install Node.js 24.15 or later and the [Codex CLI](https://learn.chatgpt.com/docs/cli). The Docker helper pins Codex CLI 0.179.0.
 
 ```sh
 npm ci
@@ -40,109 +69,83 @@ codex login
 npm run chatgpt
 ```
 
-Keep this terminal open. Start the web server in another terminal. On later launches, start the helper again with `npm run chatgpt`. If you start it after the web server, open **ChatGPT settings** and click **Refresh models**.
+Skip `codex login` if Codex already uses your ChatGPT account. Keep the helper terminal open. It listens on `127.0.0.1:44173` and writes a private connection ticket to the data directory. Use the same `NODELOOM_DATA` for the helper and the web server. Start the app in another terminal and click **Refresh models** in **ChatGPT settings**.
 
-The [helper](bridge/) listens on `127.0.0.1:44173` and checks your [Codex login](https://learn.chatgpt.com/docs/auth). A private, temporary connection file in the data directory lets the web server contact it. Keep that file private. The container never needs your Codex login files or an OpenAI API key. The default configuration stops AI jobs when ChatGPT is unavailable and never switches to API billing automatically.
+## Generate variations from two references
 
-### Docker web app with the Mac helper
+1. In **ChatGPT settings**, choose a model and reasoning effort for **Default image** and **Default text**. Individual AI nodes can override either setting. Choose **Default** on the node to follow the workspace again.
+2. Drop two images onto a new canvas. Double-click their node titles to rename them `Portrait` and `Wardrobe`. Set their **Image role** fields to `Person` and `Outfit`.
+3. Double-click empty space and add a **Prompt**. Type `@` and pick each node from the menu to create its connection. Try “Keep the face and expression from `@Portrait`. Use the jacket from `@Wardrobe`.”
+4. Connect **Prompt** to **Image Generator**. Add a variation in the generator, such as *Use soft morning light.* Choose the image count, aspect ratio, and quality. Click **Generate image**, review the request count, and confirm.
+5. Select a thumbnail and connect the generator to another **Image Generator** to change the pose. To keep a specific reference while you explore other variations, drag its thumbnail onto the canvas as an independent **Image** node.
 
-Start the Mac helper and use the base Compose file. Omit the `COMPOSE_FILE` line above when using this configuration.
+You can also wire images directly to the generator. Nodeloom combines ordinary references in input order and attaches each asset ID once per request. The selected GPT directs the built-in image tool. Aspect ratio and quality are requests, so the output can vary.
 
-```sh
-docker compose up --build -d --wait
-```
+By default, Nodeloom sends the original reference files. **Optimize references** sends WebP copies at quality 90 with the long edge capped at 1,536 pixels. Originals and downloads stay unchanged.
 
-Open [Nodeloom at 127.0.0.1:4173](http://127.0.0.1:4173). Compose mounts your Mac's Nodeloom data directory at `/data`. Your work remains on the Mac when you run `docker compose down`.
+![ChatGPT settings with separate model and reasoning effort controls for images and text.](docs/chatgpt-settings.png)
 
-Use `docker compose ps` to check the server and `docker compose logs -f app` to read its logs. Run `docker compose up -d --wait` to apply changes to [local settings](.env.example). If you change the data directory, restart the Mac helper to use the same path.
+## Node reference
 
-### Node.js
+Double-click empty space to search for a node. Drag between ports to connect nodes. Double-click a connection to remove it. The main image preview fits the entire image inside the node and preserves its aspect ratio. Double-click the preview for a full-screen view.
 
-Install Node.js 24.15 or later. Run these commands in the repository root. Skip `npm ci` if you just installed the dependencies for the helper.
+| Node | What it does | Runs on |
+| --- | --- | --- |
+| **Image** | Import a file or pick a library asset and assign its role. | Mac |
+| **Prompt** | Share text and `@` references across generators. | Mac |
+| **Image Generator** | Create images from text or edit connected images. | ChatGPT |
+| **AI Assistant** | Refine text instructions before generation. | ChatGPT |
+| **Image Analyzer** | Turn visual details into text for another step. | ChatGPT |
+| **Text Merge** | Join text inputs in connection order. | Mac |
+| **Compare** | View images side by side, with a slider, or in a grid. Pass a choice onward. | Mac |
+| **Upscaler** | Double width and height with ESRGAN Slim. | Mac |
+| **Output** | Download the selected file on demand. | Mac |
+| **Note** | Leave instructions on the canvas. | Mac |
+| **Group** | Organize and move related nodes together. | Mac |
 
-```sh
-npm ci
-npm run build
-npm start
-```
+### Choose what goes to the next node
 
-Open [Nodeloom at 127.0.0.1:4173](http://127.0.0.1:4173). On later launches, run `npm start`. Rebuild after you change the frontend. For development, use `npm run dev`. Press `Ctrl+C` to stop the server.
-
-## Try the sample offline
-
-The first launch loads the [Alpine Lookbook images](public/examples/) from disk. Follow these steps to double the resolution of one sample and restore its workflow.
-
-1. Select a thumbnail in **Image Generator**. The large preview changes to that image.
-2. Drag the output port on the right into empty space. Choose **Upscaler**.
-3. Click the play button inside **Upscaler**. ESRGAN Slim runs on your Mac. The image size changes from 625 × 625 to 1250 × 1250.
-4. Open **Result Studio** in the top bar. Select the enlarged image. The thumbnail below it links back to the original.
-5. Click the purple restore button at the bottom right. A copy of the connected nodes appears in the current canvas. Press `⌘Z` to remove the copy.
-
-To save the image to a file, use the download icon in **Result Studio** or connect an **Output** node. Downloads start only when you request them.
-
-## Find and reuse a result
-
-The gallery inside a node lets you preview and select images. Open **Result Studio** from the top bar or the image toolbar to search by name, tag, model, canvas, or prompt. Follow the reference and derived image thumbnails to see how an image changed.
-
-![Result Studio shows the upscaled image, its source, the five connected nodes, and the restore options.](docs/result-studio.png)
-
-| Goal | What to do |
+| Image Generator mode | Downstream behavior |
 | --- | --- |
-| Compare variations | Click the split-view icon below the image. Choose side by side, slider, or grid view. |
-| Keep one result as a reference | Click the arrow leaving a square. The new **Image** node keeps that image even if you change the original selection. |
-| Reuse the prompt | Copy the final prompt from the details panel. |
-| Rebuild a workflow | Restore the related nodes and connections. By default, Nodeloom uses the inputs recorded for that result and places the copy to the right of the current canvas. |
-| Try a different input | Choose the latest values if the original nodes, groups, and input order still match. If the connections changed, use the recorded inputs. You can also restore to a new canvas. |
-| Reuse only the settings | Restore the request settings, final prompt, and ordered references. Older results without a saved graph support this option when a request record exists. |
-| Save the entire canvas | Open the second tab in **Result Studio**, enter a version name, and save. Opening a version creates a new canvas with the saved layout, connections, selections, and viewport. |
+| **Auto** | Send the first result by default. Click another thumbnail to change it. |
+| **Select** | Pause the dependent branch until you confirm a choice. Independent branches can continue. |
+| **All** | Process each image in the latest batch separately in the next generation, analysis, or upscale step. |
 
-Restoring a result never runs a job or overwrites the original. Each new generation or upscale records its inputs and upstream nodes automatically. Images from the same request share a record of the effective model and reasoning effort. Sample images and imports have no generation record.
+Only one input to a processing step can use **All**. Use **Compare** to narrow another batch to one image. A restored step can pin the exact input used in a previous request. Unpin it to process the full batch again.
 
-## Generate with ChatGPT
+### Run and recover work
 
-1. Click **ChatGPT** in the top bar. Choose a GPT model and reasoning effort separately for images and text. Nodeloom reads the available models and supported effort levels from Codex. These defaults apply across the workspace.
-2. Drop reference images onto the canvas. Give each reference a role, such as subject, outfit, or background. Type `@` in a prompt to connect a reference, or drag between ports.
-3. Connect a **Prompt** to **Image Generator**. Add instructions for this variation inside the generator. Choose the aspect ratio, quality, and image count.
-4. Override the model or effort on **Image Generator**, **AI Assistant**, or **Image Analyzer** as needed. Choose **Default** for both fields to follow the workspace again. A model change resets unsupported effort levels. Higher effort can take longer.
-5. Review the request count and confirm the run. Check the effective settings in the node history or Result Studio. Restoring a generation keeps the settings used for that result.
+Right-click a node to run it alone, run up to it, or run the steps after it. Use the run menu for a selection or the entire canvas. A normal run reuses matching results. **Regenerate** requests a fresh result.
 
-![ChatGPT settings with separate model and reasoning effort selectors for image and text tasks.](docs/chatgpt-settings.png)
+Open **Run queue** to follow work across canvases. Once the server accepts a run, you can close the tab. Keep the server running and the Mac awake.
 
-The selected GPT directs the [built-in image tool](https://learn.chatgpt.com/docs/image-generation). The tool controls the underlying image model. Aspect ratio and quality are requests and may differ in the output. Your prompt and connected images go to OpenAI when you run the node. The graph stays on the Mac. ChatGPT usage limits apply. Check your account for remaining usage.
+- **During edits**, the run uses the approved inputs. Results from earlier settings remain available in **Result Studio** without replacing newer edits.
+- **During a run**, the server sends one ChatGPT request at a time and allows up to two local workers. It limits new local work during editing or memory pressure.
+- **After a restart**, the server resumes local and unsent work. If it cannot confirm delivery of a ChatGPT request, it pauses new GPT requests. Check saved results and subscription usage before choosing **Review and retry** or **Stop**. A request already sent can still count toward usage.
 
-By default, reference files go to ChatGPT in their original format. **Optimize references** sends a WebP copy at quality 90, with the long edge capped at 1,536 pixels. Leave it off to preserve fine details. It never changes the original or your downloads.
+## Find and reuse results
 
-### Run in the background
+The node gallery lets you select a result in place. Use **Library** to search by name, folder, or tag and mark favorites. In **Result Studio**, search by prompt, model, canvas, name, or tag. Follow the reference and derived images to see how a result changed.
 
-Open **Run queue** in the top bar to check progress across canvases, choose a result, stop work, or review a retry. After the server accepts a run, closing a tab leaves it running. Keep Docker running and the Mac awake. You can edit the graph while the server uses the approved inputs. Open **Result Studio** to restore an image produced with older settings.
+![Result Studio shows an upscaled image, its source, the five connected nodes, and restore options.](docs/result-studio.png)
 
-Independent branches can proceed while one branch waits for your choice. The server sends one ChatGPT request at a time. It allows up to two local workers and limits new work during edits or memory pressure. After a restart it recovers saved results and resumes local and unsent work. If delivery is uncertain, it pauses new GPT requests. Review the prompt, references, results and subscription usage before choosing **Review and retry** or **Stop**.
-
-See the [performance measurements](docs/runtime-benchmarks.md) for the 100-node canvas and 10,000-image library.
-
-### Control which images move to the next step
-
-Ordinary references go into one request. Nodeloom attaches each asset ID once. Choose a mode on **Image Generator** to control the next step.
-
-| Mode | Behavior |
+| What to keep | How to reuse it |
 | --- | --- |
-| **Auto** | Pass the first result by default. Select another thumbnail to change the result. |
-| **Select** | Pause until you confirm a choice. Preview a candidate in the gallery or use a numbered button to confirm it immediately. |
-| **All** | Run the next generation or upscale once for each image in the latest batch. Use **Compare** to choose one image before combining multiple batches. |
+| One image | Choose **Extract as an Image node** to keep the current image independently of the source gallery. |
+| A generation or upscale | **Restore** copies the recorded inputs and connections to the current canvas or a new one. **Latest inputs** is available when the original nodes, groups, and input order still match. |
+| A request | **Settings only** restores the final prompt, ordered references, and settings. Older results need a saved request record. |
+| A whole canvas | Save a named version under **Canvas versions**. Opening it creates a new canvas with its layout, connections, selections, and viewport. |
+| A reusable flow | Use **Save template** for a selection or the whole canvas. Optionally include references. Templates omit run history. Insert them from **Projects**. |
 
-A restored step can pin the one batch image used for that request. Release the pin on the node to process the whole batch again.
+Nodeloom records the inputs, upstream nodes, and effective settings for new generations and upscales. Restoring a result creates a copy without submitting a job. Imports and sample images have no generation record.
 
-Right-click a node to run it alone, run up to it, or run the steps after it. The run menu also supports a selection or the entire canvas. A normal run reuses matching results. Use the queue to retry an interrupted batch with its original inputs and skip completed requests. The circular arrow forces a new run.
+### Canvas controls
 
-Stopping a run prevents later steps and keeps late responses off the canvas. A request already sent can still count toward your subscription usage. Check the usage history before you retry.
-
-## Edit and save
-
-Double-click empty space to search the 11 node types. Double-click a connection to remove it. Drag with the space bar held down to pan. Use a pinch gesture or the mouse wheel to zoom.
+Hold Space and drag to pan. Pinch or scroll to zoom. Use **Auto arrange** in the bottom toolbar, or collapse individual nodes to save space.
 
 | Action | Mac shortcut |
 | --- | --- |
-| Fit the canvas | `F` |
+| Fit to view | `F` |
 | Run the selection | `⌘Enter` |
 | Copy or paste | `⌘C` or `⌘V` |
 | Duplicate | `⌘D` or Option-drag |
@@ -150,41 +153,66 @@ Double-click empty space to search the 11 node types. Double-click a connection 
 | Undo or redo | `⌘Z` or `⇧⌘Z` |
 | Save now | `⌘S` |
 
-Use the project menu to create or duplicate a canvas. The save icon in the bottom toolbar creates a reusable template from the selection or the whole canvas. Templates can include references and omit run history. The asset library supports folders, tags, and favorites.
+## Storage and limits
 
-Use one browser tab for editing. Nodeloom autosaves changes but does not merge concurrent edits. Check the cloud icon before closing the page. If a save fails, click the icon to retry. A conflicting save from an older tab is rejected. Preserve your local changes before reloading.
+Use one server per data directory and one browser tab for editing. Check the save indicator before closing the tab. Click it to retry a failed save. If another tab saved first, preserve your edits before reloading. Nodeloom rejects conflicting saves.
 
-### Storage and limits
+| [Local setting](.env.example) | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `4173` | Local web port on `127.0.0.1` |
+| `NODELOOM_DATA` | `~/Library/Application Support/Nodeloom` | Library path on the Mac. Use an absolute path for overrides. Docker mounts it at `/data`. |
+| `COMPOSE_FILE` | `compose.yaml` | Add `:compose.chatgpt.yaml` to run the Docker helper. |
+| `TZ` | `Asia/Seoul` | App container time zone |
 
-Nodeloom is available on your Mac at `127.0.0.1`. Set `PORT` or `NODELOOM_DATA` in `.env` to change the host port or the absolute path to the data directory. The default directory is `~/Library/Application Support/Nodeloom/`.
-
-Stop the server and the helper before you back up the directory. Exclude any leftover `.nodeloom-chatgpt.json` connection file. The data directory contains `nodeloom.sqlite`, `originals/`, and `thumbnails/`. Versions and results reference existing files. Identical image bytes share a file on disk.
+Stop the server and Mac helper before copying the data directory. Include `nodeloom.sqlite`, its companion files, `originals/`, and `thumbnails/`. Exclude any leftover `.nodeloom-chatgpt.json` ticket. Results and versions refer to stored images. Identical image bytes share a file.
 
 | Input | Limit |
 | --- | --- |
-| Still images | PNG, JPEG, or WebP. Up to 32 MiB and 32 million pixels per file |
+| Still image | PNG, JPEG, or WebP up to 32 MiB and 32 million pixels per file |
 | References | Up to 16 images and 36 MiB total per request |
-| Generated images | 1 to 10 per request. Aspect ratios of 1:1, 3:2, or 2:3 |
-| Local 2× upscale | Up to 4,194,304 input pixels |
+| Compiled prompt | 32,000 characters |
+| Generation | 1–10 images per request at 1:1, 3:2, or 2:3 |
+| Local 2× upscale | 4,194,304 input pixels per image |
 
-## Project layout
+### Troubleshooting
 
-| Directory | Contents |
+| Symptom | What to check |
 | --- | --- |
-| [`src/app/`](src/app/) | App shell, dialogs, and workspace autosave |
-| [`src/canvas/`](src/canvas/) | Nodes, editing and layout |
-| [`src/runs/`](src/runs/) | Approval, progress, reconnects and queue controls |
-| [`src/studio/`](src/studio/) | Result Studio, request history, and canvas restoration |
-| [`shared/`](shared/) | Shared data types, model choices, and request formats |
-| [`shared/graph/`](shared/graph/) | Input order, prompt compilation, estimates and execution rules |
-| [`bridge/`](bridge/) | Docker and Mac connections to Codex |
-| [`server/`](server/) | Local HTTP API, generation jobs, upscaler, and storage |
-| [`server/runtime/`](server/runtime/) | Run plans, scheduler, resource limits and queue endpoints |
-| [`server/storage/`](server/storage/) | SQLite documents, image index, attempts, recovery and migration |
-| [`tools/perf/`](tools/perf/) | Isolated workload generators and benchmark drivers |
-| [`tests/`](tests/) | Unit, API, browser, and upscaler checks |
+| The app does not open | Check `docker compose ps` and `docker compose logs --tail=50 app`. If the port is busy, set `PORT` in `.env` and run `docker compose up -d --wait` again. |
+| The model list is empty | Check `docker compose exec chatgpt codex login status` for the Docker helper, or `codex login status` for the Mac helper. Click **Refresh models** after sign-in. |
+| The sample appears instead of your library | Stop the app and check `NODELOOM_DATA` against your previous library path. Follow the [migration guide](docs/migration.md) if the old store needs an upgrade. |
 
-## Run the tests
+## Development
+
+Use Node.js 24.15 or later. To work alongside a running Docker instance, use a separate port and an empty data directory. These settings apply to the current shell.
+
+```sh
+npm ci
+export NODELOOM_DATA="$(mktemp -d)"
+export PORT=54173
+npm run dev
+```
+
+Open [the development server](http://127.0.0.1:54173). To test a production build, stop the dev server with `Ctrl+C` and run `npm run build` followed by `npm start` in the same shell.
+
+The native server also has an explicit `NODELOOM_PROVIDER=api` mode that reads `OPENAI_API_KEY`. This uses separate API billing and browser-managed execution. The supplied Compose files use the ChatGPT path. Keep test data separate from your main library.
+
+### Where to make changes
+
+| Area | Source |
+| --- | --- |
+| React app, autosave, and asset library | [`src/app/`](src/app/) |
+| React Flow nodes, layout, and connections | [`src/canvas/`](src/canvas/) |
+| Queue controls, history, and restore | [`src/runs/`](src/runs/), [`src/studio/`](src/studio/) |
+| Node definitions, prompt compilation, and execution rules | [`shared/graph/`](shared/graph/) |
+| Express routes, image handling, and local upscaling | [`server/`](server/) |
+| Run plans, scheduling, and recovery | [`server/runtime/`](server/runtime/), [`server/storage/`](server/storage/) |
+| Codex connection and model discovery | [`bridge/`](bridge/) |
+| Application tests and benchmark drivers | [`tests/`](tests/), [`tools/perf/`](tools/perf/) |
+
+In the default configuration, the React client submits an approved plan to Express. The server records the run in SQLite before returning its ID. It dispatches local upscales to a worker and sends AI requests through the Codex helper. The client can reconnect and read saved results.
+
+### Run the tests
 
 ```sh
 npm test
@@ -192,6 +220,16 @@ npm run e2e
 npm audit --omit=dev
 ```
 
-The browser tests use Chrome on macOS. Set `CHROMIUM_PATH` to another executable or install Chromium with `npx playwright install chromium`. Tests use temporary data directories and mock OpenAI responses. The upscaler runs locally.
+The browser suite builds the frontend and uses Chrome on macOS. Set `CHROMIUM_PATH` to another executable or install Chromium with `npx playwright install chromium`. The tests use temporary data directories, simulated AI responses, and the real local upscaler.
 
-See [verification results and commands](docs/verification.md) for test coverage, model checks, and the tile boundary proof.
+See [verification commands and results](docs/verification.md) for the test suites, model checks, and tile boundary proof. The [runtime benchmarks](docs/runtime-benchmarks.md) describe the 100-node canvas and 10,000-image synthetic library.
+
+## Contributing
+
+- [Report a bug](https://github.com/sunlee334/nodeloom/issues/new) with your macOS version, launch method, steps to reproduce, and expected and actual results. A small graph using the bundled sample helps others reproduce it.
+- For a behavior change, check the [current specifications](openspec/specs/). Include a focused test and list the checks you ran in the pull request. For UI changes, include both languages using [`t(ko, en)`](shared/i18n.ts).
+- Use sample data in screenshots and logs. Keep personal images, prompts, databases, `.env`, device codes, and connection tickets out of issues and commits.
+
+## License
+
+This repository currently has no project-wide license. [`TileCrop.lean`](lean/Model/TileCrop.lean) carries a `GPL-3.0-only` notice for that file. The [bundled sample images](public/examples/) have no separate license listed.

@@ -10,7 +10,7 @@ npm run e2e
 npm audit --omit=dev
 ```
 
-The last local run passed 106 Node tests and 40 Chrome browser tests. The browser suite builds the production frontend and starts the server with temporary SQLite databases. The [history tests](../tests/e2e/history.spec.ts) cover restore, undo, source selection, comparisons, version branches, duplicate saves, and delayed responses. The [API tests](../tests/api/api.test.ts) open a database created before history support and simulate a failed snapshot insert.
+The last local run passed 106 Node tests and 41 Chrome browser tests. The browser suite builds the production frontend and starts the server with temporary SQLite databases. The [canvas tests](../tests/e2e/canvas.spec.ts) check that landscape and portrait uploads fit inside the main preview and that the generator uses the same display rule. The [history tests](../tests/e2e/history.spec.ts) cover restore, undo, source selection, comparisons, version branches, duplicate saves, and delayed responses. The [API tests](../tests/api/api.test.ts) open a database created before history support and simulate a failed snapshot insert.
 
 The tests run ESRGAN Slim on a 625 × 625 sample and check the 1250 × 1250 download. All generation responses are simulated. [Codex protocol tests](../tests/unit/codex.test.ts) cover account checks, model discovery, unsupported combinations, tool restrictions, errors, and cancellation. [Subscription integration tests](../tests/api/subscription.test.ts) verify image and text requests, request deduplication, restoration, and refusal to use API billing when disconnected. [Browser tests](../tests/e2e/gpt.spec.ts) check defaults and per-node overrides, persistence, English and Korean labels, and a switch with storage disabled.
 
