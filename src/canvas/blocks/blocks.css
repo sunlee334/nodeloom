@@ -193,7 +193,6 @@
   align-items: center;
   gap: 6px;
 }
-.nl-spacer,
 .nl-compare-tools span {
   flex: 1;
 }
@@ -220,15 +219,23 @@
   font-size: 12px;
   justify-content: center;
 }
-.nl-image-tools input {
-  width: 108px;
+.nl-role {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
   background: #313136;
   color: #d5d5dd;
   border-radius: 6px;
   height: 26px;
-  padding: 0 8px;
 }
-.nl-image-tools input:focus {
+.nl-role input {
+  flex: 1;
+  height: 100%;
+  padding-left: 8px;
+}
+.nl-role:focus-within {
   outline: 1px solid var(--nl-violet);
 }
 .nl-preview {
@@ -448,9 +455,13 @@
 .react-flow__node:has(.nl-tip) {
   z-index: 2000 !important;
 }
-.nl-generate .nl-options {
+.nl-generate .nl-options,
+.nl-role .nl-options:not([data-below]) {
   top: auto;
   bottom: calc(100% + 5px);
+}
+.nl-role .nl-options {
+  max-height: none;
 }
 .nl-options button {
   width: 100%;
@@ -461,6 +472,12 @@
 }
 .nl-options button[aria-selected='true'] {
   background: #ad95ff26;
+}
+.nl-role .nl-options button {
+  justify-content: space-between;
+}
+.nl-role .nl-options button[data-active='true'] {
+  background: #ad95ff47;
 }
 .nl-options img {
   width: 28px;

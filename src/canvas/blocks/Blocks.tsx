@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentType } from 'react'
+import { useId, useRef, useState, type ComponentType } from 'react'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import {
   ArrowRight,
@@ -188,7 +188,7 @@ export function BlockView({ id, data: nodeData, selected, isConnectable }: NodeP
 }
 
 function ImageInput({ id, data }: BodyProps) {
-  const { assets, patch, library, upload } = useBlocks()
+  const { assets, library, upload, patch } = useBlocks()
   const role = imageRole(data.role)
   const options = role?.options
   const file = useRef<HTMLInputElement>(null)
@@ -222,21 +222,7 @@ function ImageInput({ id, data }: BodyProps) {
       <div className="nl-row nl-image-tools nodrag">
         {asset ? (
           <>
-            <input
-              list={'nl-roles-' + id}
-              value={data.role ?? ''}
-              aria-label={t('이미지 역할', 'Image role')}
-              placeholder={t('역할 지정', 'Assign role')}
-              onChange={(e) => patch(id, { role: e.target.value })}
-            />
-            <datalist id={'nl-roles-' + id}>
-              {imageRoles.map(({ role, english }) => (
-                <option key={role} value={role}>
-                  {t(role, english)}
-                </option>
-              ))}
-            </datalist>
-            <span className="nl-spacer" />
+            <ImageRole id={id} data={data} />
             <button
               onClick={add}
               title={t('이미지 교체', 'Replace image')}
@@ -298,6 +284,100 @@ function ImageInput({ id, data }: BodyProps) {
         </details>
       )}
     </>
+  )
+}
+
+function positionRoleList(list: HTMLDivElement | null) {
+  if (!list) return
+  const canvasTop = list.closest('.react-flow')?.getBoundingClientRect().top ?? 0
+  if (list.getBoundingClientRect().top < canvasTop) list.dataset.below = ''
+}
+
+function ImageRole({ id, data }: BodyProps) {
+  const { patch } = useBlocks()
+  const input = useRef<HTMLInputElement>(null)
+  const listId = useId()
+  const currentRole = imageRole(data.role)
+  const selected = currentRole ? imageRoles.indexOf(currentRole) : -1
+  const [active, setActive] = useState<number>()
+  const open = active !== undefined
+  function choose(role: string) {
+    setActive(undefined)
+    if (role !== data.role) patch(id, { role })
+  }
+  return (
+    <div className="nl-role nopan">
+      <input
+        ref={input}
+        role="combobox"
+        aria-label={t('이미지 역할', 'Image role')}
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open && active >= 0 ? listId + '-' + active : undefined}
+        autoComplete="off"
+        placeholder={t('역할 지정', 'Assign role')}
+        value={data.role ?? ''}
+        onChange={(e) => choose(e.target.value)}
+        onClick={() => setActive(selected)}
+        onBlur={() => setActive(undefined)}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229 || e.metaKey || e.ctrlKey) return
+          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault()
+            const current = active ?? selected
+            const last = imageRoles.length - 1
+            if (e.key === 'ArrowUp') setActive(current <= 0 ? last : current - 1)
+            else setActive(current === last ? 0 : current + 1)
+          } else if (open && e.key === 'Enter' && active >= 0) {
+            e.preventDefault()
+            choose(imageRoles[active].role)
+          } else if (open && e.key === 'Escape') {
+            e.preventDefault()
+            setActive(undefined)
+          }
+        }}
+      />
+      <button
+        aria-label={t('역할 목록', 'Role options')}
+        aria-haspopup="listbox"
+        aria-controls={open ? listId : undefined}
+        aria-expanded={open}
+        tabIndex={-1}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => {
+          input.current?.focus()
+          setActive(open ? undefined : selected)
+        }}
+      >
+        <ChevronDown size={15} />
+      </button>
+      {open && (
+        <div
+          ref={positionRoleList}
+          className="nl-options nowheel"
+          id={listId}
+          role="listbox"
+          aria-label={t('기본 역할', 'Preset roles')}
+        >
+          {imageRoles.map(({ role, english }, index) => (
+            <button
+              key={role}
+              id={listId + '-' + index}
+              role="option"
+              aria-selected={index === selected}
+              data-active={index === active}
+              tabIndex={-1}
+              onMouseDown={(e) => e.preventDefault()}
+              onMouseMove={() => setActive(index)}
+              onClick={() => choose(role)}
+            >
+              {t(role, english)}
+              {index === selected && <Check size={14} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 
