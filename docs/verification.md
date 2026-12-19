@@ -70,6 +70,12 @@ Lean proved the result for all inputs under these assumptions. The kernel rechec
 
 The benchmark-only [Rust record decoder](../tools/perf/lang/probe.rs) passed 62 Kani checks at unwind 8 and detected both byte-order and offset mutations. Production code uses TypeScript. The formal properties did not receive a separate independent review. These checks apply to the models and bounds above.
 
+## Product placement in campaign exports
+
+[ProductPlacement](../lean/Model/ProductPlacement.lean) checks the destination of a product image along each axis. Once the image has been scaled to fit, the integer span is between 1 and the frame length, the frame length is at most 1920 pixels, and the slider is an integer from 0 through 100. The offset rounds down, keeps the entire span in the frame, and reaches both edges at the slider endpoints.
+
+The kernel replayed the proof and checked a concrete witness for its hypotheses. All six mutations were detected. The [differential test](../tests/campaign/placement-vectors.test.mjs) compares 16 boundary cases and 256 fixed-seed inputs against the TypeScript function. The [browser tests](../tests/e2e/campaign-export.spec.ts) separately check transparency, masks, and pixels in the downloaded PNGs. These checks do not assess likeness or the accuracy of generated labels.
+
 ## Reproduce the formal checks
 
 Set `F` to the installation directory of the `formal-verify` skill. Start in the repository root.
@@ -87,6 +93,8 @@ done
 bash "$F/scripts/lean-check.sh" "$PWD/lean"
 python3 "$F/scripts/mutate.py" "$PWD/lean/Model/TileCrop.mutations"
 npm run tiles
+python3 "$F/scripts/mutate.py" "$PWD/lean/Model/ProductPlacement.mutations"
+elan run "$(cat lean/lean-toolchain)" lake --dir "$PWD/lean" env lean --run tests/campaign/PrintVectors.lean | node --import tsx tests/campaign/placement-vectors.test.mjs
 bash "$F/scripts/setup.sh" rust
 bash "$F/scripts/kani-check.sh" "$PWD/tools/perf/lang"
 python3 "$F/scripts/mutate.py" "$PWD/tools/perf/lang/probe.mutations"

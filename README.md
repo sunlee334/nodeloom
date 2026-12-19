@@ -91,6 +91,14 @@ By default, Nodeloom sends the original reference files. **Optimize references**
 
 ![ChatGPT settings with separate model and reasoning effort controls for images and text.](docs/chatgpt-settings.png)
 
+## Make a product ad
+
+Open the project menu and choose **Insert influencer ad template**. Add a portrait and a different product photo to the two **Image** nodes. Check the numbered references and preservation instructions in **Node settings** before running the lifestyle or studio shot.
+
+Use **Ad director** to create a fictional adult portrait, save a profile, and plan up to five shots with the same product. Each inserted shot is an editable **Image Generator**. Adding nodes does not send a request.
+
+In **Ad review and export**, compare the selected draft with its references. For exact packaging artwork, overlay a transparent product PNG, mask the areas covered by fingers, and download a 1080 × 1350 or 1080 × 1920 PNG. Download your edits before closing the dialog. See the [Korean campaign guide](docs/influencer-campaigns.md) for the full workflow.
+
 ## Node reference
 
 Press `A` or double-click empty space to add a node. Drag between ports to connect nodes, or drag a port into empty space to see compatible nodes. Double-click a connection to remove it. The main image preview fits the entire image inside the node and preserves its aspect ratio. Double-click the preview for a full-screen view.
