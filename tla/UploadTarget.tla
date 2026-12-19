@@ -1,7 +1,7 @@
 ---- MODULE UploadTarget ----
 (*
-  Source read at 34a2b1fd0333845244963451374cf1a61b361544 plus local changes.
-  src/app/App.tsx:185-253,281-295,308-359,381-443 4e5b25a7f09da840e8d9a709c9e44f902a858f1f
+  Source read at 2748e290cc2837cbd4973f91b1f5c9b86893cba7 plus local changes.
+  src/app/App.tsx:159-162,203-224,269-283,296-347,369-418 35d46da113946bea7efd2a04d2c1350a5465c807
     files, addAssets, addImage, patch, newBlock, remove, selectCanvas,
     original, dest, assets, nodes and edges
   src/app/workspace.ts:99-107,118-129,136-141 bcf77bd50f4a824f02d14ec3ca91ea65c25435a0

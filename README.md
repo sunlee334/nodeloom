@@ -79,7 +79,7 @@ Skip `codex login` if Codex already uses your ChatGPT account. Keep the helper t
 4. Connect **Prompt** to **Image Generator**. Add a variation in the generator, such as *Use soft morning light.* Choose the image count, aspect ratio, and quality. Click **Generate image**, review the request count, and confirm.
 5. Select a thumbnail and connect the generator to another **Image Generator** to change the pose. To keep a specific reference while you explore other variations, drag its thumbnail onto the canvas as an independent **Image** node.
 
-Open **Node settings** on the generator to check the numbered references and copy the final prompt. Click a reference to inspect its original.
+Open **Node settings** on the generator to check the numbered references and copy the final prompt. Click a reference to inspect its original. If an upstream node sends multiple images with **All**, use **Request** to inspect each set of references and copy its prompt.
 
 You can also wire images directly to the generator. Nodeloom combines ordinary references in input order and attaches each asset ID once per request. The selected GPT directs the built-in image tool. Aspect ratio and quality are requests, so the output can vary.
 
@@ -130,6 +130,10 @@ Open **Run queue** to follow work across canvases. **Needs attention** groups im
 ## Find and reuse results
 
 The node gallery lets you choose a result in place. In **Library**, search by name, folder, or tag, then use the side panel to inspect the image or add it to your canvas. **Reset filters** returns to the full library.
+
+Folder and tag edits stay with each image while you search, change filters, or switch images. Click **Save** for each image you want to update. Closing the library discards unsaved edits.
+
+When you open the library from an **Image** node, choosing an asset fills the empty node or replaces its image. From a node that accepts references, the same action adds a connected **Image** node. Double-clicking an asset performs the action shown in the side panel.
 
 In **Result Studio**, search by prompt, model, canvas, name, or tag. Use `←` and `→` outside the search box to step through matches. Follow the reference and derived images to see how a result changed.
 

@@ -1,11 +1,11 @@
 ---- MODULE RunApproval ----
 (*
-  Source read at 34a2b1fd0333845244963451374cf1a61b361544 plus local changes.
+  Source read at 2748e290cc2837cbd4973f91b1f5c9b86893cba7 plus local changes.
   src/runs/useExecution.ts:14-196 2bd9722a5b4f8f4c58cb7e08cfa05511f297ee1e
     executionInputs, ask, confirm, execute, resume, stop, proposal, choice
   src/canvas/blocks/context.ts:35-45 25ba222365d224cecf1de174f33715b2459c145c
     useImageChoice, pick, draft and data.selected
-  shared/graph/engine.ts:19-28,304-331,376-487 528a5c8c93b976cede08dd0b81715e63b1b62de4
+  shared/graph/engine.ts:19-28,251-350,395-506 e86720751f2574509fe087889bfab3f465cd345c
     prepare, needsChoice, interruptible, run, signal, candidates and hooks.job
 
   Browser execution path. One browser, one controller and a paid plan with a cached Select batch,

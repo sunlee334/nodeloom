@@ -1,0 +1,34 @@
+spec LibraryDraft.tla
+check INVARIANTS TypeOK Retained Released OnePerAsset
+
+reach Filtered | search
+run search | Assets=1 Edits=1 Saves=0 FailAt={} FavoriteAt={}
+reach Switched | other-image
+run other-image | Assets=2 Edits=2 Saves=1 FailAt={} FavoriteAt={}
+reach NewerEdit | late-reply
+run late-reply | Assets=1 Edits=2 Saves=1 FailAt={} FavoriteAt={}
+reach Failed | save-error
+run save-error | Assets=1 Edits=1 Saves=1 FailAt={1} FavoriteAt={}
+reach Overlapping | two-images
+run two-images | Assets=2 Edits=2 Saves=2 FailAt={} FavoriteAt={}
+reach ClosedDuringSave | unmount
+run unmount | Assets=1 Edits=0 Saves=1 FailAt={} FavoriteAt={}
+reach Retried | retry
+run retry | Assets=1 Edits=1 Saves=2 FailAt={1} FavoriteAt={}
+reach FavoriteSaved | star-only
+run star-only | Assets=1 Edits=1 Saves=1 FailAt={} FavoriteAt={1}
+
+run star-after-save | Assets=1 Edits=1 Saves=2 FailAt={} FavoriteAt={2}
+run save-after-star | Assets=1 Edits=1 Saves=2 FailAt={} FavoriteAt={1}
+run favorite-error | Assets=1 Edits=1 Saves=1 FailAt={1} FavoriteAt={1}
+run separate-error | Assets=2 Edits=1 Saves=2 FailAt={1} FavoriteAt={}
+run separate-star | Assets=2 Edits=1 Saves=2 FailAt={} FavoriteAt={2}
+run many-edits | Assets=1 Edits=5 Saves=1 FailAt={} FavoriteAt={}
+run repeated-saves | Assets=1 Edits=1 Saves=3 FailAt={2} FavoriteAt={}
+
+spec LibraryDraft.tla
+check PROPERTY Returns
+run success | Assets=1 Edits=1 Saves=1 FailAt={} FavoriteAt={}
+run error | Assets=1 Edits=1 Saves=1 FailAt={1} FavoriteAt={}
+run favorite | Assets=1 Edits=1 Saves=1 FailAt={} FavoriteAt={1}
+run simultaneous | Assets=2 Edits=0 Saves=2 FailAt={} FavoriteAt={}

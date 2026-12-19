@@ -1,0 +1,95 @@
+mutation accept an edit beyond the bound
+detects TypeOK
+only search
+- Len(edits) < Edits
++ Len(edits) <= Edits
+
+mutation 2748e29 loses unsaved edits when filtering unmounts the form
+detects Retained
+only search
+-   /\ UNCHANGED <<open, drafts, edits, requests>>
++   /\ drafts' = IF id = 0 THEN Empty ELSE drafts
++   /\ UNCHANGED <<open, edits, requests>>
+
+mutation editing one image discards another image's tags
+detects Retained
+only other-image
+- [drafts EXCEPT ![item] = Len(edits) + 1]
++ [Empty EXCEPT ![item] = Len(edits) + 1]
+
+mutation discard the draft before the save succeeds
+detects Retained
+only save-error
+-   /\ UNCHANGED <<view, drafts, edits>>
++   /\ drafts' = [drafts EXCEPT ![item] = 0]
++   /\ UNCHANGED <<view, edits>>
+
+mutation saving a different image clears the current one too
+detects Retained
+only other-image
+- THEN [drafts EXCEPT ![a] = 0]
++ THEN Empty
+
+mutation a late response deletes a newer revision
+detects Retained
+only late-reply
+- i \notin FailAt /\ drafts[a] = calls[i].version
++ i \notin FailAt
+
+mutation clear a failed save
+detects Retained
+only save-error
+- i \notin FailAt /\ drafts[a] = calls[i].version
++ drafts[a] = calls[i].version
+
+mutation leave the old draft after a matching success
+detects Retained
+only late-reply
+- THEN [drafts EXCEPT ![a] = 0]
++ THEN drafts
+
+mutation keep drafts across close
+detects Released
+only search
+-   /\ drafts' = Empty
++   /\ UNCHANGED drafts
+
+mutation ignore callbacks after closing
+detects Returns
+only success
+-   /\ i \in pending
++   /\ i \in pending /\ open
+
+mutation permit a second metadata write for the same image
+detects OnePerAsset
+only retry
+-   /\ a \notin saving
+
+mutation favorite bypasses a pending write
+detects OnePerAsset
+only star-after-save
+-   /\ a \notin saving
++   /\ a \notin saving \/ Len(calls) + 1 \in FavoriteAt
+
+mutation wrapping up one request releases every asset
+detects OnePerAsset
+only separate-star
+-   /\ saving' = saving \ {calls[i].asset}
++   /\ saving' = {}
+
+mutation a failed save blocks retries
+detects OnePerAsset
+only save-error
+-   /\ saving' = saving \ {calls[i].asset}
++   /\ saving' = IF i \in FailAt THEN saving ELSE saving \ {calls[i].asset}
+
+mutation one busy image blocks saving any other image
+detects reach:Overlapping
+-   /\ a \notin saving
++   /\ saving = {}
+
+mutation a favorite response clears unsaved tags
+detects Retained
+only star-only
+- i \notin FavoriteAt /\ i \notin FailAt /\ drafts[a] = calls[i].version
++ i \notin FailAt /\ drafts[a] = calls[i].version

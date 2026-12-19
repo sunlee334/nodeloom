@@ -1,11 +1,11 @@
 ---- MODULE VersionHistory ----
 (*
-  Source read at 34a2b1fd0333845244963451374cf1a61b361544 plus local changes.
+  Source read at 2748e290cc2837cbd4973f91b1f5c9b86893cba7 plus local changes.
   server/storage/history.ts:61-68,113-140,148-154 canvas_versions, saveVersion, version
   server/app.ts:35-43,193-194 createApp, GET and POST /api/versions
   src/api.ts:8-32,84-90,123 request, saveVersion, version and uid
-  src/studio/ResultStudio.tsx:56-207,714-877 act, dialog, locked, Versions, retryId, index
-  src/app/App.tsx:437-509,1206-1224 restore, selectCanvas and current canvas
+  src/studio/ResultStudio.tsx:62-239,840-1003 act, dialog, locked, Versions, retryId, index
+  src/app/App.tsx:412-487,1161-1178 restore, selectCanvas and current canvas
   src/studio/restore.ts:4-14 forkVersion, src/app/workspace.ts:136-141 switchTo
 
   One mounted dialog after history loads. No other tabs or writers. A JS
