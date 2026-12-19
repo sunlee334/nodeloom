@@ -10,11 +10,19 @@ npm run e2e
 npm audit --omit=dev
 ```
 
-The last local run passed 86 Node tests and 34 Chrome browser tests. The browser suite builds the production frontend and starts the server with temporary SQLite databases. The [history tests](../tests/e2e/history.spec.ts) cover restore, undo, source selection, comparisons, version branches, duplicate saves, and delayed responses. The [API tests](../tests/api/api.test.ts) open a database created before history support and simulate a failed snapshot insert.
+The last local run passed 106 Node tests and 40 Chrome browser tests. The browser suite builds the production frontend and starts the server with temporary SQLite databases. The [history tests](../tests/e2e/history.spec.ts) cover restore, undo, source selection, comparisons, version branches, duplicate saves, and delayed responses. The [API tests](../tests/api/api.test.ts) open a database created before history support and simulate a failed snapshot insert.
 
 The tests run ESRGAN Slim on a 625 × 625 sample and check the 1250 × 1250 download. All generation responses are simulated. [Codex protocol tests](../tests/unit/codex.test.ts) cover account checks, model discovery, unsupported combinations, tool restrictions, errors, and cancellation. [Subscription integration tests](../tests/api/subscription.test.ts) verify image and text requests, request deduplication, restoration, and refusal to use API billing when disconnected. [Browser tests](../tests/e2e/gpt.spec.ts) check defaults and per-node overrides, persistence, English and Korean labels, and a switch with storage disabled.
 
-The Docker smoke check compared workspace, asset, and history responses before and after replacement. They matched. The app reached the Mac helper with no API key in the container. With Codex CLI 0.179.0 the account returned nine models. A separate local check stopped immediately before sending any turn. Both text and image session setup passed. Live generation, billing, and image quality remain unverified.
+The [queue API tests](../tests/api/runtime.test.ts) cover duplicate acceptance, stale approvals, cancellation, delayed responses, selection after restart, retry authorization, and recovery from unsent, reserved and answered states. [Browser tests](../tests/e2e/queue.spec.ts) close the original tab during a request and verify that the next tab shows the finished work. They exercise both languages and delayed account discovery. The [image tests](../tests/unit/resources.test.ts) check exact default bytes, the optimized size, and a 30 dB PSNR floor on the bundled portrait and landscape. This pixel metric cannot predict identity retention by a generative model.
+
+### Docker checks
+
+Separate from the automated suite, three authorized live requests used Codex CLI 0.179.0 with GPT-6.3-Astra and low reasoning effort. The text check took 2.61 s, generation took 16.12 s and reference editing took 18.44 s. The two synthetic 1,254 × 1,254 images retained a white background while the center changed from blue to orange. These single observations establish tool availability. They provide no estimate of sustained provider speed or allowance. Cancellation and rate limits used test doubles. A separate empty volume exercised the logged-out path. The live session remained signed in, so live revocation and token expiry were outside the test.
+
+The release check used a separate application data directory and a dedicated Docker login volume. The app could only read the connection ticket. Replacing the authentication container preserved model discovery. The host helper was stopped. The browser opened the migrated canvas, asset library and queue. The original and migrated workspace, history, asset metadata and all original downloads matched. A trial store retained a new version after a switch to the older app and back. The [migration suite](../tests/api/migration.test.ts) includes WAL rows, duplicate references, missing files, failed validation and process exits. A separate interruption sweep killed a child at each of 28 filesystem operations. All 24 unfinished transfers resumed and the four already published copies verified.
+
+See [runtime measurements](runtime-benchmarks.md) for the timing methodology and workload limits.
 
 ## Reproduced problems and fixes
 
@@ -33,8 +41,8 @@ TLC 2.19 explored every ordering of the modeled steps at the sizes below. It fou
 
 | Model and bounds | Guarantee and assumptions | Runs | Reach checks | States | Mutations |
 | --- | --- | ---: | ---: | ---: | ---: |
-| [CanvasRun](../tla/CanvasRun.tla) · 1 to 3 starts, 0, 1, 2, 3, or 5 steps | A canvas rejects overlapping runs. Cancellation blocks later requests and patches. Synchronous hooks neither throw nor reenter. | 22/22 | 12/12 | 445 | 11/11 |
-| [LocalJobs](../tla/LocalJobs.tla) · up to 5 requests, 2 IDs, and 2 restarts | The server dispatches and accounts for a job ID at most once. One process reserves jobs with durable SQLite transactions. | 20/20 | 10/10 | 5,260 | 14/14 |
+| [CanvasRun](../tla/CanvasRun.tla) · 1 to 3 starts, 0, 1, 2, 3, or 5 steps | An execution lock rejects overlapping calls. Cancellation blocks later requests and patches. Synchronous hooks neither throw nor reenter. | 22/22 | 12/12 | 445 | 11/11 |
+| [LocalJobs](../tla/LocalJobs.tla) · up to 5 requests, 2 IDs, and 2 restarts | The server dispatches and accounts for a job ID at most once. Direct job calls use one SQLite writer with durable reservations. | 20/20 | 10/10 | 5,260 | 14/14 |
 | [WorkspaceSave](../tla/WorkspaceSave.tla) · 0, 1, 2, 3, or 5 edits | One tab sends one save at a time. Older replies cannot clear newer edits. Each change has a distinct object identity. | 8/8 | 4/4 | 425 | 8/8 |
 | [WorkspaceInit](../tla/WorkspaceInit.tla) · 1 to 3 tabs | Read failures and competing initializations preserve the existing workspace. The parser recognizes invalid responses. SQLite inserts are atomic. | 27/27 | 10/10 | 2,712 | 14/14 |
 | [RunApproval](../tla/RunApproval.tla) · up to 3 approvals, 2 inputs, 1, 2, 3, 5, or 10 candidates | Changed inputs invalidate approval. A preview cannot authorize the next request. The input comparison detects changes. | 14/14 | 6/6 | 804 | 11/11 |
@@ -43,8 +51,11 @@ TLC 2.19 explored every ordering of the modeled steps at the sizes below. It fou
 | [VersionHistory](../tla/VersionHistory.tla) · 0, 1, 2, 3, or 5 calls, one duplicate and one restart | Identical retries preserve one version. Conflicting writes fail. A late reply cannot open a branch after dismissal. One dialog has a stable source, unchanged retries, and fresh branch IDs. | 20/20 | 7/7 | 3,365 | 20/20 |
 | [AssetPublish](../tla/AssetPublish.tla) · 0, 1, 2, 3, or 5 writers, up to 2 for termination | Concurrent writes share one complete file without replacing it. Each writer owns its temporary file. Links are atomic, prior files are valid, and no external process removes them. Cleanup failure can leave a temporary file. | 23/23 | 5/5 | 677 | 10/10 |
 | [CodexTurn](../tla/CodexTurn.tla) · 1 child, up to 2 early events, 1 dropped event, and 2 duplicates | Only a validated session can start a turn. Cancellation blocks late results. The model assumes ordered stdio, correct message parsing, stable tool configuration, and eventual local I/O. It abstracts each batch as one output. | 32/32 | 12/12 | 6,623 | 22/22 |
+| [RuntimeQueue](../tla/RuntimeQueue.tla) · up to 5 runs, 2 crashes, 2 retries and 2 local slots | One GPT slot. A committed reply is reused. Uncertain delivery requires a new confirmation. One dependent sample follows each request. | 41/41 | 13/13 | 43,146 | 19/19 |
+| [ResultAttach](../tla/ResultAttach.tla) · 1 node, up to 5 runs, 3 tabs and 2 crashes | Only the owner with matching inputs attaches a result. Stale saves replay changes or fail. The model excludes undo and edits that restore identical input values. | 34/34 | 9/9 | 41,094 | 20/20 |
+| [DataTransfer](../tla/DataTransfer.tla) · 0 to 5 files, up to 2 interruptions | One migration process, stopped writers and atomic local links and renames. An interrupted copy remains private or has fully published. | 36/36 | 6/6 | 1,178 | 18/18 |
 
-All 193 runs and 79 reach checks passed across 20,787 states summed over the runs. The checks detected all 130 deliberate protocol defects. Progress checks assume that pending operations settle and runnable callbacks eventually run. The models abstract away the browser, actual provider calls, concurrent edits across tabs, abrupt power loss, and storage corruption.
+All 304 runs and 107 reach checks passed across 106,205 states summed over the runs. The checks detected all 187 deliberate protocol defects. Progress checks assume that pending operations settle and runnable callbacks eventually run. SQLite has one writer and successful commits survive process exit. The models abstract away actual browser rendering, provider execution and billing, abrupt power loss and storage corruption.
 
 ## Upscaler boundaries
 
@@ -52,7 +63,7 @@ All 193 runs and 79 reach checks passed across 20,787 states summed over the run
 
 Lean proved the result for all inputs under these assumptions. The kernel rechecked 43 declarations with no unfinished proofs or new assumptions. A concrete example satisfied all hypotheses together. All 10 mutations broke the proof or its checks. The [differential test](../tests/tiles/tile-vectors.test.mjs) compared the actual JavaScript implementation with Lean on 274 inputs.
 
-For each of the nine existing protocols and the tile proof, the previous sync was `7e39e31`. The source review covered the intervening commit `34144de` and local changes. All ten baseline comparisons were unchanged. Source references were refreshed for the eight protocols with affected files. CodexTurn is new. It does not check termination of actual OS processes, catalog pagination, or provider usage. The 22 injected faults were authored with the model. There were no independent reviewer mutations or reports. Baseline comparison detects changes to recorded specifications. A process with the same filesystem access could modify those records. The formal properties did not receive a separate independent review. These checks cover the models under the assumptions above. They do not establish correctness of the entire application.
+The 11 pre-change specification baselines were unchanged. Nine protocol source mappings were refreshed after the graph and execution modules moved. The three new models cover queue recovery, result attachment and offline migration. The benchmark-only [Rust record decoder](../tools/perf/lang/probe.rs) passed 62 Kani checks at unwind 8 and detected both byte-order and offset mutations. Production code uses TypeScript. The formal properties did not receive a separate independent review. These checks apply to the models and bounds above.
 
 ## Reproduce the formal checks
 
@@ -71,4 +82,7 @@ done
 bash "$F/scripts/lean-check.sh" "$PWD/lean"
 python3 "$F/scripts/mutate.py" "$PWD/lean/Model/TileCrop.mutations"
 npm run tiles
+bash "$F/scripts/setup.sh" rust
+bash "$F/scripts/kani-check.sh" "$PWD/tools/perf/lang"
+python3 "$F/scripts/mutate.py" "$PWD/tools/perf/lang/probe.mutations"
 ```

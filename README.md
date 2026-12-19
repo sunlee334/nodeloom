@@ -10,7 +10,25 @@ Nodeloom uses your ChatGPT subscription through Codex for image generation, anal
 
 ## Run Nodeloom
 
-Choose Docker Desktop or Node.js for the web server. Both use the same port and data directory by default. Stop one server before starting the other. For AI tools, also start the Mac helper below.
+**Upgrading an existing library?** Follow the [offline migration guide](docs/migration.md) before starting this version. It keeps your previous database and originals available for rollback. Reload older tabs after switching.
+
+### Docker Desktop with ChatGPT
+
+Run the web app and Codex helper together on your Mac. For a fresh installation, add this line to the repository's local `.env` file.
+
+```dotenv
+COMPOSE_FILE=compose.yaml:compose.chatgpt.yaml
+```
+
+```sh
+docker compose up -d --build --wait
+docker compose exec chatgpt codex login --device-auth
+docker compose exec chatgpt codex login status
+```
+
+Approve the device sign-in in your browser. Then open [Nodeloom on your Mac](http://127.0.0.1:4173) and refresh the models in **ChatGPT settings**. The helper keeps the login in its own Docker volume. The web app sees a temporary connection ticket. Subsequent launches only need `docker compose up -d --wait`. See [Docker sign-in and recovery](docs/docker-chatgpt.md) for details.
+
+The following alternative uses a Mac helper with the base Compose file or a native Node.js server. Run only one web server per data directory.
 
 ### Connect ChatGPT on your Mac
 
@@ -26,9 +44,9 @@ Keep this terminal open. Start the web server in another terminal. On later laun
 
 The [helper](bridge/) listens on `127.0.0.1:44173` and checks your [Codex login](https://learn.chatgpt.com/docs/auth). A private, temporary connection file in the data directory lets the web server contact it. Keep that file private. The container never needs your Codex login files or an OpenAI API key. The default configuration stops AI jobs when ChatGPT is unavailable and never switches to API billing automatically.
 
-### Docker Desktop
+### Docker web app with the Mac helper
 
-Start Docker Desktop and run the following command in the repository root.
+Start the Mac helper and use the base Compose file. Omit the `COMPOSE_FILE` line above when using this configuration.
 
 ```sh
 docker compose up --build -d --wait
@@ -92,6 +110,16 @@ Restoring a result never runs a job or overwrites the original. Each new generat
 
 The selected GPT directs the [built-in image tool](https://learn.chatgpt.com/docs/image-generation). The tool controls the underlying image model. Aspect ratio and quality are requests and may differ in the output. Your prompt and connected images go to OpenAI when you run the node. The graph stays on the Mac. ChatGPT usage limits apply. Check your account for remaining usage.
 
+By default, reference files go to ChatGPT in their original format. **Optimize references** sends a WebP copy at quality 90, with the long edge capped at 1,536 pixels. Leave it off to preserve fine details. It never changes the original or your downloads.
+
+### Run in the background
+
+Open **Run queue** in the top bar to check progress across canvases, choose a result, stop work, or review a retry. After the server accepts a run, closing a tab leaves it running. Keep Docker running and the Mac awake. You can edit the graph while the server uses the approved inputs. Open **Result Studio** to restore an image produced with older settings.
+
+Independent branches can proceed while one branch waits for your choice. The server sends one ChatGPT request at a time. It allows up to two local workers and limits new work during edits or memory pressure. After a restart it recovers saved results and resumes local and unsent work. If delivery is uncertain, it pauses new GPT requests. Review the prompt, references, results and subscription usage before choosing **Review and retry** or **Stop**.
+
+See the [performance measurements](docs/runtime-benchmarks.md) for the 100-node canvas and 10,000-image library.
+
 ### Control which images move to the next step
 
 Ordinary references go into one request. Nodeloom attaches each asset ID once. Choose a mode on **Image Generator** to control the next step.
@@ -104,7 +132,7 @@ Ordinary references go into one request. Nodeloom attaches each asset ID once. C
 
 A restored step can pin the one batch image used for that request. Release the pin on the node to process the whole batch again.
 
-Right-click a node to run it alone, run up to it, or run the steps after it. The run menu also supports a selection or the entire canvas. A normal run reuses matching results and resumes an interrupted batch at the first unfinished request. The circular arrow forces a new run.
+Right-click a node to run it alone, run up to it, or run the steps after it. The run menu also supports a selection or the entire canvas. A normal run reuses matching results. Use the queue to retry an interrupted batch with its original inputs and skip completed requests. The circular arrow forces a new run.
 
 Stopping a run prevents later steps and keeps late responses off the canvas. A request already sent can still count toward your subscription usage. Check the usage history before you retry.
 
@@ -124,13 +152,13 @@ Double-click empty space to search the 11 node types. Double-click a connection 
 
 Use the project menu to create or duplicate a canvas. The save icon in the bottom toolbar creates a reusable template from the selection or the whole canvas. Templates can include references and omit run history. The asset library supports folders, tags, and favorites.
 
-Use one browser tab for editing. Nodeloom autosaves changes but does not merge concurrent edits. Check the cloud icon before closing the page. If a save fails, click the icon to retry. Reopening the app does not resend unfinished requests.
+Use one browser tab for editing. Nodeloom autosaves changes but does not merge concurrent edits. Check the cloud icon before closing the page. If a save fails, click the icon to retry. A conflicting save from an older tab is rejected. Preserve your local changes before reloading.
 
 ### Storage and limits
 
 Nodeloom is available on your Mac at `127.0.0.1`. Set `PORT` or `NODELOOM_DATA` in `.env` to change the host port or the absolute path to the data directory. The default directory is `~/Library/Application Support/Nodeloom/`.
 
-Stop the server and the helper before you back up the directory. Exclude any leftover `.nodeloom-chatgpt.json` connection file. It contains `nodeloom.sqlite`, `originals/`, and `thumbnails/`. Versions and results reference existing files. Identical image bytes share a file on disk.
+Stop the server and the helper before you back up the directory. Exclude any leftover `.nodeloom-chatgpt.json` connection file. The data directory contains `nodeloom.sqlite`, `originals/`, and `thumbnails/`. Versions and results reference existing files. Identical image bytes share a file on disk.
 
 | Input | Limit |
 | --- | --- |
@@ -144,11 +172,16 @@ Stop the server and the helper before you back up the directory. Exclude any lef
 | Directory | Contents |
 | --- | --- |
 | [`src/app/`](src/app/) | App shell, dialogs, and workspace autosave |
-| [`src/canvas/`](src/canvas/) | Node components, graph operations, prompt mentions, and execution |
+| [`src/canvas/`](src/canvas/) | Nodes, editing and layout |
+| [`src/runs/`](src/runs/) | Approval, progress, reconnects and queue controls |
 | [`src/studio/`](src/studio/) | Result Studio, request history, and canvas restoration |
 | [`shared/`](shared/) | Shared data types, model choices, and request formats |
-| [`bridge/`](bridge/) | Mac helper and Codex connection |
+| [`shared/graph/`](shared/graph/) | Input order, prompt compilation, estimates and execution rules |
+| [`bridge/`](bridge/) | Docker and Mac connections to Codex |
 | [`server/`](server/) | Local HTTP API, generation jobs, upscaler, and storage |
+| [`server/runtime/`](server/runtime/) | Run plans, scheduler, resource limits and queue endpoints |
+| [`server/storage/`](server/storage/) | SQLite documents, image index, attempts, recovery and migration |
+| [`tools/perf/`](tools/perf/) | Isolated workload generators and benchmark drivers |
 | [`tests/`](tests/) | Unit, API, browser, and upscaler checks |
 
 ## Run the tests
