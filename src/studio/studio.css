@@ -240,18 +240,20 @@
 }
 .studio-photo {
   flex: 1;
-  padding: 0;
-  width: 100%;
-  cursor: zoom-in;
   display: grid;
   place-items: center;
   position: relative;
   min-height: 140px;
 }
-.studio-photo:not(:disabled):hover {
+button.studio-photo {
+  padding: 0;
+  width: 100%;
+  cursor: zoom-in;
+}
+button.studio-photo:not(:disabled):hover {
   background: transparent;
 }
-.studio-photo > svg {
+button.studio-photo > svg {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -262,7 +264,7 @@
   background: #141416d9;
   opacity: 0;
 }
-.studio-photo:is(:hover, :focus-visible) > svg {
+button.studio-photo:is(:hover, :focus-visible) > svg {
   opacity: 1;
 }
 .studio-photo img {
@@ -447,7 +449,8 @@
 .studio-empty:only-child {
   grid-column: 1 / -1;
 }
-.studio-empty svg {
+.studio-empty svg,
+div.studio-photo > svg {
   width: 48px;
   height: 48px;
   stroke-width: 1.4;

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useReactFlow } from '@xyflow/react'
 import { X, Copy, Clock } from 'lucide-react'
 import { api, usd, type Usage } from '../api'
+import { requestPreview } from '../../shared/graph/engine'
 import { language, t } from '../../shared/i18n'
 import type { Asset, Canvas, Block } from '../../shared/model'
 import { smallThumb } from './ImageGrid'
@@ -11,7 +12,6 @@ import type { Close } from './Dialogs'
 export function Inspector({
   node,
   canvas,
-  compiled,
   assets,
   preview,
   toast,
@@ -21,7 +21,6 @@ export function Inspector({
 }: {
   node: Block
   canvas: Canvas
-  compiled: { images: string[]; text: string }
   assets: Record<string, Asset>
   preview: (id: string) => void
   toast: (message: string) => void
@@ -35,6 +34,8 @@ export function Inspector({
     const middle = flow.flowToScreenPosition({ x: x + width / 2, y })
     return middle.x > window.innerWidth / 2 ? 'left' : 'right'
   })
+  const [request, setRequest] = useState(0)
+  const compiled = useMemo(() => requestPreview(canvas, node.id, request), [canvas, node.id, request])
   const links = canvas.edges.filter((e) => e.target === node.id)
   const references = node.data.assetId ? [node.data.assetId] : compiled.images
   const referenceLabel = t('참조 이미지', 'Reference images')
@@ -98,8 +99,20 @@ export function Inspector({
       ))}
       {references.length > 0 && (
         <>
-          <h3>
+          <h3 className="prompt-heading">
             {referenceLabel} · {references.length}
+            {compiled.count > 1 && (
+              <label className="row">
+                {t('요청', 'Request')}
+                <select value={compiled.index} onChange={(event) => setRequest(Number(event.target.value))}>
+                  {Array.from({ length: compiled.count }, (_, index) => (
+                    <option key={index} value={index}>
+                      {index + 1} / {compiled.count}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </h3>
           <ol className="input-references" aria-label={referenceLabel}>
             {references.map((id, index) => {

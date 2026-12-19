@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { canLink, estimate, inputs, invalidate, run, withModels, type RunOptions } from '../../shared/graph/engine'
+import { canLink, estimate, inputs, invalidate, requestPreview, run, withModels, type RunOptions } from '../../shared/graph/engine'
 import type { RunJob } from '../../shared/history'
 import { restoreGraph } from '../../src/studio/recipes'
 import { resolveGPT } from '../../shared/gpt'
@@ -191,6 +191,33 @@ test('All combines each result with fixed references and forwards each upscale t
   assert.deepEqual(output.data.batch, ['u6-0', 'u7-0', 'u8-0', 'u9-0'])
   assert.equal(output.data.selected, 'u6-0')
   assert.equal(estimate(graph, all).requests, 0)
+})
+
+test('request previews follow nested All lanes, deduplicate per request and honor a restored pin', async () => {
+  const batch = generate('batch', { mode: 'all', batch: ['A', 'B'] })
+  const prompt = block('p', 'prompt', { text: '@[batch]' })
+  const target = generate('target', { text: '@[fixed]' })
+  const graph = canvas([batch, prompt, image('fixed', 'B'), target],
+    ['batch', 'p'], ['p', 'target'], ['fixed', 'target'])
+  const task = session(graph)
+  const options: RunOptions = { scope: 'node', ids: ['target'] }
+  const first = requestPreview(graph, target.id)
+  const second = requestPreview(graph, target.id, 1)
+  assert.deepEqual(first, { index: 0, count: 2, images: ['A', 'B'], text: '@batch (이미지 1)\n@fixed (이미지 2)' })
+  assert.deepEqual(second, { index: 1, count: 2, images: ['B'], text: '@batch (이미지 1)\n@fixed (이미지 1)' })
+  await task.execute(options)
+  assert.deepEqual(task.jobs.map(({ images, prompt }) => ({ images, text: prompt })),
+    [first, second].map(({ images, text }) => ({ images, text })))
+  target.data.pinnedInput = 'B'
+  const pinned = requestPreview(graph, target.id, 1)
+  assert.deepEqual(pinned, { ...second, count: 1, index: 0 })
+  await task.execute(options)
+  assert.equal(task.jobs.length, 3)
+  assert.deepEqual(task.jobs[2].images, pinned.images)
+  assert.equal(task.jobs[2].prompt, pinned.text)
+  delete batch.data.batch
+  assert.deepEqual(requestPreview(graph, target.id), { ...inputs(graph, target.id), count: 1, index: 0 })
+  await assert.rejects(task.execute(options), /batch/)
 })
 
 test('two All sources need a choice before generation and can be combined in Compare', async () => {

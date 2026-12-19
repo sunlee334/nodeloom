@@ -42,7 +42,7 @@ import { language, setLanguage, t } from '../../shared/i18n'
 import { BlockView } from '../canvas/blocks/Blocks'
 import { BlockContext } from '../canvas/blocks/context'
 import { api, byId, msg, uid, usd } from '../api'
-import { inputs, invalidate, canLink } from '../../shared/graph/engine'
+import { invalidate, canLink } from '../../shared/graph/engine'
 import { NodePalette, NodeToolbar, type AddPoint, type NodeMenu } from './NodePalette'
 import {
   block,
@@ -1051,7 +1051,6 @@ export function App(initial: Initial) {
           key={focus.id}
           canvas={canvas}
           node={focus}
-          compiled={inputs(canvas, focus.id)}
           assets={assets}
           preview={setPhoto}
           toast={toast}
@@ -1153,7 +1152,7 @@ export function App(initial: Initial) {
           files={(l) => void files(l, target)}
           preview={setPhoto}
           update={(a) => addAssets([a])}
-          target={target}
+          target={canvas.nodes.find((node) => node.id === target)?.data}
           toast={toast}
           close={close}
         />

@@ -248,11 +248,38 @@ export function inputs(graph: Graph, id: string) {
   return compile(collect(context, node, false))
 }
 
+function inputPlan(context: Index, node: Block, strict: boolean, widths?: Map<string, number>) {
+  const { kind } = node.data
+  const content = collect(context, node, strict)
+  const combined = compile(content)
+  const variable = ['generate', 'analyze', 'upscale'].includes(kind)
+    ? content.refs.filter(({ source }) => isBatchSource(source.data) || (widths?.get(source.id) ?? 1) > 1)
+    : []
+  const stream = variable.length === 1 ? variable[0] : undefined
+  function at(index: number) {
+    const input = stream?.ids.length ? compile(content, { ref: stream, id: stream.ids[index] }) : combined
+    return { images: kind === 'assistant' ? [] : input.images, text: kind === 'upscale' ? '' : input.text }
+  }
+  return {
+    combined, hasPrompt: content.parts.length > 0, multipleStreams: variable.length > 1,
+    stream, count: stream?.ids.length || 1, at
+  }
+}
+
+export function requestPreview(graph: Graph, id: string, requested = 0) {
+  const context = index(graph)
+  const node = context.nodes.get(id)
+  if (!node) return { images: [], text: '', index: 0, count: 1 }
+  const plan = inputPlan(context, node, false)
+  const selected = Number.isInteger(requested) && requested >= 0 && requested < plan.count ? requested : 0
+  return { ...plan.at(selected), index: selected, count: plan.count }
+}
+
 function prepare(context: Index, node: Block, force = false, widths = new Map<string, number>()) {
   const { data } = node
   const { kind } = data
-  const content = collect(context, node, true)
-  const { text, images } = compile(content)
+  const plan = inputPlan(context, node, true, widths)
+  const { text, images } = plan.combined
   const change: Partial<Data> = { stale: false }
   const jobs: Request[] = []
   if (kind === 'image' && !data.assetId) throw new InputError(node, t('이미지를 추가해 주세요.', 'Add an image.'))
@@ -272,19 +299,16 @@ function prepare(context: Index, node: Block, force = false, widths = new Map<st
   if (kind === 'generate' && (!Number.isInteger(count) || count < 1 || count > 10)) {
     throw new InputError(node, t('생성 수는 1장부터 10장까지 선택해 주세요.', 'Choose between 1 and 10 images.'))
   }
-  if ((kind === 'generate' || kind === 'assistant') && !content.parts.length) {
+  if ((kind === 'generate' || kind === 'assistant') && !plan.hasPrompt) {
     throw new InputError(node, t('프롬프트를 입력해 주세요.', 'Enter a prompt.'))
   }
-  const variable = content.refs.filter(({ source }) =>
-    isBatchSource(source.data) || (widths.get(source.id) ?? 1) > 1)
-  if (kind !== 'assistant' && variable.length > 1) {
+  if (plan.multipleStreams) {
     throw new InputError(node, t('여러 All 출력을 함께 쓸 수 없습니다. 한 곳을 제외하고 한 장씩 선택해 주세요.', 'Only one input can use All. Select a single image for each other input.'))
   }
-  const stream = kind === 'assistant' ? undefined : variable[0]
+  const { stream } = plan
   const repeat = stream ? widths.get(stream.source.id) ?? 1 : 1
-  function add(input: ReturnType<typeof compile>) {
-    const prompt = kind === 'upscale' ? '' : input.text
-    const images = kind === 'assistant' ? [] : input.images
+  for (let i = 0; i < plan.count; i++) {
+    const { text: prompt, images } = plan.at(i)
     if (kind === 'upscale' && images.length !== 1) throw new InputError(node, t('확대할 이미지를 한 장씩 연결해 주세요.', 'Connect one image at a time for upscaling.'))
     if (images.length > 16) throw new InputError(node, t('한 번에 최대 16장의 이미지를 사용할 수 있습니다.', 'Use up to 16 images per request.'))
     if (prompt.length > 32000) throw new InputError(node, t('프롬프트는 32,000자까지 입력할 수 있습니다.', 'Keep the prompt within 32,000 characters.'))
@@ -295,11 +319,6 @@ function prepare(context: Index, node: Block, force = false, widths = new Map<st
     } else if (kind === 'assistant' || kind === 'analyze' || kind === 'upscale') {
       jobs.push({ ...base, kind })
     }
-  }
-  if (stream) {
-    for (const asset of stream.ids) add(compile(content, { ref: stream, id: asset }))
-  } else {
-    add({ text, images })
   }
   const signature = JSON.stringify(jobs)
   const hasResult = kind === 'generate' || kind === 'upscale' ? data.batch?.length : data.resultText

@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import {
   Check,
   Plus,
+  Link2,
+  Replace,
   Download,
   Search,
   SearchX,
@@ -13,11 +15,51 @@ import {
 } from 'lucide-react'
 import { api, download, usd, msg } from '../api'
 import { t } from '../../shared/i18n'
-import type { Asset } from '../../shared/model'
+import type { Asset, Data } from '../../shared/model'
 import { ImageGrid, smallThumb } from './ImageGrid'
 import { useLibrary } from './LibraryGrid'
 import { Dialog, type PanelProps } from './Dialogs'
 import './library.css'
+
+type Draft = { folder: string; tags: string }
+
+function pickAction(target?: Data) {
+  if (!target)
+    return {
+      Icon: Plus,
+      label: t('Canvas에 추가', 'Add to canvas'),
+      hint: t(
+        '더블클릭하거나 Canvas의 빈 곳에 끌어 놓으면 이미지 노드가 추가됩니다.',
+        'Double-click an image or drag it to a blank spot on the canvas to add a node.',
+      ),
+    }
+  if (target.kind !== 'image')
+    return {
+      Icon: Link2,
+      label: t('선택한 노드에 연결', 'Connect to selected node'),
+      hint: t(
+        '이미지를 더블클릭하면 선택한 노드에 연결됩니다.',
+        'Double-click an image to connect it to the selected node.',
+      ),
+    }
+  if (target.assetId)
+    return {
+      Icon: Replace,
+      label: t('이미지 교체', 'Replace image'),
+      hint: t(
+        '더블클릭하면 선택한 노드의 이미지를 교체합니다.',
+        'Double-click to replace the image in the selected node.',
+      ),
+    }
+  return {
+    Icon: Check,
+    label: t('이미지 지정', 'Set image'),
+    hint: t(
+      '더블클릭하면 선택한 노드에 이미지를 지정합니다.',
+      'Double-click to set the image for the selected node.',
+    ),
+  }
+}
 
 type LibraryProps = {
   paged?: boolean
@@ -26,7 +68,7 @@ type LibraryProps = {
   files: (list: File[]) => void
   preview: (id: string) => void
   update: (a: Asset) => void
-  target?: string
+  target?: Data
   toast: (s: string) => void
 }
 export function Library({
@@ -43,6 +85,8 @@ export function Library({
 }: LibraryProps & PanelProps) {
   const [{ search, filter }, setQuery] = useState({ search: '', filter: 'all' })
   const [selected, setSelected] = useState<Asset>()
+  const [drafts, setDrafts] = useState(() => new Map<string, Draft>())
+  const [saving, setSaving] = useState<string[]>([])
   const searchInput = useRef<HTMLInputElement>(null)
   const filters = {
     all: t('전체', 'All'),
@@ -50,11 +94,13 @@ export function Library({
     generated: t('생성 결과', 'Generated'),
     samples: t('예제', 'Samples'),
   }
+  const action = pickAction(target)
   const library = useLibrary(assets, paged, search, filter)
   const filtered = !!search || filter !== 'all'
   const count = library.total ?? library.items.length
   const active = selected ? library.items.find((a) => a.id === selected.id) : library.items[0]
   const item = active ?? selected
+  const draft = item && (drafts.get(item.id) ?? { folder: item.folder, tags: item.tags.join(', ') })
 
   function browse(search: string, filter: string) {
     setQuery({ search, filter })
@@ -62,6 +108,8 @@ export function Library({
   }
 
   async function save(a: Asset, v: Partial<Asset>) {
+    if (saving.includes(a.id)) return false
+    setSaving((ids) => [...ids, a.id])
     if (a === active) setSelected(a)
     try {
       const updated = await api.edit(a.id, v)
@@ -71,9 +119,34 @@ export function Library({
     } catch (e) {
       toast(msg(e))
       return false
+    } finally {
+      setSaving((ids) => ids.filter((id) => id !== a.id))
     }
     return true
   }
+
+  function editDraft(id: string, next: Draft) {
+    setDrafts((previous) => new Map(previous).set(id, next))
+  }
+
+  async function saveDraft(asset: Asset, submitted: Draft) {
+    const ok = await save(asset, {
+      folder: submitted.folder,
+      tags: submitted.tags
+        .split(',')
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+    })
+    if (!ok) return
+    setDrafts((previous) => {
+      if (previous.get(asset.id) !== submitted) return previous
+      const next = new Map(previous)
+      next.delete(asset.id)
+      return next
+    })
+    toast(t('분류 저장 완료', 'Folder and tags saved'))
+  }
+
   return (
     <Dialog
       title={target ? t('레퍼런스 선택', 'Choose a reference') : t('이미지 라이브러리', 'Image library')}
@@ -167,6 +240,7 @@ export function Library({
                 </button>
                 <button
                   className="heart"
+                  disabled={saving.includes(a.id)}
                   aria-label={t(`${a.name} 즐겨찾기`, `Favorite ${a.name}`)}
                   aria-pressed={a.favorite}
                   title={t('즐겨찾기', 'Favorite')}
@@ -202,20 +276,10 @@ export function Library({
               </p>
             </div>
           ) : (
-            <p>
-              {target
-                ? t(
-                    '이미지를 더블클릭하면 선택한 노드에 연결됩니다.',
-                    'Double-click an image to connect it to the selected node.',
-                  )
-                : t(
-                    '이미지를 더블클릭하거나 Canvas 위로 끌어 놓으세요.',
-                    'Double-click an image or drag it onto the canvas.',
-                  )}
-            </p>
+            <p>{action.hint}</p>
           )}
         </div>
-        {item && (
+        {item && draft && (
           <section className="assetbottom" key={item.id} aria-label={t('선택한 이미지', 'Selected image')}>
             <img src={item.thumb} alt={item.name} decoding="async" />
             <strong title={item.name}>{item.name}</strong>
@@ -243,10 +307,8 @@ export function Library({
             </div>
             {active ? (
               <button className="solid" onClick={() => pick(active)}>
-                <Plus />
-                {target
-                  ? t('선택한 노드에 연결', 'Connect to selected node')
-                  : t('Canvas에 추가', 'Add to canvas')}
+                <action.Icon />
+                {action.label}
               </button>
             ) : (
               <p role="status">
@@ -271,31 +333,28 @@ export function Library({
             <form
               onSubmit={(e) => {
                 e.preventDefault()
-                const d = new FormData(e.currentTarget)
-                void save(item, {
-                  folder: String(d.get('folder')),
-                  tags: String(d.get('tags'))
-                    .split(',')
-                    .map((t) => t.trim())
-                    .filter(Boolean),
-                }).then((ok) => {
-                  if (ok) toast(t('분류 저장 완료', 'Folder and tags saved'))
-                })
+                void saveDraft(item, draft)
               }}
             >
               <label>
                 {t('폴더', 'Folder')}
-                <input name="folder" placeholder={t('폴더 이름', 'Folder name')} defaultValue={item.folder} />
+                <input
+                  name="folder"
+                  placeholder={t('폴더 이름', 'Folder name')}
+                  value={draft.folder}
+                  onChange={(e) => editDraft(item.id, { ...draft, folder: e.target.value })}
+                />
               </label>
               <label>
                 {t('태그', 'Tags')}
                 <input
                   name="tags"
                   placeholder={t('태그, 쉼표로 구분', 'Comma-separated tags')}
-                  defaultValue={item.tags.join(', ')}
+                  value={draft.tags}
+                  onChange={(e) => editDraft(item.id, { ...draft, tags: e.target.value })}
                 />
               </label>
-              <button>
+              <button disabled={saving.includes(item.id)}>
                 <Check />
                 {t('저장', 'Save')}
               </button>
