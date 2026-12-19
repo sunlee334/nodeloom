@@ -1,9 +1,9 @@
 ---- MODULE BatchRetry ----
 (*
-  Source read at 7e39e31bb2d74743512195d30161feb01bebe45f plus local changes.
+  Source read at 34144de2ca11319b692b962da99b594d9a242d24 plus local changes.
   src/canvas/engine.ts SHA-256
-  551e4b3adb706e78d6ba3604d262934dc0f1519165b4c4c0fe2ed2a9198d5296.
-  Lines 227-290, 317-349 and 365-461. prepare, estimate and run share
+  9e4fdc94afe931bb19621aa9dc381ba9256f0668799ca47d9be8e570c7cfe1ff.
+  Lines 240-303, 331-363 and 379-475. prepare, estimate and run share
   the ordered jobs, signature, partial.outputs and last complete batch.
 
   One admitted run at a time, one node with known All inputs. The caller

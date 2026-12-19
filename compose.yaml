@@ -1,0 +1,26 @@
+services:
+  app:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PORT:-4173}:4173"
+    volumes:
+      - type: bind
+        source: "${NODELOOM_DATA:-${HOME}/Library/Application Support/Nodeloom}"
+        target: /data
+    environment:
+      NODELOOM_CHATGPT_HOST: host.docker.internal
+      TZ: "${TZ:-Asia/Seoul}"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - --input-type=module
+        - -e
+        - "if (!(await fetch('http://127.0.0.1:4173/')).ok) process.exit(1)"
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      start_interval: 1s
+      retries: 3

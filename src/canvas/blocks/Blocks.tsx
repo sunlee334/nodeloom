@@ -32,6 +32,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { Asset, Block, Kind, Phase } from '../../../shared/model'
+import { t } from '../../i18n'
+import { GPTPicker } from '../../app/GPTPicker'
 import { inputs } from '../engine'
 import { nodeCatalog } from '../nodeTypes'
 import { useBlocks, useImageChoice, type BodyProps } from './context'
@@ -58,13 +60,13 @@ const layouts: Record<Kind, BlockLayout> = {
   group: { width: 300, icon: Frame },
 }
 
-const phaseLabel: Record<Phase, string> = {
-  waiting: '대기',
-  running: '실행 중',
-  choosing: '선택 대기',
-  success: '완료',
-  failed: '실패',
-  stopped: '중지',
+const phaseLabel: Record<Phase, [string, string]> = {
+  waiting: ['대기', 'Waiting'],
+  running: ['실행 중', 'Running'],
+  choosing: ['선택 대기', 'Pick an image'],
+  success: ['완료', 'Done'],
+  failed: ['실패', 'Failed'],
+  stopped: ['중지', 'Stopped'],
 }
 
 export function BlockView({ id, data: nodeData, selected, isConnectable }: NodeProps<Block>) {
@@ -76,7 +78,7 @@ export function BlockView({ id, data: nodeData, selected, isConnectable }: NodeP
   const state = phase[id]
   const label = data.title || title
   const group = data.kind === 'group'
-  const fold = data.collapsed ? '노드 펼치기' : '노드 접기'
+  const fold = data.collapsed ? t('노드 펼치기', 'Expand node') : t('노드 접기', 'Collapse node')
   const Fold = data.collapsed ? ChevronRight : ChevronDown
   return (
     <div
@@ -101,7 +103,7 @@ export function BlockView({ id, data: nodeData, selected, isConnectable }: NodeP
             className="nl-title-input nodrag"
             autoFocus
             defaultValue={label}
-            aria-label="노드 이름"
+            aria-label={t('노드 이름', 'Node name')}
             onFocus={(e) => e.target.select()}
             onBlur={(e) => {
               const value = e.target.value.trim()
@@ -117,7 +119,7 @@ export function BlockView({ id, data: nodeData, selected, isConnectable }: NodeP
         ) : (
           <strong
             className="nl-title"
-            title={label + ' · 더블클릭하여 이름 바꾸기'}
+            title={label + t(' · 더블클릭하여 이름 바꾸기', ' · Double-click to rename')}
             onDoubleClick={(e) => {
               e.stopPropagation()
               setRenaming(true)
@@ -128,13 +130,15 @@ export function BlockView({ id, data: nodeData, selected, isConnectable }: NodeP
         )}
         {!renaming && (state || data.stale) && (
           <span className={'nl-phase nl-' + state}>
-            {data.stale && (!state || state === 'success') ? '재실행 필요' : phaseLabel[state]}
+            {data.stale && (!state || state === 'success')
+              ? t('재실행 필요', 'Run again')
+              : t(...phaseLabel[state])}
           </span>
         )}
         <button
           className="nodrag"
-          title="상세 설정"
-          aria-label={label + ' 상세 설정'}
+          title={t('상세 설정', 'Node settings')}
+          aria-label={label + t(' 상세 설정', ' settings')}
           onClick={() => inspect(id)}
         >
           <SlidersHorizontal size={15} />
@@ -155,9 +159,12 @@ export function BlockView({ id, data: nodeData, selected, isConnectable }: NodeP
           {data.pinnedInput && (
             <div className="nl-row nl-pinned nodrag">
               {assets[data.pinnedInput] && <img alt="" src={assets[data.pinnedInput].thumb} />}
-              복원한 입력 1장 고정
-              <button onClick={() => patch(id, { pinnedInput: undefined })} aria-label="입력 고정 해제">
-                해제
+              {t('복원한 입력 1장 고정', 'Restored input pinned')}
+              <button
+                onClick={() => patch(id, { pinnedInput: undefined })}
+                aria-label={t('입력 고정 해제', 'Unpin input')}
+              >
+                {t('해제', 'Unpin')}
               </button>
             </div>
           )}
@@ -185,7 +192,7 @@ function ImageInput({ id, data }: BodyProps) {
     <>
       <input
         type="file"
-        aria-label="이미지 업로드"
+        aria-label={t('이미지 업로드', 'Upload image')}
         ref={file}
         hidden
         accept="image/*"
@@ -200,8 +207,8 @@ function ImageInput({ id, data }: BodyProps) {
       ) : (
         <button className="nl-drop nodrag" onClick={add}>
           <ImagePlus size={26} />
-          <b>이미지 추가</b>
-          <span>클릭하거나 파일을 드롭하세요</span>
+          <b>{t('이미지 추가', 'Add image')}</b>
+          <span>{t('클릭하거나 파일을 드롭하세요', 'Click or drop a file here')}</span>
         </button>
       )}
       <div className="nl-row nl-image-tools nodrag">
@@ -210,24 +217,42 @@ function ImageInput({ id, data }: BodyProps) {
             <input
               list={'nl-roles-' + id}
               value={data.role ?? ''}
-              aria-label="이미지 역할"
-              placeholder="역할 지정"
+              aria-label={t('이미지 역할', 'Image role')}
+              placeholder={t('역할 지정', 'Assign role')}
               onChange={(e) => patch(id, { role: e.target.value })}
             />
             <datalist id={'nl-roles-' + id}>
-              {['인물', '의상', '배경', '포즈', '화풍', '구도', '사물'].map((role) => (
-                <option key={role}>{role}</option>
+              {[
+                ['인물', 'Person'],
+                ['의상', 'Outfit'],
+                ['배경', 'Background'],
+                ['포즈', 'Pose'],
+                ['화풍', 'Style'],
+                ['구도', 'Composition'],
+                ['사물', 'Object'],
+              ].map(([role, label]) => (
+                <option key={role} value={role}>
+                  {t(role, label)}
+                </option>
               ))}
             </datalist>
             <span className="nl-spacer" />
-            <button onClick={add} title="이미지 교체" aria-label="이미지 교체">
+            <button
+              onClick={add}
+              title={t('이미지 교체', 'Replace image')}
+              aria-label={t('이미지 교체', 'Replace image')}
+            >
               <Upload size={15} />
             </button>
           </>
         ) : null}
-        <button title="라이브러리에서 선택" aria-label="라이브러리에서 선택" onClick={() => library(id)}>
+        <button
+          title={t('라이브러리에서 선택', 'Choose from library')}
+          aria-label={t('라이브러리에서 선택', 'Choose from library')}
+          onClick={() => library(id)}
+        >
           <FolderOpen size={16} />
-          {!asset && '라이브러리에서 선택'}
+          {!asset && t('라이브러리에서 선택', 'Choose from library')}
         </button>
       </div>
     </>
@@ -245,7 +270,7 @@ function Preview({ asset, sample, extractFrom }: { asset: Asset; sample?: boolea
       }}
     >
       <img src={asset.thumb} draggable={false} alt={asset.name} />
-      {(sample || asset.sample) && <span className="nl-sample">예시</span>}
+      {(sample || asset.sample) && <span className="nl-sample">{t('예시', 'Sample')}</span>}
       <span className="nl-dim">
         {asset.width} × {asset.height}
       </span>
@@ -253,21 +278,25 @@ function Preview({ asset, sample, extractFrom }: { asset: Asset; sample?: boolea
         <button
           disabled={busy}
           onClick={() => studio(asset.id)}
-          title="Result Studio에서 보기"
-          aria-label="Result Studio에서 보기"
+          title={t('Result Studio에서 보기', 'Open in Result Studio')}
+          aria-label={t('Result Studio에서 보기', 'Open in Result Studio')}
         >
           <Images size={15} />
         </button>
         {extractFrom && (
           <button
             onClick={() => extract(asset.id, extractFrom)}
-            title="Image 노드로 꺼내기"
-            aria-label="Image 노드로 꺼내기"
+            title={t('Image 노드로 꺼내기', 'Extract as an Image node')}
+            aria-label={t('Image 노드로 꺼내기', 'Extract as an Image node')}
           >
             <SquareArrowOutUpRight size={15} />
           </button>
         )}
-        <button onClick={() => preview(asset.id)} title="전체 화면" aria-label="전체 화면">
+        <button
+          onClick={() => preview(asset.id)}
+          title={t('전체 화면', 'Full screen')}
+          aria-label={t('전체 화면', 'Full screen')}
+        >
           <Maximize2 size={15} />
         </button>
       </div>
@@ -291,8 +320,8 @@ function Results({ id, data, selected, pick }: BodyProps & ReturnType<typeof use
                 assets[key] && (
                   <button
                     key={key + i}
-                    title={assets[key].name + ' · 캔버스로 끌어 꺼내기'}
-                    aria-label={'시안 ' + (i + 1)}
+                    title={assets[key].name + t(' · 캔버스로 끌어 꺼내기', ' · Drag onto the canvas')}
+                    aria-label={t('시안 ', 'Variation ') + (i + 1)}
                     aria-pressed={key === current.id}
                     draggable
                     onDragStart={(e) => {
@@ -311,9 +340,13 @@ function Results({ id, data, selected, pick }: BodyProps & ReturnType<typeof use
                 ),
             )}
           </div>
-          <button className="nl-extract" title="Image 노드로 꺼내기" onClick={() => extract(current.id, id)}>
+          <button
+            className="nl-extract"
+            title={t('Image 노드로 꺼내기', 'Extract as an Image node')}
+            onClick={() => extract(current.id, id)}
+          >
             <SquareArrowOutUpRight size={14} />
-            꺼내기
+            {t('꺼내기', 'Extract')}
           </button>
         </div>
       )}
@@ -324,34 +357,34 @@ function Results({ id, data, selected, pick }: BodyProps & ReturnType<typeof use
 function Action({ id, data, selected }: BodyProps & { selected?: string }) {
   const { phase, busy, run, resume } = useBlocks()
   const labels: Partial<Record<Kind, string>> = {
-    generate: '이미지 생성',
-    assistant: '작성하기',
-    analyze: '이미지 분석',
-    merge: '텍스트 합치기',
-    upscale: '확대하기',
+    generate: t('이미지 생성', 'Generate image'),
+    assistant: t('작성하기', 'Write'),
+    analyze: t('이미지 분석', 'Analyze image'),
+    merge: t('텍스트 합치기', 'Merge text'),
+    upscale: t('확대하기', 'Upscale'),
   }
-  const label = labels[data.kind] ?? '실행'
+  const label = labels[data.kind] ?? t('실행', 'Run')
   const running = phase[id] === 'running'
   const Icon = running ? LoaderCircle : data.kind === 'generate' ? Sparkles : Play
   const chosen = selected ?? data.batch?.[0]
   if (phase[id] === 'choosing')
     return (
       <button className="nl-action nodrag" disabled={!chosen} onClick={() => chosen && resume(chosen)}>
-        선택한 이미지로 계속 <ArrowRight size={16} />
+        {t('선택한 이미지로 계속', 'Continue with selected image')} <ArrowRight size={16} />
       </button>
     )
   return (
     <div className="nl-row nl-actions nodrag">
       <button className="nl-action" disabled={busy} onClick={() => run(id, data.sample && !data.partial)}>
         <Icon size={16} className={running ? 'nl-spinner' : ''} />
-        {running ? '실행 중…' : label}
+        {running ? t('실행 중…', 'Running…') : label}
       </button>
       {(data.signature || data.sample || data.partial) && data.kind !== 'merge' && (
         <button
           className="nl-again"
           disabled={busy}
-          title="같은 설정으로 다시 생성"
-          aria-label="다시 생성"
+          title={t('같은 설정으로 다시 생성', 'Regenerate with the same settings')}
+          aria-label={t('다시 생성', 'Regenerate')}
           onClick={() => run(id, true)}
         >
           <RefreshCw size={15} />
@@ -362,7 +395,25 @@ function Action({ id, data, selected }: BodyProps & { selected?: string }) {
 }
 
 function Model({ id, data }: BodyProps) {
-  const { patch, status } = useBlocks()
+  const { patch, status, defaults } = useBlocks()
+  if (status.chatgpt) {
+    const image = data.kind === 'generate'
+    return (
+      <GPTPicker
+        label={
+          image
+            ? t('이미지 생성', 'Image generation')
+            : data.kind === 'analyze'
+              ? t('이미지 분석', 'Image analysis')
+              : 'AI Assistant'
+        }
+        models={status.chatgpt.models}
+        defaults={image ? defaults?.image : defaults?.text}
+        choice={data.gpt}
+        onChange={(gpt) => patch(id, { gpt })}
+      />
+    )
+  }
   if (data.kind === 'generate') {
     const models = new Map([
       ['gpt-image-2.6-flare', 'GPT Image · Flare'],
@@ -371,10 +422,10 @@ function Model({ id, data }: BodyProps) {
     for (const model of [status.imageModel, data.model])
       if (model && !models.has(model)) models.set(model, model)
     return (
-      <label className="nl-field nl-model" title="이미지 모델">
+      <label className="nl-field nl-model" title={t('이미지 모델', 'Image model')}>
         <Box size={14} />
         <select
-          aria-label="이미지 모델"
+          aria-label={t('이미지 모델', 'Image model')}
           value={data.model ?? status.imageModel}
           onChange={(e) => patch(id, { model: e.target.value })}
         >
@@ -389,29 +440,53 @@ function Model({ id, data }: BodyProps) {
     )
   }
   return (
-    <label className="nl-field nl-model" title="텍스트 모델">
+    <label className="nl-field nl-model" title={t('텍스트 모델', 'Text model')}>
       <Box size={14} />
-      <input aria-label="텍스트 모델" readOnly value={data.model ?? status.textModel} />
+      <input aria-label={t('텍스트 모델', 'Text model')} readOnly value={data.model ?? status.textModel} />
     </label>
   )
 }
 
 function Generator({ id, data }: BodyProps) {
-  const { patch } = useBlocks()
+  const { patch, status } = useBlocks()
   const choice = useImageChoice(id, data)
+  const dimensions =
+    data.ratio === '2:3' ? '1024 × 1536' : data.ratio === '3:2' ? '1536 × 1024' : '1024 × 1024'
+  const quality = (
+    <label
+      className="nl-field nl-quality"
+      title={
+        status.chatgpt
+          ? t('요청할 이미지 품질', 'Requested image quality')
+          : t('이미지 품질', 'Image quality')
+      }
+    >
+      <WandSparkles size={14} />
+      <select
+        aria-label={t('품질', 'Quality')}
+        value={data.quality ?? 'medium'}
+        onChange={(e) => patch(id, { quality: e.target.value })}
+      >
+        <option value="low">{t('낮음', 'Low')}</option>
+        <option value="medium">{t('보통', 'Medium')}</option>
+        <option value="high">{t('높음', 'High')}</option>
+      </select>
+      <ChevronDown size={13} />
+    </label>
+  )
   return (
     <>
       <Results id={id} data={data} {...choice} />
       <PromptEditor id={id} data={data} />
-      <div className="nl-row nodrag">
+      <div className={status.chatgpt ? 'nl-gpt-image nodrag' : 'nl-row nodrag'}>
         <Model id={id} data={data} />
         <label
           className="nl-field"
-          title={data.ratio === '2:3' ? '1024 × 1536' : data.ratio === '3:2' ? '1536 × 1024' : '1024 × 1024'}
+          title={status.chatgpt ? t('요청할 화면 비율', 'Requested aspect ratio') : dimensions}
         >
           <Frame size={14} />
           <select
-            aria-label="화면 비율"
+            aria-label={t('화면 비율', 'Aspect ratio')}
             value={data.ratio ?? '1:1'}
             onChange={(e) => patch(id, { ratio: e.target.value })}
           >
@@ -421,42 +496,31 @@ function Generator({ id, data }: BodyProps) {
           </select>
           <ChevronDown size={13} />
         </label>
-        <label className="nl-field" title="생성 수">
+        <label className="nl-field" title={t('생성 수', 'Image count')}>
           <Images size={14} />
           <select
-            aria-label="생성 수"
+            aria-label={t('생성 수', 'Image count')}
             value={data.count ?? 1}
             onChange={(e) => patch(id, { count: Number(e.target.value) })}
           >
             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((count) => (
               <option key={count} value={count}>
-                {count}장
+                {t(count + '장', String(count))}
               </option>
             ))}
           </select>
           <ChevronDown size={13} />
         </label>
+        {status.chatgpt && quality}
       </div>
       <div className="nl-row nodrag">
-        <label className="nl-field nl-quality" title="이미지 품질">
-          <WandSparkles size={14} />
-          <select
-            aria-label="품질"
-            value={data.quality ?? 'medium'}
-            onChange={(e) => patch(id, { quality: e.target.value })}
-          >
-            <option value="low">낮음</option>
-            <option value="medium">보통</option>
-            <option value="high">높음</option>
-          </select>
-          <ChevronDown size={13} />
-        </label>
-        <div className="nl-segments" role="group" aria-label="결과 전달 방식">
+        {!status.chatgpt && quality}
+        <div className="nl-segments" role="group" aria-label={t('결과 전달 방식', 'Output mode')}>
           {(
             [
-              ['auto', 'Auto', '첫 번째 이미지 전달'],
-              ['select', 'Select', '선택한 이미지로 계속'],
-              ['all', 'All', '각 이미지를 개별 전달'],
+              ['auto', 'Auto', t('첫 번째 이미지 전달', 'Send the first image')],
+              ['select', 'Select', t('선택한 이미지로 계속', 'Continue with selected image')],
+              ['all', 'All', t('각 이미지를 개별 전달', 'Send each image separately')],
             ] as const
           ).map(([mode, label, help]) => (
             <button
@@ -479,15 +543,15 @@ function TextProcessor({ id, data }: BodyProps) {
   const { patch, inspect } = useBlocks()
   const merge = data.kind === 'merge'
   const hint = merge
-    ? '추가할 문장을 입력하세요.'
+    ? t('추가할 문장을 입력하세요.', 'Enter text to append.')
     : data.kind === 'analyze'
-      ? '이미지에서 어떤 특징을 찾을까요?'
-      : '문장 작성이나 번역을 요청하세요.'
+      ? t('이미지에서 어떤 특징을 찾을까요?', 'What should I look for in the image?')
+      : t('문장 작성이나 번역을 요청하세요.', 'Ask for help writing or translating text.')
   return (
     <>
       <textarea
         className="nl-text nodrag nopan nowheel"
-        aria-label="작업 지시"
+        aria-label={t('작업 지시', 'Instructions')}
         placeholder={hint}
         value={data.text ?? ''}
         onChange={(e) => patch(id, { text: e.target.value })}
@@ -497,7 +561,7 @@ function TextProcessor({ id, data }: BodyProps) {
         {merge ? (
           <button onClick={() => inspect(id)}>
             <Layers size={15} />
-            입력 순서 변경
+            {t('입력 순서 변경', 'Reorder inputs')}
           </button>
         ) : (
           <Model id={id} data={data} />
@@ -521,10 +585,12 @@ function Upscaler({ id, data }: BodyProps) {
       ) : (
         <div className="nl-drop">
           <Scaling size={24} />
-          확대할 이미지를 연결하세요.
+          {t('확대할 이미지를 연결하세요.', 'Connect an image to upscale.')}
         </div>
       )}
-      <small className="nl-caption">Mac에서 원본을 유지하고 2배로 확대합니다.</small>
+      <small className="nl-caption">
+        {t('Mac에서 원본을 유지하고 2배로 확대합니다.', 'Create a 2× copy on your Mac.')}
+      </small>
       <Action id={id} data={data} />
     </>
   )
@@ -540,7 +606,7 @@ function Output({ id, data }: BodyProps) {
     return (
       <div className="nl-drop">
         <Download size={24} />
-        저장할 이미지를 연결하세요.
+        {t('저장할 이미지를 연결하세요.', 'Connect an image to download.')}
       </div>
     )
   return (
@@ -549,7 +615,7 @@ function Output({ id, data }: BodyProps) {
       {options.length > 1 && (
         <select
           className="nl-field nodrag"
-          aria-label="내려받을 이미지"
+          aria-label={t('내려받을 이미지', 'Image to download')}
           value={asset.id}
           onChange={(e) => patch(id, { selected: e.target.value })}
         >
@@ -566,7 +632,7 @@ function Output({ id, data }: BodyProps) {
         download
       >
         <Download size={16} />
-        원본 다운로드
+        {t('원본 다운로드', 'Download original')}
       </a>
     </>
   )
@@ -578,8 +644,8 @@ function Note({ id, data }: BodyProps) {
     <textarea
       className="nl-text nodrag nowheel nopan"
       value={data.text ?? ''}
-      aria-label="메모"
-      placeholder="메모를 남기세요."
+      aria-label={t('메모', 'Note')}
+      placeholder={t('메모를 남기세요.', 'Write a note.')}
       onChange={(e) => patch(id, { text: e.target.value })}
     />
   )

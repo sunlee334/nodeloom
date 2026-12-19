@@ -1,0 +1,51 @@
+spec CodexTurn.tla
+check INVARIANTS TypeOK Authorized DispatchOnce Correlated PublishAfterSuccess Released
+reach PreflightDenied | bad-flags
+reach ToolsDenied | active-tools
+reach StartDenied | interrupted-start
+reach LoginDenied | signed-out
+reach Unsupported | absent-effort
+reach Changed | fallback-model
+reach Buffered | before-ack
+reach Succeeded | early-success
+reach Rejected | failed-turn
+reach LateCancel | late-cancel
+reach LostReply | lost-result
+reach Exited | child-exit
+
+run bad-flags      | Image=1 Early=0 FailAt={"badFlags"} Faults={}
+run active-tools   | Image=1 Early=0 FailAt={"tools"} Faults={}
+run interrupted-start | Image=0 Early=2 FailAt={"interrupted"} Faults={}
+run signed-out     | Image=0 Early=0 FailAt={"login"} Faults={}
+run absent-effort  | Image=0 Early=0 FailAt={"effort"} Faults={}
+run fallback-model | Image=0 Early=0 FailAt={"changedModel"} Faults={}
+run before-ack     | Image=0 Early=2 FailAt={} Faults={}
+run early-success  | Image=0 Early=2 FailAt={} Faults={}
+run failed-turn    | Image=0 Early=0 FailAt={"failed"} Faults={}
+run late-cancel    | Image=1 Early=0 FailAt={} Faults={"cancel"}
+run lost-result    | Image=1 Early=0 FailAt={} Faults={"loss"}
+run child-exit     | Image=1 Early=0 FailAt={} Faults={"crash"}
+run stale-id       | Image=0 Early=0 FailAt={} Faults={"duplicate"}
+run wrong-events   | Image=0 Early=2 FailAt={"threadItem","threadEnd","turnItem","turnEnd"} Faults={}
+run output-check   | Image=1 Early=1 FailAt={"rerouted","invalid"} Faults={}
+run bad-settings   | Image=0 Early=0 FailAt={"model","vision","changedEffort","unsafe","rpcError"} Faults={}
+
+run reject-cancel  | Image=1 Early=2 FailAt={"badFlags","login","model","effort","changedEffort","tools","interrupted","failed","rerouted","invalid"} Faults={"cancel"}
+run reject-exit    | Image=0 Early=1 FailAt={"rpcError","model","unsafe","failed","invalid"} Faults={"crash"}
+run reject-loss    | Image=0 Early=0 FailAt={"threadItem","threadEnd","turnItem","turnEnd","failed","invalid"} Faults={"loss"}
+run reject-copy    | Image=1 Early=2 FailAt={"threadItem","threadEnd","turnItem","turnEnd","rerouted","failed","rpcError"} Faults={"duplicate"}
+run cancel-exit    | Image=1 Early=0 FailAt={} Faults={"cancel","crash"}
+run cancel-loss    | Image=0 Early=1 FailAt={} Faults={"cancel","loss"}
+run cancel-copy    | Image=1 Early=2 FailAt={} Faults={"cancel","duplicate"}
+run exit-loss      | Image=1 Early=0 FailAt={} Faults={"crash","loss"}
+run exit-copy      | Image=0 Early=1 FailAt={} Faults={"crash","duplicate"}
+run loss-copy      | Image=1 Early=2 FailAt={} Faults={"loss","duplicate"}
+
+spec CodexTurn.tla
+check PROPERTIES Returns NoLateReplies
+run finish-normal  | Image=0 Early=2 FailAt={} Faults={}
+run finish-error   | Image=1 Early=0 FailAt={"badFlags","rpcError","login","effort","changedModel","tools","interrupted","failed","rerouted","invalid"} Faults={}
+run finish-cancel  | Image=1 Early=1 FailAt={} Faults={"cancel"}
+run finish-exit    | Image=0 Early=0 FailAt={} Faults={"crash"}
+run finish-loss    | Image=0 Early=0 FailAt={} Faults={"loss"}
+run finish-copy    | Image=1 Early=2 FailAt={} Faults={"duplicate"}

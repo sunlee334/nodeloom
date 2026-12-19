@@ -6,6 +6,7 @@
     "test": "tsx --test tests/*/*.test.ts",
     "dev": "tsx --env-file-if-exists=.env server/index.ts --dev",
     "start": "tsx --env-file-if-exists=.env server/index.ts",
+    "chatgpt": "node --env-file-if-exists=.env bridge/index.ts",
     "build": "tsc --noEmit && vite build",
     "e2e": "npm run build && playwright test",
     "tiles": "elan run \"$(cat lean/lean-toolchain)\" lake --dir \"$PWD/lean\" env lean --run tests/tiles/PrintVectors.lean | node tests/tiles/tile-vectors.test.mjs"

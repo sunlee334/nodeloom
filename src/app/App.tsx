@@ -10,6 +10,7 @@ import {
 } from '@xyflow/react'
 import {
   Play,
+  Globe2,
   ChevronDown,
   Square,
   FolderOpen,
@@ -46,6 +47,7 @@ import {
   MousePointer2,
   Hand,
 } from 'lucide-react'
+import { language, setLanguage, t } from '../i18n'
 import { BlockView } from '../canvas/blocks/Blocks'
 import { BlockContext } from '../canvas/blocks/context'
 import { api, byId, msg, uid, download, usd } from '../api'
@@ -64,7 +66,15 @@ import {
   unselect,
   example,
 } from '../canvas/graph'
-import { type Block, type Asset, type Kind, type Graph, type Data, type Scope, kinds } from '../../shared/model'
+import {
+  type Block,
+  type Asset,
+  type Kind,
+  type Graph,
+  type Data,
+  type Scope,
+  kinds,
+} from '../../shared/model'
 import { useExecution } from '../canvas/execution'
 import { active, type Initial, useWorkspace } from './workspace'
 import { Dialog, Projects, Library, SaveTemplate, Inspector, Settings } from './Dialogs'
@@ -87,13 +97,6 @@ const icons = {
   note: NotebookPen,
   group: Frame,
 }
-const commands: Record<Scope, string> = {
-  all: '전체 실행',
-  node: '이 노드만 실행',
-  until: '여기까지 실행',
-  from: '여기서부터 실행',
-  selected: '선택 영역 실행',
-}
 const fitOptions = {
   padding: { x: '54px', bottom: innerWidth < 840 ? '135px' : '96px', top: '34px' },
   maxZoom: 1.18,
@@ -106,6 +109,15 @@ const point = (event: MouseEvent | MouseEv | TouchEvent) => {
   return { x: e.clientX, y: e.clientY }
 }
 export function App(initial: Initial) {
+  const [locale, setLocale] = useState(language)
+  const commands: Record<Scope, string> = {
+    all: t('전체 실행', 'Run all'),
+    node: t('이 노드만 실행', 'Run this node'),
+    until: t('여기까지 실행', 'Run up to here'),
+    from: t('여기서부터 실행', 'Run from here'),
+    selected: t('선택 영역 실행', 'Run selection'),
+  }
+
   const {
     value: w,
     latest,
@@ -173,7 +185,19 @@ export function App(initial: Initial) {
     requestAnimationFrame(() => requestAnimationFrame(() => flow.fitView({ ...fitOptions, duration: 270 })))
   }
   const { phase, busy, choosing, proposal, status, ask, confirm, resume, stop, modified, refresh } =
-    useExecution(initial.status, { now, toast, patch, open, close, addAssets })
+    useExecution(initial.status, {
+      now,
+      toast,
+      patch,
+      open,
+      close,
+      addAssets,
+      defaults: () => latest.current.gpt,
+    })
+  function openSettings() {
+    refresh()
+    open('settings')
+  }
   function commit(g: Graph) {
     modified()
     edit({ nodes: g.nodes, edges: g.edges })
@@ -199,7 +223,12 @@ export function App(initial: Initial) {
   function link(source: string, target: string) {
     const g = now()
     if (!canLink(g, source, target)) {
-      toast('이 연결은 사용할 수 없습니다. 포트와 순환 연결을 확인하세요.')
+      toast(
+        t(
+          '이 연결은 사용할 수 없습니다. 포트와 순환 연결을 확인하세요.',
+          'Check the port types and make sure the connection does not create a loop.',
+        ),
+      )
       return
     }
     commit(
@@ -387,22 +416,39 @@ export function App(initial: Initial) {
     setZoom(add?.viewport?.zoom ?? 1)
   }
   function restore(request: RestoreRequest) {
-    if (busy || now().id !== canvas.id) throw new Error('현재 Canvas를 확인한 뒤 다시 열어 주세요.')
+    if (busy || now().id !== canvas.id)
+      throw new Error(
+        t('현재 Canvas를 확인한 뒤 다시 열어 주세요.', 'Check the current canvas and try again.'),
+      )
     const { canvases } = latest.current
     if (request.kind === 'version') {
       const { canvas: source, version } = request
-      if (source.id !== version.canvasId) throw new Error('저장된 Canvas 버전을 확인할 수 없습니다.')
-      const name = branchName(canvases, source.project, version.name + ' · 분기')
+      if (source.id !== version.canvasId)
+        throw new Error(
+          t('저장된 Canvas 버전을 확인할 수 없습니다.', 'Could not verify this canvas version.'),
+        )
+      const name = branchName(canvases, source.project, version.name + t(' · 분기', ' · Branch'))
       const branch = forkVersion(source, version.id, name)
       selectCanvas(branch.id, branch)
-      toast('저장한 버전을 새 Canvas로 열었습니다.')
+      toast(t('저장한 버전을 새 Canvas로 열었습니다.', 'Opened the saved version in a new canvas.'))
       return
     }
     const { recipe, assetId, destination, kind } = request
     const source = canvases.find((c) => c.id === recipe.job.canvas)
     if (kind === 'path' && !request.snapshot)
-      throw new Error('관련 노드 기록이 없습니다. 설정만 복원해 주세요.')
-    if (request.latest && !source) throw new Error('원본 Canvas가 없어 최신 입력을 사용할 수 없습니다.')
+      throw new Error(
+        t(
+          '관련 노드 기록이 없습니다. 설정만 복원해 주세요.',
+          'The original nodes are unavailable. Restore settings only.',
+        ),
+      )
+    if (request.latest && !source)
+      throw new Error(
+        t(
+          '원본 Canvas가 없어 최신 입력을 사용할 수 없습니다.',
+          'The original canvas is missing. Its latest inputs are unavailable.',
+        ),
+      )
     const graph = restoreGraph(
       recipe,
       assetId,
@@ -414,17 +460,27 @@ export function App(initial: Initial) {
       return chosen && !assets[chosen]
     })
     if (missing || (!request.latest && recipe.job.images.some((id) => !assets[id])))
-      throw new Error('복원에 필요한 이미지가 없습니다. 라이브러리를 확인해 주세요.')
+      throw new Error(
+        t(
+          '복원에 필요한 이미지가 없습니다. 라이브러리를 확인해 주세요.',
+          'An image is missing. Check your library before restoring.',
+        ),
+      )
     if (destination === 'new') {
-      const name = branchName(canvases, canvas.project, title(assets[assetId]) + ' · 복원')
+      const name = branchName(canvases, canvas.project, title(assets[assetId]) + t(' · 복원', ' · Restored'))
       const branch = { ...empty(canvas.project, name), ...copyGraph(graph) }
       selectCanvas(branch.id, branch)
-      toast('새 Canvas에 복원했습니다.')
+      toast(t('새 Canvas에 복원했습니다.', 'Restored to a new canvas.'))
     } else {
       setInspector(undefined)
       paste(graph, freeSpace(now(), graph))
       fit()
-      toast('노드 ' + graph.nodes.length + '개를 추가했습니다. ⌘Z로 한 번에 취소할 수 있습니다.')
+      toast(
+        t(
+          '노드 ' + graph.nodes.length + '개를 추가했습니다. ⌘Z로 한 번에 취소할 수 있습니다.',
+          `Added ${graph.nodes.length} ${graph.nodes.length === 1 ? 'node' : 'nodes'}. Press ⌘Z to undo.`,
+        ),
+      )
     }
   }
   const onNodesChange: OnNodesChange<Block> = (changes) => {
@@ -559,12 +615,20 @@ export function App(initial: Initial) {
   return (
     <div className="app">
       <header className="topbar">
-        <button className="brand" onClick={() => open('projects')} aria-label="프로젝트 열기">
+        <button
+          className="brand"
+          onClick={() => open('projects')}
+          aria-label={t('프로젝트 열기', 'Open projects')}
+        >
           <img alt="" src="/mark.svg" />
           Nodeloom
         </button>
         <div className="divider" />
-        <button className="crumb" onClick={() => open('projects')} title="프로젝트 목록 및 이름 변경">
+        <button
+          className="crumb"
+          onClick={() => open('projects')}
+          title={t('프로젝트 목록 및 이름 변경', 'Manage and rename projects')}
+        >
           <FolderOpen />
           <span>
             {canvas.project} <i>/</i>{' '}
@@ -577,32 +641,72 @@ export function App(initial: Initial) {
           <span>{save}</span>
         </button>
         <div className="push" />
-        <button
-          className="usage"
-          onClick={() => {
-            refresh()
-            open('settings')
-          }}
-          title="설정 및 사용량"
-        >
-          현재 Canvas <b>{usd(status.costs[canvas.id] ?? 0)}</b>
-          <span aria-hidden="true">·</span>
-          이번 달 <b>{usd(status.month)}</b>
-        </button>
-        <button
-          className="icon gear"
-          onClick={() => {
-            refresh()
-            open('settings')
-          }}
-          aria-label="설정 및 사용량"
-        >
-          <Settings2 />
-        </button>
+        <label className="language-picker" title={t('인터페이스 언어', 'Interface language')}>
+          <Globe2 size={16} aria-hidden="true" />
+          <span>{t('한국어', 'English')}</span>
+          <ChevronDown size={13} aria-hidden="true" />
+          <select
+            value={locale}
+            aria-label={t('인터페이스 언어', 'Interface language')}
+            onChange={(event) => {
+              const next = event.target.value === 'en' ? 'en' : 'ko'
+              setLanguage(next)
+              setLocale(next)
+              setNotice('')
+            }}
+          >
+            <option lang="ko" value="ko">
+              한국어
+            </option>
+            <option lang="en" value="en">
+              English
+            </option>
+          </select>
+        </label>
+        {status.chatgpt ? (
+          <button
+            className="gpt-trigger"
+            onClick={openSettings}
+            title={t('ChatGPT 모델과 추론 강도 설정', 'Choose ChatGPT models and reasoning effort')}
+            aria-label={t('ChatGPT 설정', 'ChatGPT settings')}
+            aria-haspopup="dialog"
+          >
+            <span
+              className="gpt-connection"
+              data-connected={!!status.chatgpt.models.length && !status.chatgpt.error}
+            >
+              ChatGPT
+            </span>
+            <Settings2 />
+          </button>
+        ) : (
+          <>
+            <button
+              className="usage"
+              onClick={openSettings}
+              title={t('설정 및 사용량', 'Settings and usage')}
+            >
+              {t('현재 Canvas', 'This canvas')} <b>{usd(status.costs[canvas.id] ?? 0)}</b>
+              <span aria-hidden="true">·</span>
+              {t('이번 달', 'This month')} <b>{usd(status.month)}</b>
+            </button>
+            <button
+              className="icon gear"
+              onClick={openSettings}
+              aria-label={t('설정 및 사용량', 'Settings and usage')}
+            >
+              <Settings2 />
+            </button>
+          </>
+        )}
         <div className="divider" />
-        <button className="library-btn" onClick={() => open('library')} title="이미지 라이브러리">
+        <button
+          className="library-btn"
+          onClick={() => open('library')}
+          title={t('이미지 라이브러리', 'Image library')}
+        >
           <LibraryBig />
-          <span>라이브러리</span>
+          <span>{t('라이브러리', 'Library')}</span>
         </button>
         <button
           className="studio-btn"
@@ -617,15 +721,19 @@ export function App(initial: Initial) {
         {busy ? (
           <button className="stop" onClick={stop}>
             <Square fill="currentColor" />
-            실행 중단
+            {t('실행 중단', 'Stop')}
           </button>
         ) : (
           <div className="run-btn">
             <button onClick={() => ask('all')}>
               <Play fill="currentColor" />
-              전체 실행
+              {t('전체 실행', 'Run all')}
             </button>
-            <button title="실행 범위 선택" aria-label="실행 범위 선택" onClick={() => setRunMenu(!runMenu)}>
+            <button
+              title={t('실행 범위 선택', 'Choose run scope')}
+              aria-label={t('실행 범위 선택', 'Choose run scope')}
+              onClick={() => setRunMenu(!runMenu)}
+            >
               <ChevronDown />
             </button>
           </div>
@@ -690,6 +798,7 @@ export function App(initial: Initial) {
             assets,
             phase,
             status,
+            defaults: w.gpt,
             patch,
             run: (id, force) => ask('node', [id], force),
             link,
@@ -784,20 +893,25 @@ export function App(initial: Initial) {
         {!canvas.nodes.length && (
           <div className="blank">
             <Workflow />
-            <h2>첫 노드를 추가하세요</h2>
-            <p>빈 공간을 더블클릭하거나 이미지를 끌어 놓으세요.</p>
+            <h2>{t('첫 노드를 추가하세요', 'Add your first node')}</h2>
+            <p>
+              {t(
+                '빈 공간을 더블클릭하거나 이미지를 끌어 놓으세요.',
+                'Double-click the canvas or drop an image here.',
+              )}
+            </p>
             <button className="solid" onClick={() => open('library')}>
-              라이브러리에서 선택
+              {t('라이브러리에서 선택', 'Choose from library')}
             </button>
           </div>
         )}
-        {dropState && <div className="drop">이미지를 여기에 놓으세요</div>}
+        {dropState && <div className="drop">{t('이미지를 여기에 놓으세요', 'Drop images here')}</div>}
       </main>
       <div className="dock toolbar">
         <button
-          title="노드 추가"
+          title={t('노드 추가', 'Add node')}
           className="add"
-          aria-label="노드 추가"
+          aria-label={t('노드 추가', 'Add node')}
           onClick={(e) => pop({ x: e.clientX, y: e.clientY })}
         >
           <Plus />
@@ -818,72 +932,92 @@ export function App(initial: Initial) {
           )
         })}
         <span className="divider" />
-        <button title="자동 정렬" onClick={autoLayout}>
+        <button title={t('자동 정렬', 'Auto arrange')} onClick={autoLayout}>
           <Workflow />
         </button>
-        <button title="템플릿 저장" disabled={!canvas.nodes.length} onClick={() => open('template')}>
+        <button
+          title={t('템플릿 저장', 'Save template')}
+          disabled={!canvas.nodes.length}
+          onClick={() => open('template')}
+        >
           <Save />
         </button>
       </div>
       <div className="dock tools-left">
-        <button title="선택 도구" className={!pan ? 'current' : ''} onClick={() => setPan(false)}>
+        <button
+          title={t('선택 도구', 'Select')}
+          className={!pan ? 'current' : ''}
+          onClick={() => setPan(false)}
+        >
           <MousePointer2 />
         </button>
-        <button title="이동 도구" className={pan ? 'current' : ''} onClick={() => setPan(true)}>
+        <button title={t('이동 도구', 'Pan')} className={pan ? 'current' : ''} onClick={() => setPan(true)}>
           <Hand />
         </button>
         <span className="divider" />
-        <button title="실행 취소" disabled={!undo.current.length || busy} onClick={() => history(false)}>
+        <button
+          title={t('실행 취소', 'Undo')}
+          disabled={!undo.current.length || busy}
+          onClick={() => history(false)}
+        >
           <Undo2 />
         </button>
-        <button title="다시 실행" disabled={!redo.current.length || busy} onClick={() => history(true)}>
+        <button
+          title={t('다시 실행', 'Redo')}
+          disabled={!redo.current.length || busy}
+          onClick={() => history(true)}
+        >
           <Redo2 />
         </button>
       </div>
       <div className="dock tools-right">
-        <button title="축소" onClick={() => flow.zoomOut()}>
+        <button title={t('축소', 'Zoom out')} onClick={() => flow.zoomOut()}>
           <Minus />
         </button>
-        <button className="percent" title="100%로 보기" onClick={() => flow.zoomTo(1)}>
+        <button className="percent" title={t('100%로 보기', 'Actual size')} onClick={() => flow.zoomTo(1)}>
           {Math.round(zoom * 100)}%
         </button>
-        <button title="확대" onClick={() => flow.zoomIn()}>
+        <button title={t('확대', 'Zoom in')} onClick={() => flow.zoomIn()}>
           <Plus />
         </button>
         <span className="divider" />
-        <button title="화면 맞춤" onClick={fit}>
+        <button title={t('화면 맞춤', 'Fit to view')} onClick={fit}>
           <Maximize />
         </button>
-        <button title="단축키" onClick={() => open('help')}>
+        <button title={t('단축키', 'Keyboard shortcuts')} onClick={() => open('help')}>
           <HelpCircle />
         </button>
       </div>
       {current.length > 0 && !busy && !panel && !inspector && (
         <div className="dock selection">
-          <button title="선택 영역 실행" onClick={() => ask('selected')}>
+          <button title={t('선택 영역 실행', 'Run selection')} onClick={() => ask('selected')}>
             <Play />
           </button>
-          <button title="선택 복제" onClick={duplicate}>
+          <button title={t('선택 복제', 'Duplicate selection')} onClick={duplicate}>
             <Copy />
           </button>
-          <button title="그룹화" onClick={() => newBlock('group')}>
+          <button title={t('그룹화', 'Group')} onClick={() => newBlock('group')}>
             <Frame />
           </button>
           {current.length === 1 && current[0].data.kind === 'group' && (
-            <button title="그룹 해제" onClick={() => remove([current[0].id])}>
+            <button title={t('그룹 해제', 'Ungroup')} onClick={() => remove([current[0].id])}>
               <Ungroup />
             </button>
           )}
-          <button title="삭제" onClick={() => remove(current.map((n) => n.id))}>
+          <button title={t('삭제', 'Delete')} onClick={() => remove(current.map((n) => n.id))}>
             <Trash2 />
           </button>
         </div>
       )}
       {choosing && (
         <div className="dock selection choose">
-          다음 단계에 사용할 이미지를 선택하세요
+          {t('다음 단계에 사용할 이미지를 선택하세요', 'Choose an image to continue')}
           {choosing.ids.map((id, i) => (
-            <button key={i} onClick={() => resume(id)} title={i + 1 + '번으로 계속'}>
+            <button
+              key={i}
+              onClick={() => resume(id)}
+              title={t(i + 1 + '번으로 계속', 'Continue with image ' + (i + 1))}
+            >
               <img width="34" height="34" src={assets[id]?.thumb} alt={String(i + 1)} />
             </button>
           ))}
@@ -915,15 +1049,15 @@ export function App(initial: Initial) {
           <hr />
           <button disabled={busy} onClick={() => open('versions')}>
             <History />
-            Canvas 버전
+            {t('Canvas 버전', 'Canvas versions')}
           </button>
           <button onClick={() => open('template')}>
             <Layers3 />
-            템플릿 저장
+            {t('템플릿 저장', 'Save template')}
           </button>
           <button onClick={() => open('projects')}>
             <FilePlus />
-            Canvas 관리
+            {t('Canvas 관리', 'Manage canvases')}
           </button>
         </div>
       )}
@@ -945,18 +1079,18 @@ export function App(initial: Initial) {
                 }}
               >
                 <Copy />
-                복제
+                {t('복제', 'Duplicate')}
               </button>
               <button onClick={() => remove([focusMenu.id])}>
                 <Trash2 />
-                삭제
+                {t('삭제', 'Delete')}
               </button>
             </>
           ) : (
             <>
               <input
                 autoFocus
-                placeholder="노드 검색"
+                placeholder={t('노드 검색', 'Search nodes')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => {
@@ -974,7 +1108,7 @@ export function App(initial: Initial) {
                   </button>
                 )
               })}
-              {!allowed.length && <p>추가할 노드가 없습니다.</p>}
+              {!allowed.length && <p>{t('추가할 노드가 없습니다.', 'No matching nodes.')}</p>}
             </>
           )}
         </div>
@@ -1035,7 +1169,19 @@ export function App(initial: Initial) {
           update={(a) => addAssets([a])}
         />
       )}
-      {panel === 'settings' && <Settings status={status} canvas={canvas} close={close} />}
+      {panel === 'settings' && (
+        <Settings
+          status={status}
+          canvas={canvas}
+          close={close}
+          refresh={refresh}
+          defaults={w.gpt}
+          setDefaults={(gpt) => {
+            modified()
+            change({ ...latest.current, gpt })
+          }}
+        />
+      )}
       {panel === 'template' && (
         <SaveTemplate
           count={selected.length || canvas.nodes.length}
@@ -1049,53 +1195,80 @@ export function App(initial: Initial) {
             )
             change({ ...w, templates: [...w.templates, { ...graph, id: uid(), name }] })
             close()
-            toast('프로젝트 메뉴에서 템플릿을 불러올 수 있습니다.')
+            toast(
+              t(
+                '프로젝트 메뉴에서 템플릿을 불러올 수 있습니다.',
+                'Open the Projects menu to use this template.',
+              ),
+            )
           }}
         />
       )}
       {panel === 'help' && (
-        <Dialog title="Canvas 사용법" close={close}>
+        <Dialog title={t('Canvas 사용법', 'Canvas shortcuts')} close={close}>
           <p>
-            빈 공간을 더블클릭하거나 노드의 포트를 빈 곳으로 끌어 새 노드를 연결하세요. 연결선을 더블클릭하면
-            해제됩니다.
-          </p>
-          <p>노드 이름을 두 번 클릭해 바꿉니다. 프롬프트에 @를 입력하면 이미지를 검색해 바로 연결합니다.</p>
-          <p>
-            Result Studio에서 생성 결과의 입력과 연결을 복원할 수 있습니다. Canvas 버전 탭에서는 전체 작업을
-            저장하고 새 Canvas로 열 수 있습니다.
+            {t(
+              '빈 공간을 더블클릭하거나 노드의 포트를 빈 곳으로 끌어 새 노드를 연결하세요. 연결선을 더블클릭하면 해제됩니다.',
+              'Double-click the canvas to add a node. Drag from a port to empty space to connect a new node. Double-click a connection to remove it.',
+            )}
           </p>
           <p>
-            영역을 드래그해 선택하고 Space를 누른 채 드래그해 이동합니다. 트랙패드로 이동하고 핀치나 마우스
-            휠로 확대·축소합니다.
+            {t(
+              '노드 이름을 두 번 클릭해 바꿉니다. 프롬프트에 @를 입력하면 이미지를 검색해 바로 연결합니다.',
+              'Double-click a node title to rename it. Type @ in a prompt to find and connect an image.',
+            )}
           </p>
           <p>
-            ⌘C / ⌘V　복사 · 붙여넣기
+            {t(
+              'Result Studio에서 생성 결과의 입력과 연결을 복원할 수 있습니다. Canvas 버전 탭에서는 전체 작업을 저장하고 새 Canvas로 열 수 있습니다.',
+              'Restore inputs and connections in Result Studio. Use Canvas versions to save the entire canvas and reopen it as a copy.',
+            )}
+          </p>
+          <p>
+            {t(
+              '영역을 드래그해 선택하고 Space를 누른 채 드래그해 이동합니다. 트랙패드로 이동하고 핀치나 마우스 휠로 확대·축소합니다.',
+              'Drag to select. Hold Space and drag to pan, or scroll with the trackpad. Pinch or turn the mouse wheel to zoom.',
+            )}
+          </p>
+          <p>
+            {t('⌘C / ⌘V\u3000복사 · 붙여넣기', '⌘C / ⌘V\u3000Copy · Paste')}
             <br />
-            ⌘D / Option 드래그　복제
+            {t('⌘D / Option 드래그\u3000복제', '⌘D / Option-drag\u3000Duplicate')}
             <br />
-            ⌘G　그룹화
+            {t('⌘G\u3000그룹화', '⌘G\u3000Group')}
             <br />
-            ⌘Enter　선택 영역 실행
+            {t('⌘Enter\u3000선택 영역 실행', '⌘Enter\u3000Run selection')}
             <br />
-            ⌘Z / ⇧⌘Z　실행 취소 · 다시 실행
+            {t('⌘Z / ⇧⌘Z\u3000실행 취소 · 다시 실행', '⌘Z / ⇧⌘Z\u3000Undo · Redo')}
             <br />
-            F　화면 맞춤
+            {t('F\u3000화면 맞춤', 'F\u3000Fit to view')}
           </p>
         </Dialog>
       )}
       {panel === 'run' && proposal && (
         <Dialog modal title={commands[proposal.options.scope]} close={close}>
           <p>
-            예상 요청 {proposal.count.requests}건 · 생성 {proposal.count.images}장 · 약{' '}
-            {usd(proposal.count.cost)}
+            {t(
+              `예상 요청 ${proposal.count.requests}건 · 생성 ${proposal.count.images}장`,
+              `Estimated requests ${proposal.count.requests} · Images ${proposal.count.images}`,
+            )}
+            {!status.chatgpt && t(' · 약 ', ' · About ') + usd(proposal.count.cost)}
           </p>
           <p>
-            {proposal.count.cost > 0
-              ? 'OpenAI에 입력한 텍스트와 연결한 이미지를 보냅니다. 실제 비용은 입력과 응답에 따라 달라집니다.'
-              : 'Mac에서 처리합니다.'}
+            {proposal.count.cost === 0
+              ? t('Mac에서 처리합니다.', 'This runs locally on your Mac.')
+              : status.chatgpt
+                ? t(
+                    'OpenAI에 프롬프트와 연결한 이미지를 보냅니다. ChatGPT 구독 한도를 사용하며 유료 API로 전환하지 않습니다.',
+                    'Your prompt and connected images will go to OpenAI using your ChatGPT allowance. Nodeloom will never switch to API billing automatically.',
+                  )
+                : t(
+                    'OpenAI에 입력한 텍스트와 연결한 이미지를 보냅니다. 실제 비용은 입력과 응답에 따라 달라집니다.',
+                    'Your text and connected images will go to OpenAI. Charges depend on the input and response.',
+                  )}
           </p>
           <button className="solid" onClick={confirm}>
-            실행
+            {t('실행', 'Run')}
           </button>
         </Dialog>
       )}
@@ -1109,6 +1282,7 @@ export function App(initial: Initial) {
             </button>
             <button
               className="icon"
+              aria-label={t('다운로드', 'Download')}
               onClick={(e) => {
                 e.stopPropagation()
                 download(asset.id)
@@ -1116,7 +1290,7 @@ export function App(initial: Initial) {
             >
               <Download />
             </button>
-            <button className="icon">
+            <button className="icon" aria-label={t('닫기', 'Close')}>
               <X />
             </button>
           </div>

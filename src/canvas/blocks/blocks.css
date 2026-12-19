@@ -356,7 +356,7 @@
 }
 .nl-editor:focus-within,
 .nl-block .nl-text:focus,
-.nl-row .nl-field:focus-within {
+.nl-block .nl-field:focus-within {
   border-color: #8b78c8;
 }
 .nl-block .nl-text,
@@ -543,6 +543,28 @@
 }
 .nl-row .nl-quality {
   width: 94px;
+}
+.nl-row .nl-quality:lang(en) {
+  width: 104px;
+}
+.nl-gpt-image {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 6px;
+}
+.nl-block .gpt-picker {
+  grid-column: 1 / -1;
+  column-gap: 6px;
+}
+.nl-block .gpt-picker:lang(en) {
+  grid-template-columns: minmax(0, 1fr) 136px;
+}
+.nl-block .gpt-picker .gpt-field select {
+  height: 30px;
+  border-radius: 7px;
+  font-size: 12px;
+  background: #2c2c31;
+  padding: 0 22px 0 7px;
 }
 .nl-segments {
   background: var(--nl-inset);

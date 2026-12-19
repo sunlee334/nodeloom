@@ -1,6 +1,7 @@
 import { AtSign, FileOutput, Link2, Plus } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Block } from '../../../shared/model'
+import { t } from '../../i18n'
 import { canLink } from '../engine'
 import { mentionIds, promptTokens } from '../mentions'
 import { useBlocks, type BodyProps } from './context'
@@ -74,7 +75,7 @@ export function PromptEditor({ id, data }: BodyProps) {
     }
     for (const tag of root.querySelectorAll<HTMLElement>('[data-ref]')) {
       const source = images.find((n) => n.id === tag.dataset.ref)
-      tag.textContent = '@' + (source?.data.title || '삭제된 이미지')
+      tag.textContent = '@' + (source?.data.title || t('삭제된 이미지', 'Deleted image'))
       tag.classList.toggle('nl-disconnected', !source || !connected.has(source.id))
     }
   })
@@ -120,12 +121,15 @@ export function PromptEditor({ id, data }: BodyProps) {
         role="textbox"
         contentEditable
         suppressContentEditableWarning
-        aria-label={prompt ? '공통 프롬프트' : '장면 설명'}
+        aria-label={prompt ? t('공통 프롬프트', 'Shared prompt') : t('장면 설명', 'Scene description')}
         aria-multiline
         data-placeholder={
           prompt
-            ? '공통 프롬프트를 작성하세요. @로 이미지를 참조합니다.'
-            : '원하는 장면을 입력하세요. @로 이미지 참조'
+            ? t(
+                '공통 프롬프트를 작성하세요. @로 이미지를 참조합니다.',
+                'Write a shared prompt. Use @ to reference an image.',
+              )
+            : t('원하는 장면을 입력하세요. @로 이미지 참조', 'Describe a scene. Use @ to reference an image.')
         }
         className="nl-edit nowheel"
         spellCheck={false}
@@ -164,7 +168,11 @@ export function PromptEditor({ id, data }: BodyProps) {
       {preview && assets[preview] && (
         <img className="nl-tip" src={assets[preview].thumb} alt={assets[preview].name} />
       )}
-      {missing && <small className="nl-alert">참조 이미지의 연결을 확인하세요.</small>}
+      {missing && (
+        <small className="nl-alert">
+          {t('참조 이미지의 연결을 확인하세요.', 'Check the links to your reference images.')}
+        </small>
+      )}
       <div className="nl-inline-tools">
         <button
           onMouseDown={(e) => e.preventDefault()}
@@ -172,27 +180,27 @@ export function PromptEditor({ id, data }: BodyProps) {
             editor.current?.focus()
             document.execCommand('insertText', false, '@')
           }}
-          title="이미지 멘션"
-          aria-label="이미지 멘션"
+          title={t('이미지 멘션', 'Mention an image')}
+          aria-label={t('이미지 멘션', 'Mention an image')}
         >
           <AtSign size={15} />
         </button>
-        <button onClick={() => library(id)} title="레퍼런스 추가">
+        <button onClick={() => library(id)} title={t('레퍼런스 추가', 'Add reference')}>
           <Plus size={14} />
-          레퍼런스
+          {t('레퍼런스', 'Reference')}
         </button>
         {!prompt && text && (
           <button
             onClick={() => extractPrompt(id)}
-            title="독립 Prompt로 꺼내기"
-            aria-label="독립 Prompt로 꺼내기"
+            title={t('독립 Prompt로 꺼내기', 'Extract as a Prompt node')}
+            aria-label={t('독립 Prompt로 꺼내기', 'Extract as a Prompt node')}
           >
             <FileOutput size={15} />
           </button>
         )}
       </div>
       {query && (
-        <div className="nl-options nowheel" role="listbox" aria-label="이미지 멘션">
+        <div className="nl-options nowheel" role="listbox" aria-label={t('이미지 멘션', 'Mention an image')}>
           {options.map((node, index) => {
             const asset = assets[imageId(node) ?? '']
             return (
@@ -214,7 +222,7 @@ export function PromptEditor({ id, data }: BodyProps) {
           {!options.length && (
             <button onMouseDown={(e) => e.preventDefault()} onClick={() => library(id)}>
               <Plus size={14} />
-              라이브러리에서 추가
+              {t('라이브러리에서 추가', 'Add from library')}
             </button>
           )}
         </div>

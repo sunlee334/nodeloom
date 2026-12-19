@@ -1,7 +1,7 @@
 ---- MODULE WorkspaceSave ----
-(* Source read at 7e39e31bb2d74743512195d30161feb01bebe45f plus local changes.
-   src/app/workspace.ts, blob 8866127968b82302034963503546f788a429440b.
-   useWorkspace, lines 19-61. One live tab, initially saved. Each persistent
+(* Source read at 34144de2ca11319b692b962da99b594d9a242d24 plus local changes.
+   src/app/workspace.ts, blob 3b7f18aad8d28ef1601b1127a9eb9f3e92808987.
+   useWorkspace, lines 20-67. One live tab, initially saved. Each persistent
    change has a distinct immutable identity. latest counts only those edits.
    0 means no dirty object or the initial acknowledged document.
    JS runs synchronously to each await. sending is the flush program counter.

@@ -13,6 +13,16 @@ export const kinds = [
   'group',
 ] as const
 export type Kind = (typeof kinds)[number]
+export type GPTModel = {
+  id: string
+  label: string
+  efforts: string[]
+  defaultEffort: string
+  isDefault: boolean
+  vision: boolean
+}
+export type GPTChoice = { model?: string; effort?: string }
+export type GPTDefaults = { image?: GPTChoice; text?: GPTChoice }
 export type Asset = {
   id: string
   name: string
@@ -32,6 +42,8 @@ export type Asset = {
 }
 export type Data = {
   kind: Kind
+  gpt?: GPTChoice
+  effort?: string
   title: string
   text?: string
   literalMentions?: string[]
@@ -64,7 +76,7 @@ export type Canvas = Graph & {
   versionId?: string
 }
 export type Template = Graph & { id: string; name: string }
-export type Workspace = { canvases: Canvas[]; active: string; templates: Template[] }
+export type Workspace = { canvases: Canvas[]; active: string; templates: Template[]; gpt?: GPTDefaults }
 export type Job = {
   id: string
   canvas: string
@@ -73,12 +85,14 @@ export type Job = {
   prompt: string
   images: string[]
   model?: string
+  effort?: string
   count?: number
   ratio?: string
   quality?: string
 }
 export type Reply = { assets: Asset[]; text?: string; cost?: number }
 export type Status = {
+  chatgpt?: { models: GPTModel[]; error?: string }
   key: boolean
   month: number
   costs: Record<string, number>

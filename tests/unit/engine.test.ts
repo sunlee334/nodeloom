@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { canLink, estimate, inputs, invalidate, run, type RunOptions } from '../../src/canvas/engine'
+import { canLink, estimate, inputs, invalidate, run, withModels, type RunOptions } from '../../src/canvas/engine'
+import type { RunJob } from '../../shared/history'
+import { restoreGraph } from '../../src/studio/recipes'
+import { resolveGPT } from '../../shared/gpt'
 import { copyGraph } from '../../src/canvas/graph'
 import type { Asset, Block, Canvas, Data, Job, Kind, Phase, Reply } from '../../shared/model'
 
@@ -494,4 +497,54 @@ test('All partial results belong to the exact ordered requests and stay out of t
   await task.execute(from)
   assert.deepEqual(task.jobs.slice(1).map(j => j.images), [['X'], ['Y'], ['Z'], ['b2-0']])
   assert.deepEqual(gen.data.history, ['b2-0', 'b3-0', 'b4-0', 'b1-0'])
+})
+
+const models = [
+  { id: 'gpt-z', label: 'Z', defaultEffort: 'high', efforts: ['low', 'high'], vision: true, isDefault: false },
+  { id: 'gpt-a', label: 'A', defaultEffort: 'medium', efforts: ['medium', 'high'], vision: true, isDefault: true },
+]
+
+test('GPT defaults and overrides follow the supported effort list and preserve missing models', () => {
+  assert.deepEqual(resolveGPT(models), { model: 'gpt-a', effort: 'medium' })
+  const defaults = { model: 'gpt-z', effort: 'low' }
+  assert.deepEqual(resolveGPT(models, defaults, {}), defaults)
+  assert.deepEqual(resolveGPT(models, defaults, { effort: 'high' }), { model: 'gpt-z', effort: 'high' })
+  assert.deepEqual(resolveGPT(models, defaults, { model: 'gpt-a', effort: 'low' }), {
+    model: 'gpt-a', effort: 'medium',
+  })
+  const c = canvas([generate('g', { gpt: { model: 'removed' } })])
+  assert.throws(() => estimate(withModels(c, models), all), /GPT/)
+  assert.equal(c.nodes[0].data.gpt?.model, 'removed')
+})
+
+test('GPT and effort affect request reuse independently and restore the exact effective settings', async () => {
+  const c = canvas([block('a', 'assistant', { text: 'write' }), generate('g')], ['a', 'g'])
+  const defaults = { image: { model: 'gpt-z', effort: 'low' }, text: { effort: 'high' } }
+  const task = session(c)
+  await run(withModels(c, models, defaults), all, task.hooks)
+  assert.deepEqual(task.jobs.map(j => [j.kind, j.model, j.effort]), [
+    ['assistant', 'gpt-a', 'high'], ['generate', 'gpt-z', 'low'],
+  ])
+  assert.ok(c.nodes.every(n => !n.data.model && !n.data.gpt && !n.data.effort))
+  assert.equal(estimate(withModels(c, models, defaults), all).requests, 0)
+  defaults.image.effort = 'high'
+  assert.equal(estimate(withModels(c, models, defaults), all).requests, 1)
+  await run(withModels(c, models, defaults), all, task.hooks)
+  defaults.image.model = 'gpt-a'
+  assert.equal(estimate(withModels(c, models, defaults), all).requests, 1)
+  c.nodes[1].data.gpt = { model: 'gpt-z', effort: 'high' }
+  assert.equal(estimate(withModels(c, models, defaults), all).requests, 0)
+  const original = task.jobs[1] as RunJob
+  const restored = restoreGraph(
+    { job: original, outputs: ['out'], created: 1, cost: null, hasGraph: true }, 'out', original.snapshot,
+  )
+  assert.deepEqual(restored.nodes.map(n => n.data.gpt), [
+    { model: 'gpt-a', effort: 'high' }, { model: 'gpt-z', effort: 'low' },
+  ])
+  assert.equal(estimate(withModels({ ...c, ...restored }, models, defaults), all).requests, 0)
+  const analyze = block('vision', 'analyze')
+  const local = block('local', 'upscale')
+  const [vision, upscaled] = withModels(canvas([analyze, local]), models, defaults).nodes
+  assert.equal(vision.data.effort, 'high')
+  assert.equal(upscaled, local)
 })

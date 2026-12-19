@@ -1,24 +1,31 @@
+import { t } from '../i18n'
+import { serverMessage } from '../serverMessage'
 import { useState, useRef } from 'react'
 import { useReactFlow } from '@xyflow/react'
 import { api, msg, usd } from '../api'
-import { run, estimate, type RunOptions } from './engine'
-import type { Block, Asset, Data, Status, Canvas, Scope, Phase } from '../../shared/model'
+import { run, estimate, withModels, type RunOptions } from './engine'
+import type { Block, Asset, Data, GPTDefaults, Status, Canvas, Scope, Phase } from '../../shared/model'
 type ExecutionHooks = {
   now: () => Canvas
+  defaults: () => GPTDefaults | undefined
   toast: (text: string) => void
   patch: (id: string, part: Partial<Data>, execution: boolean) => void
   open: (panel: 'run' | 'settings') => void
   close: () => void
   addAssets: (assets: Asset[]) => void
 }
-function executionInputs(canvas: Canvas) {
+function executionInputs(canvas: Canvas, subscription: boolean) {
   return JSON.stringify({
     id: canvas.id,
+    subscription,
     nodes: canvas.nodes.map(({ id, parentId, data }) => [id, parentId, data]),
     edges: canvas.edges.map(({ source, target }) => [source, target]),
   })
 }
-export function useExecution(initial: Status, { now, toast, patch, open, close, addAssets }: ExecutionHooks) {
+export function useExecution(
+  initial: Status,
+  { now, defaults, toast, patch, open, close, addAssets }: ExecutionHooks,
+) {
   const flow = useReactFlow<Block>()
   const [status, setStatus] = useState(initial)
   const current = now().nodes.filter((n) => n.selected)
@@ -32,11 +39,21 @@ export function useExecution(initial: Status, { now, toast, patch, open, close, 
     inputs: string
   }>()
   const [choosing, setChoosing] = useState<{ id: string; ids: string[] }>()
+  const refreshId = useRef(0)
   function refresh() {
+    const id = ++refreshId.current
     api
       .status()
-      .then(setStatus)
-      .catch((e) => toast(msg(e)))
+      .then((next) => {
+        if (refreshId.current === id) setStatus(next)
+      })
+      .catch((e) => {
+        if (refreshId.current === id) toast(msg(e))
+      })
+  }
+  function executionCanvas() {
+    const canvas = now()
+    return status.chatgpt ? withModels(canvas, status.chatgpt.models, defaults()) : canvas
   }
   function stop() {
     controller.current?.abort()
@@ -46,7 +63,7 @@ export function useExecution(initial: Status, { now, toast, patch, open, close, 
   function modified() {
     if (controller.current) {
       stop()
-      toast('입력이 변경되어 실행을 중단했습니다.')
+      toast(t('입력이 변경되어 실행을 중단했습니다.', 'Inputs changed. The run has stopped.'))
     }
     setPhase({})
   }
@@ -55,15 +72,32 @@ export function useExecution(initial: Status, { now, toast, patch, open, close, 
     if (controller.current) return
     const options = { scope, ids, force }
     try {
-      const snapshot = now()
+      const snapshot = executionCanvas()
       const count = estimate(snapshot, options)
-      if (count.cost > 0 && !status.key) {
+      if (count.cost > 0 && status.chatgpt && !status.chatgpt.models.length) {
         open('settings')
-        toast('예상 생성 ' + count.images + '장 · 약 ' + usd(count.cost) + ' · API 키가 필요합니다.')
+        toast(
+          status.chatgpt.error
+            ? serverMessage(status.chatgpt.error)
+            : t(
+                'ChatGPT 연결을 확인하고 모델을 새로고침하세요.',
+                'Check your ChatGPT connection and refresh the models.',
+              ),
+        )
+        return
+      }
+      if (count.cost > 0 && !status.chatgpt && !status.key) {
+        open('settings')
+        toast(
+          t(
+            '예상 생성 ' + count.images + '장 · 약 ' + usd(count.cost) + ' · API 키가 필요합니다.',
+            'Images ' + count.images + ' · About ' + usd(count.cost) + ' · API key required.',
+          ),
+        )
         return
       }
       if (count.cost > 0 || count.requests > 1) {
-        setProposal({ options, count, inputs: executionInputs(snapshot) })
+        setProposal({ options, count, inputs: executionInputs(snapshot, !!status.chatgpt) })
         open('run')
       } else void execute(snapshot, options)
     } catch (e) {
@@ -72,10 +106,23 @@ export function useExecution(initial: Status, { now, toast, patch, open, close, 
   }
   function confirm() {
     if (!proposal) return
-    const snapshot = now()
-    if (proposal.inputs !== executionInputs(snapshot)) {
+    const snapshot = executionCanvas()
+    if (
+      proposal.inputs !== executionInputs(snapshot, !!status.chatgpt) ||
+      (proposal.count.cost > 0 && status.chatgpt && !status.chatgpt.models.length)
+    ) {
       close()
-      toast('입력이 변경되었습니다. 실행 전에 예상 비용을 다시 확인해 주세요.')
+      toast(
+        status.chatgpt
+          ? t(
+              '모델 또는 입력이 변경되었습니다. 실행 설정을 다시 확인하세요.',
+              'The model or inputs changed. Review the run settings again.',
+            )
+          : t(
+              '입력이 변경되었습니다. 실행 전에 예상 비용을 다시 확인해 주세요.',
+              'Inputs changed. Review the estimate before running.',
+            ),
+      )
       return
     }
     void execute(snapshot, proposal.options)
@@ -95,7 +142,7 @@ export function useExecution(initial: Status, { now, toast, patch, open, close, 
         job: async (req) => {
           const reply = await api.job(req, ac.signal)
           addAssets(reply.assets)
-          refresh()
+          if (!status.chatgpt) refresh()
           return reply
         },
         choose: (id, ids) =>
@@ -106,16 +153,27 @@ export function useExecution(initial: Status, { now, toast, patch, open, close, 
             if (n) void flow.fitView({ nodes: [n], maxZoom: 1, padding: 0.12, duration: 200 })
           }),
       })
-      toast('실행이 완료되었습니다.')
+      toast(t('실행이 완료되었습니다.', 'Run complete.'))
     } catch (e) {
-      if (ac.signal.aborted) toast('실행을 중단했습니다. 전송된 요청에는 비용이 발생할 수 있습니다.')
+      if (ac.signal.aborted)
+        toast(
+          status.chatgpt
+            ? t(
+                '실행을 중단했습니다. 보낸 요청은 구독 사용량에 포함될 수 있습니다.',
+                'Run stopped. Sent requests may count toward your ChatGPT allowance.',
+              )
+            : t(
+                '실행을 중단했습니다. 전송된 요청에는 비용이 발생할 수 있습니다.',
+                'Run stopped. Sent requests may still incur charges.',
+              ),
+        )
       else toast(msg(e))
     } finally {
       choice.current = undefined
       setChoosing(undefined)
       setBusy(false)
       controller.current = null
-      refresh()
+      if (!status.chatgpt || ac.signal.aborted) refresh()
     }
   }
   function resume(assetId: string) {

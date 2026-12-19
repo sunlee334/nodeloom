@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, byId, msg } from '../api'
+import { t } from '../i18n'
 import { example } from '../canvas/graph'
 import type { Workspace, Asset, Canvas, Graph, Status } from '../../shared/model'
 
@@ -19,7 +20,12 @@ export const active = (w: Workspace) => w.canvases.find((c) => c.id === w.active
 export function useWorkspace(initial: Workspace) {
   const [value, setValue] = useState(initial)
   const latest = useRef(value)
-  const [save, setSave] = useState('저장됨')
+  const [state, setSave] = useState<'saved' | 'saving' | 'failed'>('saved')
+  const save = {
+    saved: t('저장됨', 'Saved'),
+    saving: t('저장 중', 'Saving'),
+    failed: t('저장 실패 · 다시 시도', 'Save failed · Retry'),
+  }[state]
   const dirty = useRef<Workspace | null>(null)
   const sending = useRef(false)
   const timer = useRef(0)
@@ -32,9 +38,9 @@ export function useWorkspace(initial: Workspace) {
         await api.save(snapshot)
         if (snapshot === dirty.current) dirty.current = null
       }
-      setSave('저장됨')
+      setSave('saved')
     } catch (e) {
-      setSave('저장 실패 · 다시 시도')
+      setSave('failed')
       console.error(msg(e))
     } finally {
       sending.current = false
@@ -45,7 +51,7 @@ export function useWorkspace(initial: Workspace) {
     setValue(w)
     if (!persist) return
     dirty.current = w
-    setSave('저장 중')
+    setSave('saving')
     clearTimeout(timer.current)
     timer.current = window.setTimeout(flush, 180)
   }

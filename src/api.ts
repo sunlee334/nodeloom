@@ -1,13 +1,15 @@
+import { t } from './i18n'
+import { serverMessage } from './serverMessage'
 import type { HistoryIndex, CanvasVersion, RunJob, RunSnapshot, VersionInput } from '../shared/history'
 import type { Asset, Canvas, Status, Workspace, Reply, Template } from '../shared/model'
 import { kinds } from '../shared/model'
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch('/api/' + path, init)
   const data = await response.json().catch(() => {
-    if (response.ok) throw new Error('로컬 서버 응답을 읽을 수 없습니다.')
+    if (response.ok) throw new Error(t('로컬 서버 응답을 읽을 수 없습니다.', 'Could not read the local server response.'))
   })
   if (!response.ok)
-    throw new Error(data?.error || '로컬 서버에 연결할 수 없습니다. (' + response.status + ')')
+    throw new Error(data?.error ? serverMessage(data.error) : t('로컬 서버에 연결할 수 없습니다.', 'Could not reach the local server.') + ' (' + response.status + ')')
   return data
 }
 const json = (method: string, data: unknown, headers?: Record<string, string>) => ({
@@ -34,13 +36,14 @@ async function getWorkspace() {
     !Array.isArray(w?.canvases) || !w.canvases.every((c) => hasGraph(c) && typeof c.project === 'string') ||
     !w.canvases.some((c) => c.id === w.active) ||
     !Array.isArray(w.templates) || !w.templates.every(hasGraph)
-  ) throw new Error('저장된 작업공간의 형식을 확인할 수 없습니다.')
+  ) throw new Error(t('저장된 작업공간의 형식을 확인할 수 없습니다.', 'The saved workspace format is invalid.'))
   return w
 }
 export type Usage = {
   id: string
   created: number
   model: string
+  effort?: string
   prompt: string
   images: string[]
   cost: number | null
@@ -70,7 +73,7 @@ export const api = {
 }
 export const msg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 export const usd = (n?: number | null) =>
-  n == null ? '확인 불가' : '$' + n.toFixed(n > 0 && n < 0.01 ? 5 : 2)
+  n == null ? t('확인 불가', 'Unknown') : '$' + n.toFixed(n > 0 && n < 0.01 ? 5 : 2)
 export const uid = () => crypto.randomUUID()
 export const byId = (assets: Asset[]): Record<string, Asset> =>
   Object.fromEntries(assets.map((a) => [a.id, a]))

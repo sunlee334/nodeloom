@@ -1,4 +1,6 @@
-import type { Block, Canvas, Data, Graph, Job, Kind, Phase, Reply, Scope } from '../../shared/model'
+import { t } from '../i18n'
+import type { Block, Canvas, Data, GPTDefaults, GPTModel, Graph, Job, Kind, Phase, Reply, Scope } from '../../shared/model'
+import { resolveGPT } from '../../shared/gpt'
 import type { RunJob } from '../../shared/history'
 import { promptTokens } from './mentions'
 import { nodeCatalog } from './nodeTypes'
@@ -13,6 +15,17 @@ type Hooks = {
   choose: (id: string, ids: string[]) => Promise<string>
 }
 type Request = Omit<Job, 'id' | 'canvas' | 'node'>
+
+export function withModels(canvas: Canvas, models: GPTModel[], defaults?: GPTDefaults): Canvas {
+  if (!models.length) return canvas
+  const nodes = canvas.nodes.map(node => {
+    const { data } = node
+    if (!['generate', 'assistant', 'analyze'].includes(data.kind)) return node
+    const choice = resolveGPT(models, data.kind === 'generate' ? defaults?.image : defaults?.text, data.gpt)
+    return { ...node, data: { ...data, ...choice } }
+  })
+  return { ...canvas, nodes }
+}
 
 function compatible(source: Kind, target: Kind) {
   const { output } = nodeCatalog[source]
@@ -94,14 +107,14 @@ function order(options: RunOptions, { graph, nodes, parents }: Index) {
   for (const { source, target } of graph.edges) {
     const a = nodes.get(source)
     const b = nodes.get(target)
-    if (!a || !b) throw new Error('삭제된 노드의 연결선을 확인해 주세요.')
-    if (!compatible(a.data.kind, b.data.kind)) throw new InputError(b, '연결할 수 없는 입력입니다.')
+    if (!a || !b) throw new Error(t('삭제된 노드의 연결선을 확인해 주세요.', 'Check for connections to deleted nodes.'))
+    if (!compatible(a.data.kind, b.data.kind)) throw new InputError(b, t('연결할 수 없는 입력입니다.', 'This input is incompatible.'))
   }
   const visiting = new Set<string>()
   const done = new Set<string>()
   const result: Block[] = []
   function visit(node: Block) {
-    if (visiting.has(node.id)) throw new InputError(node, '순환 연결을 해제해 주세요.')
+    if (visiting.has(node.id)) throw new InputError(node, t('순환 연결을 해제해 주세요.', 'Remove the loop in the graph.'))
     if (done.has(node.id)) return
     visiting.add(node.id)
     for (const parent of parents.get(node.id) ?? []) visit(parent)
@@ -110,7 +123,7 @@ function order(options: RunOptions, { graph, nodes, parents }: Index) {
     if (wanted.has(node.id) && !['group', 'note'].includes(node.data.kind)) result.push(node)
   }
   for (const node of nodes.values()) visit(node)
-  if (!result.length) throw new Error('실행할 노드를 선택해 주세요.')
+  if (!result.length) throw new Error(t('실행할 노드를 선택해 주세요.', 'Select nodes to run.'))
   return result
 }
 
@@ -155,11 +168,11 @@ function collect({ parents, pendingChoices }: Index, target: Block, strict: bool
       if (kind === 'prompt' || kind === 'merge') {
         read(parent)
       } else if (nodeCatalog[kind].output === 'text') {
-        if (strict && !resultText) throw new InputError(parent, '먼저 이 노드를 실행해 주세요.')
+        if (strict && !resultText) throw new InputError(parent, t('먼저 이 노드를 실행해 주세요.', 'Run this node first.'))
         if (resultText) parts.push([{ text: resultText }])
       } else {
         const ids = outgoing(parent, parents, choices)
-        if (strict && !ids.length) throw new InputError(parent, '먼저 이미지를 추가하거나 결과를 선택해 주세요.')
+        if (strict && !ids.length) throw new InputError(parent, t('먼저 이미지를 추가하거나 결과를 선택해 주세요.', 'Add an image or select a result first.'))
         refs.set(parent.id, { source: parent, ids })
       }
     }
@@ -170,7 +183,7 @@ function collect({ parents, pendingChoices }: Index, target: Block, strict: bool
     if (strict) {
       for (const { id } of tokens) {
         if (id && !incoming.some(parent => parent.id === id && nodeCatalog[parent.data.kind].output === 'image')) {
-          throw new InputError(node, '이미지 멘션의 연결이 끊어졌습니다. 다시 연결해 주세요.')
+          throw new InputError(node, t('이미지 멘션의 연결이 끊어졌습니다. 다시 연결해 주세요.', 'Reconnect the image mentioned in the prompt.'))
         }
       }
     }
@@ -182,7 +195,7 @@ function collect({ parents, pendingChoices }: Index, target: Block, strict: bool
   if (pin) {
     const ref = ordered.find(({ source, ids }) => isBatchSource(source.data) && ids.includes(pin))
     if (ref) ref.ids = [pin]
-    else if (strict) throw new InputError(target, '복원한 입력 이미지가 변경되었습니다. 입력 고정을 해제해 주세요.')
+    else if (strict) throw new InputError(target, t('복원한 입력 이미지가 변경되었습니다. 입력 고정을 해제해 주세요.', 'The restored input image has changed. Unpin the input.'))
   }
   return { refs: ordered, parts }
 }
@@ -231,9 +244,9 @@ function prepare(context: Index, node: Block, force = false, widths = new Map<st
   const { text, images } = compile(content)
   const change: Partial<Data> = { stale: false }
   const jobs: Request[] = []
-  if (kind === 'image' && !data.assetId) throw new InputError(node, '이미지를 추가해 주세요.')
+  if (kind === 'image' && !data.assetId) throw new InputError(node, t('이미지를 추가해 주세요.', 'Add an image.'))
   if (['compare', 'upscale', 'analyze', 'output'].includes(kind) && !images.length) {
-    throw new InputError(node, '이미지를 연결해 주세요.')
+    throw new InputError(node, t('이미지를 연결해 주세요.', 'Connect an image.'))
   }
   if (kind === 'merge') change.resultText = text
   if (kind === 'output' || kind === 'compare') {
@@ -246,25 +259,25 @@ function prepare(context: Index, node: Block, force = false, widths = new Map<st
   }
   const count = data.count ?? 1
   if (kind === 'generate' && (!Number.isInteger(count) || count < 1 || count > 10)) {
-    throw new InputError(node, '생성 수는 1장부터 10장까지 선택해 주세요.')
+    throw new InputError(node, t('생성 수는 1장부터 10장까지 선택해 주세요.', 'Choose between 1 and 10 images.'))
   }
   if ((kind === 'generate' || kind === 'assistant') && !content.parts.length) {
-    throw new InputError(node, '프롬프트를 입력해 주세요.')
+    throw new InputError(node, t('프롬프트를 입력해 주세요.', 'Enter a prompt.'))
   }
   const variable = content.refs.filter(({ source }) =>
     isBatchSource(source.data) || (widths.get(source.id) ?? 1) > 1)
   if (kind !== 'assistant' && variable.length > 1) {
-    throw new InputError(node, '여러 All 출력을 함께 쓸 수 없습니다. 한 곳을 제외하고 한 장씩 선택해 주세요.')
+    throw new InputError(node, t('여러 All 출력을 함께 쓸 수 없습니다. 한 곳을 제외하고 한 장씩 선택해 주세요.', 'Only one input can use All. Select a single image for each other input.'))
   }
   const stream = kind === 'assistant' ? undefined : variable[0]
   const repeat = stream ? widths.get(stream.source.id) ?? 1 : 1
   function add(input: ReturnType<typeof compile>) {
     const prompt = kind === 'upscale' ? '' : input.text
     const images = kind === 'assistant' ? [] : input.images
-    if (kind === 'upscale' && images.length !== 1) throw new InputError(node, '확대할 이미지를 한 장씩 연결해 주세요.')
-    if (images.length > 16) throw new InputError(node, '한 번에 최대 16장의 이미지를 사용할 수 있습니다.')
-    if (prompt.length > 32000) throw new InputError(node, '프롬프트는 32,000자까지 입력할 수 있습니다.')
-    const base = { prompt, images, model: data.model }
+    if (kind === 'upscale' && images.length !== 1) throw new InputError(node, t('확대할 이미지를 한 장씩 연결해 주세요.', 'Connect one image at a time for upscaling.'))
+    if (images.length > 16) throw new InputError(node, t('한 번에 최대 16장의 이미지를 사용할 수 있습니다.', 'Use up to 16 images per request.'))
+    if (prompt.length > 32000) throw new InputError(node, t('프롬프트는 32,000자까지 입력할 수 있습니다.', 'Keep the prompt within 32,000 characters.'))
+    const base = { prompt, images, model: data.model, ...(data.effort && { effort: data.effort }) }
     if (kind === 'generate') {
       jobs.push({ ...base, kind, count, quality: data.quality ?? 'medium', ratio: data.ratio ?? '1:1' })
     } else if (kind === 'assistant' || kind === 'analyze' || kind === 'upscale') {
@@ -282,6 +295,7 @@ function prepare(context: Index, node: Block, force = false, widths = new Map<st
   if (!force && !completed.length && hasResult && (data.sample ? !data.stale : signature === data.signature)) {
     return { change, jobs: [], repeat: 1 }
   }
+  if (data.effort === '') throw new InputError(node, t('선택한 GPT가 목록에 없습니다. 모델을 다시 선택하세요.', 'The selected GPT is unavailable. Choose another model.'))
   return {
     change: { ...change, signature, sample: false, partial: undefined },
     jobs: jobs.slice(completed.length), repeat, completed, stream
@@ -296,7 +310,7 @@ export function restoredSignature(graph: Graph, target: Block, job: Job) {
     request.prompt.trim() !== job.prompt.trim() ||
     request.images.length !== job.images.length ||
     request.images.some((id, i) => id !== job.images[i])
-  ) throw new Error('사용한 입력과 저장된 경로가 다릅니다. 생성 설정만 복원해 주세요.')
+  ) throw new Error(t('사용한 입력과 저장된 경로가 다릅니다. 생성 설정만 복원해 주세요.', 'The inputs differ from the saved workflow. Restore settings only.'))
   return change.signature
 }
 
@@ -329,7 +343,7 @@ export function estimate(graph: Graph, options: RunOptions) {
       total.cost += estimateJob(job) * repeat
     }
     if (!Number.isSafeInteger(total.images) || !Number.isSafeInteger(total.requests)) {
-      throw new InputError(node, '예상 작업 수가 너무 많습니다. All 출력을 줄여 주세요.')
+      throw new InputError(node, t('예상 작업 수가 너무 많습니다. All 출력을 줄여 주세요.', 'Too many tasks. Reduce the number of All outputs.'))
     }
     // Represent an unknown batch by one distinct input and its multiplicity.
     const pending = `\0${node.id}`
@@ -365,7 +379,7 @@ const running = new Set<string>()
 export async function run(canvas: Canvas, options: RunOptions, hooks: Hooks): Promise<void> {
   const { signal, phase } = hooks
   signal.throwIfAborted()
-  if (running.has(canvas.id)) throw new Error('이 캔버스에서 이미 실행 중입니다.')
+  if (running.has(canvas.id)) throw new Error(t('이 캔버스에서 이미 실행 중입니다.', 'This canvas is already running.'))
   const graph = structuredClone({ nodes: canvas.nodes, edges: canvas.edges })
   const { project, name: canvasName } = canvas
   const context = index(graph)
@@ -404,10 +418,10 @@ export async function run(canvas: Canvas, options: RunOptions, hooks: Hooks): Pr
         })
         signal.throwIfAborted()
         if (imageJob) {
-          if (!reply.assets.length) throw new Error('이미지를 받지 못했습니다.')
+          if (!reply.assets.length) throw new Error(t('이미지를 받지 못했습니다.', 'No image was returned.'))
           outputs.push(reply.assets.map(asset => asset.id))
         } else {
-          if (!reply.text?.trim()) throw new Error('텍스트를 받지 못했습니다.')
+          if (!reply.text?.trim()) throw new Error(t('텍스트를 받지 못했습니다.', 'No text was returned.'))
           outputs.push([reply.text])
         }
         if (job !== jobs.at(-1) && change.signature) {
@@ -436,7 +450,7 @@ export async function run(canvas: Canvas, options: RunOptions, hooks: Hooks): Pr
         const candidates = data.batch ?? []
         const selected = await interruptible(signal, () => hooks.choose(id, [...candidates]))
         signal.throwIfAborted()
-        if (!candidates.includes(selected)) throw new Error('목록에 있는 이미지를 선택해 주세요.')
+        if (!candidates.includes(selected)) throw new Error(t('목록에 있는 이미지를 선택해 주세요.', 'Select an image from the list.'))
         phase(id, 'running')
         patch({ selected })
       }
@@ -454,7 +468,7 @@ export async function run(canvas: Canvas, options: RunOptions, hooks: Hooks): Pr
     for (const id of waiting) phase(id, 'stopped')
     signal.throwIfAborted()
     if (error instanceof InputError || !failed) throw error
-    throw new InputError(failed, error instanceof Error ? error.message : '실행에 실패했습니다.')
+    throw new InputError(failed, error instanceof Error ? error.message : t('실행에 실패했습니다.', 'Run failed.'))
   } finally {
     running.delete(canvas.id)
   }

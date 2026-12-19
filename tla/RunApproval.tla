@@ -1,16 +1,17 @@
 ---- MODULE RunApproval ----
 (*
-  Source read at 7e39e31bb2d74743512195d30161feb01bebe45f plus local changes.
-  src/canvas/execution.ts:14-126 e89ad3a0fd4a29db045e592e6aef1c8ecedf4311
+  Source read at 34144de2ca11319b692b962da99b594d9a242d24 plus local changes.
+  src/canvas/execution.ts:17-185 dd4c74bc8330149682b4dd1125535de005dc4a9b
     executionInputs, ask, confirm, execute, resume, stop, proposal, choice
-  src/canvas/blocks/context.ts:33-43 258c4f6fe49a1e5a6087feb2755c4bd5edd848c4
+  src/canvas/blocks/context.ts:35-45 4eb23f2a886cd8fb3f91559e588f4a269d30dcc3
     useImageChoice, pick, draft and data.selected
-  src/canvas/engine.ts:279-306,350-461 5a80410294d67bea0410e65f6f2a074d301ebd8a
+  src/canvas/engine.ts:19-28,292-319,364-475 3315c187d40a64afba1e7cc19ac1b5dd055dd5c9
     prepare, needsChoice, interruptible, run, signal, candidates and hooks.job
 
   One browser, one controller and a paid plan with a cached Select batch,
   no prior selection and one downstream request. Stop at the first dispatch.
-  The two inputs stand for distinct executionInputs strings. Edits, including
+  Inputs include provider, effective model and effort. Two distinct
+  executionInputs strings represent different plans. Edits, including
   undo, change a downstream setting and preserve the batch. Assume immutable
   options, complete fingerprints and a synchronous current canvas snapshot.
   Each UI callback runs without reentry. Confirm starts the engine up to its

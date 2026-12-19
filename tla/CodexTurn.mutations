@@ -1,0 +1,129 @@
+mutation reverse model and effort fields in the outgoing turn
+detects TypeOK
+only signed-out
+- sent' = Append(sent, Pair)
++ sent' = Append(sent, <<"requested", "selected">>)
+
+mutation start a turn despite a non-ChatGPT login
+detects Authorized
+only signed-out
+- IF status # "ok"
++ IF status # "ok" /\ status # "login"
+
+mutation discard the account catalog's reasoning effort restriction
+detects Authorized
+only absent-effort
+- IF status # "ok"
++ IF status # "ok" /\ status # "effort"
+
+mutation allow thread/start to select a fallback model
+detects Authorized
+only fallback-model
+- IF status # "ok"
++ IF status # "ok" /\ status # "changedModel"
+
+mutation trust the provider's default reasoning effort in the turn payload
+detects Authorized
+only before-ack
+- sent' = Append(sent, Pair)
++ sent' = Append(sent, <<"selected", "default">>)
+
+mutation retry turn/start after sending the approved request
+detects DispatchOnce
+only before-ack
+- sent' = Append(sent, Pair)
++ sent' = Append(Append(sent, Pair), Pair)
+
+mutation let a previous RPC response satisfy the next call
+detects Correlated
+only stale-id
+- /\ Head(wire) = pc
+
+mutation check turn id but ignore the notification's thread
+detects Correlated
+only wrong-events
+- IF event \in OtherThread \/ event \in OtherTurn
++ IF event \in OtherTurn
+
+mutation check the thread alone for completion
+detects Correlated
+only wrong-events
+- IF event \in OtherThread \/ event \in OtherTurn
++ IF event \in OtherThread \/ event = "turnItem"
+
+mutation discard all early notifications before learning the turn id
+detects reach:Succeeded
+- early' = Append(early, Head(wire))
++ early' = early
+
+mutation publish an item as soon as it arrives
+detects PublishAfterSuccess
+only failed-turn
+- [] event \in {"item", "threadItem", "turnItem"} -> "events"
++ [] event \in {"item", "threadItem", "turnItem"} -> "validate"
+
+mutation continue after a reroute to a different model
+detects PublishAfterSuccess
+only output-check
+- CASE event \in Failures -> "failed"
++ CASE event = "rerouted" -> "events" [] event = "failed" -> "failed"
+
+mutation skip the final stop check after reading an image
+detects PublishAfterSuccess
+only late-cancel
+- published' = (pc = "ready" /\ stop = "none")
++ published' = (pc = "ready")
+
+mutation omit the final output checks
+detects PublishAfterSuccess
+only output-check
+- IF "item" \in accepted /\ output' = "ok"
++ IF "item" \in accepted
+
+mutation skip child cleanup on error
+detects Released
+only failed-turn
+- owned' = FALSE /\ busy' = FALSE /\ pc' = "done"
++ owned' = (pc = "failed") /\ busy' = FALSE /\ pc' = "done"
+
+mutation accept a pending line after cancellation
+detects NoLateReplies
+only finish-cancel
+- Reading /\ stop = "none" /\ wire # <<>>
++ Reading /\ wire # <<>>
+
+mutation leave the reader waiting on an empty stream after timeout
+detects Returns
+only finish-loss
+- /\ stop # "none" /\ (pc = "entry" \/ Reading)
++ /\ stop # "none" /\ (pc = "entry" \/ (Reading /\ wire # <<>>))
+
+mutation launch the image session after an invalid preflight
+detects Authorized
+only bad-flags
+- IF result = "ok" /\ stop = "none"
++ IF stop = "none"
+
+mutation start stdio despite cancellation during the preflight
+detects Authorized
+only late-cancel
+- IF result = "ok" /\ stop = "none"
++ IF result = "ok"
+
+mutation skip the image thread MCP status request
+detects Authorized
+only active-tools
+- thread |-> IF Image = 1 THEN "mcp" ELSE "turn"
++ thread |-> "turn"
+
+mutation send the turn with an external tool active
+detects Authorized
+only active-tools
+- IF status # "ok"
++ IF status # "ok" /\ status # "tools"
+
+mutation accept early items after an interrupted turn/start
+detects Correlated
+only interrupted-start
+- IF status # "ok"
++ IF status # "ok" /\ status # "interrupted"

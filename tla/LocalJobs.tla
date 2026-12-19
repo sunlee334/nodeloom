@@ -1,9 +1,9 @@
 ---- MODULE LocalJobs ----
 (*
-   Source read at 7e39e31bb2d74743512195d30161feb01bebe45f plus local changes.
-   server/app.ts blob 96b193f1132786e9c052eb9dbd69885a723cc650.
-   server/app.ts:25-41,120-158, createApp, POST /api/job, busy and jobs.
-   server/storage/history.ts:58-90, previous and reserve, blob 83adbbc423a13c6dd2da2a0fd91526a269802c6b.
+   Source read at 34144de2ca11319b692b962da99b594d9a242d24 plus local changes.
+   server/app.ts blob d8401d65e831ab222561334be5326ff7c04e0293.
+   server/app.ts:29-45,130-170, createApp, POST /api/job, busy and jobs.
+   server/storage/history.ts:61-93, previous and reserve, blob 2869eedccb8c57219ee8f297462fe540782ca840.
    One Node process and one synchronous SQLite connection. No competing
    writers. The SELECT, decision and primary-key INSERT have no intervening
    await. The job and optional snapshot commit as one transaction.
@@ -15,8 +15,8 @@
    Each call is an independent delivery of a valid parsed job. Calls beyond
    Keys repeat id 1, with a different serialized request if in Changed.
    Any delivery can be next, including retries after a lost response. A
-   dropped request is an omitted delivery. Timeout/abort and response loss
-   leave server state unchanged. No caller clock or provider protocol.
+   dropped request is an omitted delivery. A disconnect changes no durable
+   state directly. An aborted execution can reject through FailAt. No caller clock or provider protocol.
    Counts track execute invocations and usage UPDATEs (even JSON null)
    across crashes. The job's usage bit records a durable UPDATE. Provider
    charges and exact cached bytes lie outside this model.

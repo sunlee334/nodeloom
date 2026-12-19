@@ -6,11 +6,13 @@ import { kinds, type Job, type Reply } from '../../shared/model.ts'
 import { id, Problem } from '../jobs.ts'
 
 const point = z.object({ x: z.number(), y: z.number() })
+export const gptChoice = z.object({ model: id.optional(), effort: id.optional() })
 const graph = z.object({
   nodes: z.array(z.looseObject({
     id, position: point, parentId: id.optional(),
     data: z.looseObject({
       kind: z.enum(kinds), title: z.string(), text: z.string().optional(),
+      gpt: gptChoice.optional(), effort: id.optional(), literalMentions: z.array(z.string()).optional(),
       assetId: id.optional(), selected: id.optional(), batch: z.array(id).optional(), history: z.array(id).optional(),
       resultText: z.string().optional(), mode: z.enum(['auto', 'select', 'all']).optional(),
       partial: z.object({ signature: z.string(), outputs: z.array(z.array(z.string())) }).optional(),

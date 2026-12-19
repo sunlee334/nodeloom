@@ -4,8 +4,10 @@ import '@xyflow/react/dist/style.css'
 import './app/style.css'
 import { load } from './app/workspace'
 import { App } from './app/App'
+import { t, language } from './i18n'
 import { msg } from './api'
 
+document.documentElement.lang = language()
 const root = createRoot(document.getElementById('root')!)
 root.render(
   <main className="loader">
@@ -24,7 +26,8 @@ load()
   .catch((error) =>
     root.render(
       <main className="loader">
-        Canvas를 열 수 없습니다. {msg(error)} <button onClick={() => location.reload()}>다시 시도</button>
+        {t('Canvas를 열 수 없습니다.', 'Could not open the canvas.')} {msg(error)}{' '}
+        <button onClick={() => location.reload()}>{t('다시 시도', 'Retry')}</button>
       </main>,
     ),
   )

@@ -7,10 +7,14 @@ import { z } from 'zod'
 import type { Reply, Status } from '../shared/model.ts'
 import { rates } from '../shared/price.ts'
 import { library } from './storage/assets.ts'
-import { canvas, historyStore, readSnapshot, template } from './storage/history.ts'
-import { execute, id, imageModel, jobSchema, Problem, safeError, textModel } from './jobs.ts'
+import { canvas, gptChoice, historyStore, readSnapshot, template } from './storage/history.ts'
+import { execute, id, imageModel, parseJob, Problem, safeError, textModel } from './jobs.ts'
+import type { Subscription } from './subscription.ts'
 
-const workspace = z.object({ active: z.string(), templates: z.array(template), canvases: z.array(canvas) })
+const workspace = z.object({
+  active: z.string(), templates: z.array(template), canvases: z.array(canvas),
+  gpt: z.object({ image: gptChoice.optional(), text: gptChoice.optional() }).optional(),
+})
 const edits = z.object({
   name: z.string().trim().min(1).max(512),
   favorite: z.boolean(),
@@ -22,7 +26,7 @@ const upload = multer({
   limits: { fileSize: 32 * 1024 ** 2, files: 1, fields: 1, fieldSize: 16 },
 }).single('file')
 
-export function createApp(dataDir: string) {
+export function createApp(dataDir: string, subscription?: Subscription) {
   const app = express()
   app.disable('x-powered-by')
   mkdirSync(dataDir, { recursive: true, mode: 0o700 })
@@ -87,7 +91,13 @@ export function createApp(dataDir: string) {
   app.get('/api/assets/:id/thumb', (req, res) => res.sendFile(assets.get(req.params.id).thumb))
   app.get('/api/assets/:id', (req, res) => res.sendFile(assets.get(req.params.id).path))
 
-  app.get('/api/status', (_req, res) => {
+  app.get('/api/status', async (_req, res) => {
+    if (subscription) {
+      const chatgpt = await subscription.catalog()
+      const name = (chatgpt.models.find(m => m.isDefault) ?? chatgpt.models[0])?.id ?? ''
+      res.json({ chatgpt, key: false, imageModel: name, textModel: name, month: 0, costs: {} } satisfies Status)
+      return
+    }
     const now = new Date()
     const start = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
     const month = db.prepare('SELECT SUM(cost) AS total FROM jobs WHERE created >= ?').get(start)
@@ -118,7 +128,7 @@ export function createApp(dataDir: string) {
   app.post('/api/versions', (req, res) => res.json(history.saveVersion(req.body)))
 
   app.post('/api/job', async (req, res) => {
-    const job = jobSchema.parse(req.body)
+    const job = parseJob(req.body, !!subscription)
     const snapshot = readSnapshot(job, req.body.snapshot)
     const prior = history.previous(job, snapshot)
     if (prior) {
@@ -129,12 +139,14 @@ export function createApp(dataDir: string) {
     }
     if (busy) throw new Problem(409, '다른 작업이 진행 중입니다. 완료 후 실행하세요.')
     const sources = job.images.map(assets.get)
-    const prices = job.kind === 'upscale' ? null : job.kind === 'generate' ? rates.image : rates.text
+    const prices = subscription || job.kind === 'upscale' ? null : job.kind === 'generate' ? rates.image : rates.text
     // Reserve before sending. An unanswered request after a crash must never be replayed automatically.
     history.reserve(job, prices, snapshot)
     busy = true
     try {
-      const { buffers, usage, cost, text } = await execute(job, sources)
+      const cancel = new AbortController()
+      res.once('close', () => cancel.abort())
+      const { buffers, usage, cost, text } = await execute(job, sources, subscription, cancel.signal)
       db.prepare('UPDATE jobs SET usage = ?, cost = ? WHERE id = ?')
         .run(JSON.stringify(usage ?? null), cost ?? null, job.id)
       if (!text && !buffers.length) throw new Problem(502, '응답에 결과가 없습니다. 요청 내역을 확인하세요.')

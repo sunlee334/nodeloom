@@ -1,8 +1,8 @@
 ---- MODULE CanvasRun ----
 (*
-  Source read at 7e39e31bb2d74743512195d30161feb01bebe45f plus local changes.
+  Source read at 34144de2ca11319b692b962da99b594d9a242d24 plus local changes.
   src/canvas/engine.ts blob
-  5a80410294d67bea0410e65f6f2a074d301ebd8a. Lines 350-461 cover interruptible,
+  3315c187d40a64afba1e7cc19ac1b5dd055dd5c9. Lines 364-475 cover interruptible,
   run, running, signal, hooks.job, hooks.choose and the guarded result patches.
 
   One JS module, one canvas ID. Attempts are numbered in call order and have

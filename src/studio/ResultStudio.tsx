@@ -18,6 +18,8 @@ import {
   X,
 } from 'lucide-react'
 import { api, download, msg, uid, usd } from '../api'
+import { language, t } from '../i18n'
+import { effortLabel } from '../app/GPTPicker'
 import { ImageComparison } from '../canvas/blocks/Compare'
 import type { CanvasVersion, HistoryIndex, Recipe, RunSnapshot, StudioProps } from '../../shared/history'
 import type { Asset } from '../../shared/model'
@@ -27,7 +29,14 @@ import './studio.css'
 type Action = <T>(request: () => T | Promise<T>, accept?: (result: T) => void) => void
 type BrowserProps = StudioProps & { index: HistoryIndex; act: Action }
 const date = (time: number) =>
-  new Date(time).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })
+  new Date(time).toLocaleString(language(), { dateStyle: 'medium', timeStyle: 'short' })
+
+function graphCounts(nodes: number, edges: number) {
+  return t(
+    `노드 ${nodes}개 · 연결 ${edges}개`,
+    `${nodes} ${nodes === 1 ? 'node' : 'nodes'} · ${edges} ${edges === 1 ? 'link' : 'links'}`,
+  )
+}
 
 function catalog(recipes: Recipe[], assets: StudioProps['assets']) {
   const byOutput = new Map<string, Recipe>()
@@ -78,7 +87,8 @@ export function ResultStudio(props: StudioProps) {
       .then(({ history, added }) => {
         if (!live) return
         if (added) added.forEach(update)
-        else setError('일부 이미지의 정보를 불러오지 못했습니다.')
+        else
+          setError(t('일부 이미지의 정보를 불러오지 못했습니다.', 'Could not load details for some images.'))
         setIndex(history)
       })
       .catch((e) => {
@@ -127,16 +137,16 @@ export function ResultStudio(props: StudioProps) {
           <Images />
           Result Studio
         </h2>
-        <div className="studio-choice" role="group" aria-label="기록 종류">
+        <div className="studio-choice" role="group" aria-label={t('기록 종류', 'History type')}>
           <button disabled={busy} aria-pressed={tab === 'results'} onClick={() => show('results')}>
-            생성 결과
+            {t('생성 결과', 'Results')}
           </button>
           <button disabled={busy} aria-pressed={tab === 'versions'} onClick={() => show('versions')}>
-            Canvas 버전
+            {t('Canvas 버전', 'Canvas versions')}
           </button>
         </div>
-        {busy && <span role="status">처리 중…</span>}
-        <button className="icon" aria-label="닫기" onClick={close}>
+        {busy && <span role="status">{t('처리 중…', 'Working…')}</span>}
+        <button className="icon" aria-label={t('닫기', 'Close')} onClick={close}>
           <X />
         </button>
       </header>
@@ -150,10 +160,10 @@ export function ResultStudio(props: StudioProps) {
                   retry(attempt + 1)
                 }}
               >
-                다시 시도
+                {t('다시 시도', 'Try again')}
               </button>
             ) : (
-              '기록을 불러오는 중…'
+              t('기록을 불러오는 중…', 'Loading history…')
             )}
           </div>
         ) : tab === 'results' ? (
@@ -186,7 +196,7 @@ export function ResultStudio(props: StudioProps) {
         <div role="alert" className="studio-error">
           {error}
           {index && (
-            <button aria-label="오류 닫기" onClick={() => setError('')}>
+            <button aria-label={t('오류 닫기', 'Dismiss error')} onClick={() => setError('')}>
               <X />
             </button>
           )}
@@ -245,13 +255,13 @@ function Results(
   }, [item?.id, query])
   return (
     <>
-      <section className="studio-rail" aria-label="이미지 목록">
+      <section className="studio-rail" aria-label={t('이미지 목록', 'Images')}>
         <label className="search">
           <Search />
           <input
             type="search"
-            aria-label="결과 검색"
-            placeholder="프롬프트, 이름, 모델 검색"
+            aria-label={t('결과 검색', 'Search results')}
+            placeholder={t('프롬프트, 이름, 모델 검색', 'Prompt, name, model')}
             value={query}
             onChange={(e) => search(e.target.value)}
           />
@@ -289,7 +299,9 @@ function Results(
       ) : (
         <div className="studio-empty">
           <Images />
-          {term ? '검색 결과가 없습니다.' : '생성하거나 가져온 이미지가 없습니다.'}
+          {term
+            ? t('검색 결과가 없습니다.', 'No results found.')
+            : t('생성하거나 가져온 이미지가 없습니다.', 'Generate or import an image to see it here.')}
         </div>
       )}
       {canCompare && comparing && (
@@ -375,7 +387,7 @@ function Result({
         <div>
           {ids.map((id, i) => {
             const image = assets[id]
-            const name = type + ' ' + (i + 1) + ' · ' + (image?.name ?? '이미지 없음')
+            const name = type + ' ' + (i + 1) + ' · ' + (image?.name ?? t('이미지 없음', 'Image unavailable'))
             return (
               <button key={id} title={name} aria-label={name} disabled={!image} onClick={() => jump(id)}>
                 {image ? <img src={image.thumb} alt="" loading="lazy" /> : <ImageOff />}
@@ -390,7 +402,7 @@ function Result({
 
   return (
     <div className="studio-result">
-      <section className="studio-stage" aria-label="이미지와 연결 관계">
+      <section className="studio-stage" aria-label={t('이미지와 연결 관계', 'Image and related results')}>
         <div className="studio-photo">
           <img alt={item.name} src={item.url} />
         </div>
@@ -401,8 +413,8 @@ function Result({
           </span>
           <button
             className="icon"
-            aria-label="이미지 비교"
-            title="이미지 비교"
+            aria-label={t('이미지 비교', 'Compare images')}
+            title={t('이미지 비교', 'Compare images')}
             disabled={!compare}
             onClick={compare}
           >
@@ -410,60 +422,71 @@ function Result({
           </button>
           <button
             className="icon"
-            aria-label="Image 노드로 꺼내기"
-            title="Image 노드로 꺼내기"
+            aria-label={t('Image 노드로 꺼내기', 'Add as Image node')}
+            title={t('Image 노드로 꺼내기', 'Add as Image node')}
             onClick={() => extract(item)}
           >
             <SquareArrowOutUpRight />
           </button>
           <button
             className="icon"
-            aria-label="즐겨찾기"
+            aria-label={t('즐겨찾기', 'Favorite')}
             aria-pressed={item.favorite}
             onClick={() => act(() => api.edit(item.id, { favorite: !item.favorite }), update)}
           >
             <Star fill={item.favorite ? 'currentColor' : 'none'} />
           </button>
-          <button className="icon" aria-label="다운로드" onClick={() => download(item.id)}>
+          <button className="icon" aria-label={t('다운로드', 'Download')} onClick={() => download(item.id)}>
             <Download />
           </button>
         </div>
-        {links('참조 이미지', '참조', job?.images ?? [])}
-        {links('파생 결과', '파생', derived)}
+        {links(t('참조 이미지', 'References'), t('참조', 'Reference'), job?.images ?? [])}
+        {links(t('파생 결과', 'Derived images'), t('파생', 'Derived image'), derived)}
       </section>
-      <aside className="studio-info" aria-label="이미지 정보">
+      <aside className="studio-info" aria-label={t('이미지 정보', 'Image details')}>
         <div className="studio-meta">
           <h3>
             {job?.kind === 'upscale'
-              ? '로컬 확대'
+              ? t('로컬 확대', 'Local upscale')
               : model
-                ? '이미지 생성'
+                ? t('이미지 생성', 'Generated image')
                 : item.sample
-                  ? '예제 이미지'
-                  : '원본 이미지'}
+                  ? t('예제 이미지', 'Sample image')
+                  : t('원본 이미지', 'Original image')}
           </h3>
           <p>{date(recipe?.created ?? item.created)}</p>
           <dl>
             {model && (
               <>
-                <dt>모델</dt>
+                <dt>{t('모델', 'Model')}</dt>
                 <dd>{model}</dd>
+              </>
+            )}
+            {job?.effort && (
+              <>
+                <dt>{t('추론 강도', 'Reasoning effort')}</dt>
+                <dd>{effortLabel(job.effort, true)}</dd>
+                <dt>{t('사용 방식', 'Access')}</dt>
+                <dd>{t('ChatGPT 구독', 'ChatGPT subscription')}</dd>
               </>
             )}
             {settings && (
               <>
-                <dt>생성 설정</dt>
+                <dt>{t('생성 설정', 'Settings')}</dt>
                 <dd>
-                  {settings.ratio} · {settings.quality} · {settings.count}장
+                  {settings.ratio} · {settings.quality} · {settings.count}
+                  {t('장', settings.count === 1 ? ' image' : ' images')}
                 </dd>
               </>
             )}
-            {(recipe || item.cost != null) && (
+            {!job?.effort && (recipe || item.cost != null) && (
               <>
-                <dt>요청 비용</dt>
+                <dt>{t('요청 비용', 'Request cost')}</dt>
                 <dd>
                   {usd(recipe ? recipe.cost : item.cost)}
-                  {recipe && recipe.outputs.length > 1 && ' · ' + recipe.outputs.length + '장 합계'}
+                  {recipe &&
+                    recipe.outputs.length > 1 &&
+                    ' · ' + recipe.outputs.length + t('장 합계', ' images total')}
                 </dd>
               </>
             )}
@@ -473,22 +496,24 @@ function Result({
                 <dd>
                   {[recipe.project ?? source?.project, recipe.canvasName ?? source?.name]
                     .filter(Boolean)
-                    .join(' / ') || '기록 없음'}
+                    .join(' / ') || t('기록 없음', 'No record')}
                 </dd>
               </>
             )}
           </dl>
           {job && linked.length > 0 && (
             <button className="studio-link" onClick={() => versions(job.canvas)}>
-              <Layers3 />이 Canvas의 버전 {linked.length}개<ArrowRight />
+              <Layers3 />
+              {t(`이 Canvas의 버전 ${linked.length}개`, `Canvas versions · ${linked.length}`)}
+              <ArrowRight />
             </button>
           )}
           {prompt && (
             <>
               <div className="studio-caption">
-                <strong>프롬프트</strong>
+                <strong>{t('프롬프트', 'Prompt')}</strong>
                 <button
-                  aria-label="프롬프트 복사"
+                  aria-label={t('프롬프트 복사', 'Copy prompt')}
                   className="studio-link"
                   onClick={() =>
                     act(
@@ -500,12 +525,12 @@ function Result({
                   {copied ? (
                     <>
                       <Check />
-                      복사됨
+                      {t('복사됨', 'Copied')}
                     </>
                   ) : (
                     <>
                       <Copy />
-                      복사
+                      {t('복사', 'Copy')}
                     </>
                   )}
                 </button>
@@ -518,7 +543,7 @@ function Result({
             !snapshot &&
             (error ? (
               <p role="alert">
-                {error} 설정만 복원할 수 있습니다.
+                {error} {t('설정만 복원할 수 있습니다.', 'You can restore settings only.')}
                 <button
                   className="studio-link"
                   onClick={() => {
@@ -526,60 +551,82 @@ function Result({
                     retry(attempt + 1)
                   }}
                 >
-                  다시 시도
+                  {t('다시 시도', 'Try again')}
                 </button>
               </p>
             ) : (
-              <p role="status">관련 노드를 불러오는 중…</p>
+              <p role="status">{t('관련 노드를 불러오는 중…', 'Loading related nodes…')}</p>
             ))}
           {recipe && !recipe.hasGraph && (
-            <p>관련 노드가 저장되지 않은 기록입니다. 설정만 복원할 수 있습니다.</p>
+            <p>
+              {t(
+                '관련 노드가 저장되지 않은 기록입니다. 설정만 복원할 수 있습니다.',
+                'No nodes were saved with this result. You can restore settings only.',
+              )}
+            </p>
           )}
-          {!recipe && <p>저장된 생성 기록이 없어 복원할 수 없습니다.</p>}
+          {!recipe && (
+            <p>
+              {t('저장된 생성 기록이 없어 복원할 수 없습니다.', 'No run history to restore for this image.')}
+            </p>
+          )}
         </div>
         {recipe && (
           <div className="studio-actions">
             {recipe.hasGraph && (
               <Choice
-                label="복원 범위"
-                first="관련 노드와 연결"
-                second="설정만"
+                label={t('복원 범위', 'Restore options')}
+                first={t('관련 노드와 연결', 'Nodes and links')}
+                second={t('설정만', 'Settings only')}
                 value={!path}
                 change={(settingsOnly) => setPath(!settingsOnly)}
               />
             )}
             {path && hasInputs && (
               <Choice
-                label="입력 시점"
-                first="생성 당시"
-                second="최신 입력"
+                label={t('입력 시점', 'Inputs')}
+                first={t('생성 당시', 'Original inputs')}
+                second={t('최신 입력', 'Latest inputs')}
                 value={useLatest}
                 change={setLatest}
                 disabled={!canRefresh}
               />
             )}
             <Choice
-              label="복원 위치"
-              first="현재 Canvas"
-              second="새 Canvas"
+              label={t('복원 위치', 'Destination')}
+              first={t('현재 Canvas', 'Current canvas')}
+              second={t('새 Canvas', 'New canvas')}
               value={branch}
               change={setBranch}
             />
             {path && hasInputs && !canRefresh && (
               <p role={blocked ? 'alert' : undefined}>
-                {source ? '노드나 연결이 바뀌어' : '원본 Canvas가 없어'} 최신 입력을 사용할 수 없습니다.
-                {blocked && ' ‘생성 당시’를 선택해 주세요.'}
+                {source
+                  ? t(
+                      '노드나 연결이 바뀌어 최신 입력을 사용할 수 없습니다.',
+                      'The nodes or links changed. Latest inputs are unavailable.',
+                    )
+                  : t(
+                      '원본 Canvas가 없어 최신 입력을 사용할 수 없습니다.',
+                      'The original canvas is missing. Latest inputs are unavailable.',
+                    )}
+                {blocked && t(' ‘생성 당시’를 선택해 주세요.', ' Choose “Original inputs”.')}
               </p>
             )}
-            {missing && <p role="alert">참조 이미지를 찾을 수 없습니다.</p>}
+            {missing && (
+              <p role="alert">{t('참조 이미지를 찾을 수 없습니다.', 'A reference image is missing.')}</p>
+            )}
             {!missing && !blocked && (
               <p>
                 {useLatest
-                  ? '원본 Canvas의 최신 입력을 사용합니다.'
+                  ? t(
+                      '원본 Canvas의 최신 입력을 사용합니다.',
+                      'Use the latest inputs from the original canvas.',
+                    )
                   : branch
-                    ? '새 Canvas에 복사합니다.'
-                    : '현재 Canvas의 빈 공간에 추가합니다.'}{' '}
-                자동 실행하지 않습니다.
+                    ? t('새 Canvas에 복사합니다.', 'Copy to a new canvas.')
+                    : t('현재 Canvas의 빈 공간에 추가합니다.', 'Add to an empty area of this canvas.')}{' '}
+                {t('자동 실행하지 않습니다.', 'Nodes won’t run automatically.')}
               </p>
             )}
             <button
@@ -599,7 +646,7 @@ function Result({
               }
             >
               <Workflow />
-              복원하기
+              {t('복원하기', 'Restore')}
             </button>
           </div>
         )}
@@ -614,7 +661,7 @@ function PathInfo({ snapshot }: { snapshot: RunSnapshot }) {
   return (
     <details className="studio-path">
       <summary>
-        관련 경로 · 노드 {nodes.length}개 · 연결 {edges.length}개
+        {t('관련 경로', 'Workflow')} · {graphCounts(nodes.length, edges.length)}
       </summary>
       {edges.length
         ? edges.map((e) => (
@@ -680,14 +727,16 @@ function Versions({
 
   return (
     <>
-      <section className="studio-rail" aria-label="버전 목록">
+      <section className="studio-rail" aria-label={t('버전 목록', 'Versions')}>
         {source ? (
           <button className="studio-link" onClick={clear}>
-            모든 버전 보기
+            {t('모든 버전 보기', 'Show all versions')}
             <X />
           </button>
         ) : (
-          <strong>저장한 버전 · {versions.length}</strong>
+          <strong>
+            {t('저장한 버전', 'Saved versions')} · {versions.length}
+          </strong>
         )}
         <div ref={rail} className="studio-list">
           {versions.map((v) => (
@@ -708,7 +757,7 @@ function Versions({
       </section>
       <div className="studio-result">
         {current ? (
-          <section className="studio-stage" aria-label="선택한 버전">
+          <section className="studio-stage" aria-label={t('선택한 버전', 'Selected version')}>
             <div className="studio-photo">
               {preview ? <img src={preview.url} alt={preview.name} /> : <Layers3 />}
             </div>
@@ -718,9 +767,14 @@ function Versions({
                 {current.project} / {current.canvasName}
               </p>
               <p>
-                {date(current.created)} · 노드 {current.nodeCount}개 · 연결 {current.edgeCount}개
+                {date(current.created)} · {graphCounts(current.nodeCount, current.edgeCount)}
               </p>
-              {current.parentId && <p>분기 원본 · {from(current.parentId) || '버전 정보 없음'}</p>}
+              {current.parentId && (
+                <p>
+                  {t('분기 원본', 'Branched from')} ·{' '}
+                  {from(current.parentId) || t('버전 정보 없음', 'Version unavailable')}
+                </p>
+              )}
               <button
                 className="solid"
                 onClick={() =>
@@ -730,14 +784,15 @@ function Versions({
                   )
                 }
               >
-                <GitBranch />새 Canvas로 열기
+                <GitBranch />
+                {t('새 Canvas로 열기', 'Open in new canvas')}
               </button>
             </div>
           </section>
         ) : (
           <div className="studio-empty">
             <Layers3 />
-            저장한 버전이 없습니다.
+            {t('저장한 버전이 없습니다.', 'No saved versions.')}
           </div>
         )}
         <aside className="studio-info">
@@ -760,20 +815,23 @@ function Versions({
               )
             }}
           >
-            <h3>현재 Canvas 저장</h3>
+            <h3>{t('현재 Canvas 저장', 'Save current canvas')}</h3>
             <p>
               {canvas.project} / {canvas.name}
             </p>
-            <p>
-              노드 {canvas.nodes.length}개 · 연결 {canvas.edges.length}개
-            </p>
-            {canvas.versionId && <p>분기 원본 · {from(canvas.versionId) || '버전 정보 없음'}</p>}
+            <p>{graphCounts(canvas.nodes.length, canvas.edges.length)}</p>
+            {canvas.versionId && (
+              <p>
+                {t('분기 원본', 'Branched from')} ·{' '}
+                {from(canvas.versionId) || t('버전 정보 없음', 'Version unavailable')}
+              </p>
+            )}
             <label>
-              버전 이름
+              {t('버전 이름', 'Version name')}
               <input
                 required
                 maxLength={512}
-                placeholder="예) 최종 보정 전"
+                placeholder={t('예) 최종 보정 전', 'Before final edits')}
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value)
@@ -784,13 +842,17 @@ function Versions({
             </label>
             <button className="solid" disabled={!name.trim()}>
               <Plus />
-              버전 저장
+              {t('버전 저장', 'Save version')}
             </button>
             <p>
-              선택한 결과와 화면 위치를 포함해 Canvas 전체를 저장합니다. 저장한 버전은 새 Canvas로 열 수
-              있습니다.
+              {t(
+                '선택한 결과와 화면 위치를 포함해 Canvas 전체를 저장합니다. 저장한 버전은 새 Canvas로 열 수 있습니다.',
+                'Save the entire canvas, including the selected results and current view. You can open this version in a new canvas.',
+              )}
             </p>
-            {savedName && <p role="status">{savedName} 버전을 저장했습니다.</p>}
+            {savedName && (
+              <p role="status">{t(`${savedName} 버전을 저장했습니다.`, `Saved version “${savedName}”.`)}</p>
+            )}
           </form>
         </aside>
       </div>

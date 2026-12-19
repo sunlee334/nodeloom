@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { XYPosition, Edge } from '@xyflow/react'
 import { api, uid } from '../api'
 import { promptTokens } from './mentions'
@@ -29,7 +30,7 @@ export async function example() {
   const refs = await Promise.all(
     ['model', 'alps', 'glacier', 'ridge'].map(async (key, i) => {
       const r = await fetch('/examples/' + key + '.webp')
-      if (!r.ok) throw new Error('예제 사진을 불러오지 못했습니다.')
+      if (!r.ok) throw new Error(t('예제 사진을 불러오지 못했습니다.', 'Could not load the sample images.'))
       return api.upload(
         new File([await r.blob()], ['모델', '알프스', '알파인 룩 01', '알파인 룩 02'][i] + '.webp', {
           type: 'image/webp',

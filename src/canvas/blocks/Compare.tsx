@@ -13,14 +13,9 @@ import {
   SquareSplitHorizontal,
 } from 'lucide-react'
 import type { Asset } from '../../../shared/model'
+import { t } from '../../i18n'
 import { inputs } from '../engine'
 import { useBlocks, useImageChoice, type BodyProps } from './context'
-
-const modes = [
-  { id: 'side', icon: Columns2, label: '나란히' },
-  { id: 'slide', icon: SquareSplitHorizontal, label: '슬라이더' },
-  { id: 'grid', icon: Grid2X2, label: '격자' },
-] as const
 
 const home = { zoom: 1, x: 0, y: 0 }
 
@@ -49,6 +44,12 @@ type ComparisonProps = {
 }
 
 export function ImageComparison({ images, selected, pick, resume, dismiss }: ComparisonProps) {
+  const modes = [
+    { id: 'side', icon: Columns2, label: t('나란히', 'Side by side') },
+    { id: 'slide', icon: SquareSplitHorizontal, label: t('슬라이더', 'Slider') },
+    { id: 'grid', icon: Grid2X2, label: t('격자', 'Grid') },
+  ] as const
+
   const [mode, setMode] = useState<(typeof modes)[number]['id']>('side')
   const [full, setFull] = useState(!!dismiss)
   const toggle = () => (dismiss ? dismiss() : setFull(!full))
@@ -93,10 +94,11 @@ export function ImageComparison({ images, selected, pick, resume, dismiss }: Com
     return (
       <div className="nl-drop">
         <GalleryHorizontalEnd size={24} />
-        비교할 이미지를 연결하세요.
+        {t('비교할 이미지를 연결하세요.', 'Connect images to compare.')}
       </div>
     )
 
+  const fullScreenLabel = full ? t('전체 화면 닫기', 'Exit full screen') : t('전체 화면', 'Full screen')
   const panel = (
     <div className="nl-compare nodrag nopan nowheel">
       <div className="nl-compare-tools">
@@ -112,21 +114,21 @@ export function ImageComparison({ images, selected, pick, resume, dismiss }: Com
           </button>
         ))}
         <span />
-        <button title="축소" aria-label="축소" onClick={() => zoom(0.8)}>
+        <button title={t('축소', 'Zoom out')} aria-label={t('축소', 'Zoom out')} onClick={() => zoom(0.8)}>
           <Minus size={15} />
         </button>
         <output>{Math.round(position.zoom * 100)}%</output>
-        <button title="확대" aria-label="확대" onClick={() => zoom(1.25)}>
+        <button title={t('확대', 'Zoom in')} aria-label={t('확대', 'Zoom in')} onClick={() => zoom(1.25)}>
           <Plus size={15} />
         </button>
-        <button title="보기 초기화" aria-label="보기 초기화" onClick={() => setPosition(home)}>
+        <button
+          title={t('보기 초기화', 'Reset view')}
+          aria-label={t('보기 초기화', 'Reset view')}
+          onClick={() => setPosition(home)}
+        >
           <RotateCcw size={15} />
         </button>
-        <button
-          title={full ? '전체 화면 닫기' : '전체 화면'}
-          aria-label={full ? '전체 화면 닫기' : '전체 화면'}
-          onClick={toggle}
-        >
+        <button title={fullScreenLabel} aria-label={fullScreenLabel} onClick={toggle}>
           {full ? <Minimize size={16} /> : <Maximize size={16} />}
         </button>
       </div>
@@ -180,7 +182,7 @@ export function ImageComparison({ images, selected, pick, resume, dismiss }: Com
                   <div className="nl-split" style={{ left: split + '%' }} />
                   <input
                     type="range"
-                    aria-label="이미지 경계"
+                    aria-label={t('이미지 경계', 'Image divider')}
                     value={split}
                     onChange={(e) => setSplit(e.target.valueAsNumber)}
                     onPointerDown={(e) => e.stopPropagation()}
@@ -195,8 +197,8 @@ export function ImageComparison({ images, selected, pick, resume, dismiss }: Com
                   aria-pressed={asset.id === selected}
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={() => select(asset)}
-                  title={asset.name + ' 선택'}
-                  aria-label={asset.name + ' 선택'}
+                  title={t(asset.name + ' 선택', 'Select ' + asset.name)}
+                  aria-label={t(asset.name + ' 선택', 'Select ' + asset.name)}
                 >
                   {asset.id === selected && <Check size={13} />} {asset.width} × {asset.height}
                 </button>
@@ -207,7 +209,11 @@ export function ImageComparison({ images, selected, pick, resume, dismiss }: Com
       </div>
       <div className="nl-compare-details">
         {images.length > 2 && mode !== 'grid' && (
-          <select aria-label="비교할 이미지" value={pair[1]?.id} onChange={(e) => setPeer(e.target.value)}>
+          <select
+            aria-label={t('비교할 이미지', 'Image to compare')}
+            value={pair[1]?.id}
+            onChange={(e) => setPeer(e.target.value)}
+          >
             {images
               .filter((a) => a.id !== chosen.id)
               .map((a) => (
@@ -219,7 +225,7 @@ export function ImageComparison({ images, selected, pick, resume, dismiss }: Com
         )}
         <span title={chosen.prompt}>
           {images.length < 2
-            ? '이미지를 한 장 더 연결하세요.'
+            ? t('이미지를 한 장 더 연결하세요.', 'Connect one more image.')
             : [chosen.name, chosen.model, chosen.settings?.ratio, chosen.settings?.quality]
                 .filter(Boolean)
                 .join(' · ')}
@@ -233,7 +239,7 @@ export function ImageComparison({ images, selected, pick, resume, dismiss }: Com
             resume(chosen.id)
           }}
         >
-          선택한 이미지로 계속
+          {t('선택한 이미지로 계속', 'Continue with selected image')}
         </button>
       )}
       {full && chosen.prompt && <div className="nl-caption">{chosen.prompt}</div>}
@@ -241,13 +247,13 @@ export function ImageComparison({ images, selected, pick, resume, dismiss }: Com
   )
   return full ? (
     <>
-      {!dismiss && <div className="nl-drop">전체 화면에서 비교 중</div>}
+      {!dismiss && <div className="nl-drop">{t('전체 화면에서 비교 중', 'Comparing in full screen')}</div>}
       {createPortal(
         <dialog
           ref={(dialog) => {
             if (dialog && !dialog.open) dialog.showModal()
           }}
-          aria-label="전체 화면 비교"
+          aria-label={t('전체 화면 비교', 'Full-screen comparison')}
           className="nl-full"
           onCancel={(e) => {
             e.stopPropagation()

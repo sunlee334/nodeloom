@@ -1,0 +1,100 @@
+import { language } from './i18n'
+
+// Server errors can also come from requests saved by older versions.
+const translations: Record<string, string> = {
+  '다른 ChatGPT 작업이 진행 중입니다.': 'Another ChatGPT task is running.',
+  'ChatGPT로 보낼 요청을 확인하세요.': 'Check the request before sending it to ChatGPT.',
+  'Mac에서 Codex 로그인 상태와 모델 설정을 확인하세요.':
+    'Check your Codex login and model settings on the Mac.',
+  'Codex 응답을 확인할 수 없습니다. CLI 버전과 로그인 상태를 확인하세요.':
+    'Could not read the Codex response. Check the CLI version and login.',
+  '선택한 모델과 추론 수준을 사용할 수 없습니다. 모델 목록을 새로고침하세요.':
+    'This model and reasoning effort are unavailable. Refresh the models.',
+  '작업이 취소되었습니다.': 'Task canceled.',
+  'Codex 외부 도구를 비활성화할 수 없어 작업을 중단했습니다. CLI와 MCP 설정을 확인하세요.':
+    'Could not disable external tools. Check the Codex CLI and MCP settings.',
+  'Codex에서 허용되지 않은 도구를 요청해 작업을 중단했습니다.':
+    'Codex requested an unauthorized tool. The task has stopped.',
+  '이 ChatGPT 계정에 사용 가능한 GPT 모델이 없습니다.':
+    'No GPT models are available for this ChatGPT account.',
+  'Codex 작업을 시작하지 못했습니다.': 'Could not start the Codex task.',
+  'Codex 작업이 완료되지 않았습니다.': 'The Codex task did not finish.',
+  'Codex 작업에 실패했습니다. 로그인과 사용 한도를 확인하세요.':
+    'Codex failed. Check your login and usage limits.',
+  '이미지 생성에 실패했습니다. ChatGPT 사용 한도를 확인하세요.':
+    'Image generation failed. Check your ChatGPT usage limits.',
+  'Codex에서 최종 답변을 받지 못했습니다.': 'Codex did not return a final answer.',
+  '요청한 수량의 이미지를 받지 못했습니다.': 'The number of images received did not match the request.',
+  '중복된 이미지를 받았습니다.': 'Codex returned duplicate images.',
+  'Codex CLI에서 ChatGPT 계정으로 로그인하세요.': 'Sign in to the Codex CLI with your ChatGPT account.',
+  '참조 이미지 형식을 확인하세요.': 'Check the reference image format.',
+  'Codex 응답 시간이 초과되었습니다.': 'Codex timed out.',
+  'Codex CLI가 종료되었습니다. 설치 상태를 확인하세요.': 'The Codex CLI exited. Check your installation.',
+  'Mac에서 codex login 후 npm run chatgpt를 실행하고 모델을 새로고침하세요.':
+    'The ChatGPT helper is offline. Start it on your Mac and refresh the models.',
+  'ChatGPT 작업을 중단했습니다.': 'ChatGPT task stopped.',
+  'ChatGPT 응답 시간이 초과됐습니다. 구독 사용량을 확인하세요.':
+    'ChatGPT timed out. Check your subscription usage.',
+  'ChatGPT 응답을 확인할 수 없습니다.': 'Could not read the ChatGPT response.',
+  '확대할 이미지를 한 장만 선택하세요.': 'Select one image to upscale.',
+  '분석할 이미지를 연결하세요.': 'Connect an image to analyze.',
+  'AI Assistant에는 텍스트만 연결하세요.': 'AI Assistant only accepts text.',
+  '프롬프트를 입력하세요.': 'Enter a prompt.',
+  'ChatGPT 설정에서 GPT와 추론 강도를 확인하세요.':
+    'Check your model and reasoning effort in ChatGPT settings.',
+  'ChatGPT 구독 연결이 필요합니다. 설정을 새로고침하세요.':
+    'Connect your ChatGPT subscription and refresh the models.',
+  '지원하지 않는 모델입니다.': 'This model is unavailable.',
+  'OpenAI API 키 인증에 실패했습니다. 키를 확인하세요.':
+    'OpenAI could not verify your API key. Check the key.',
+  'OpenAI 조직 인증 및 모델 접근 권한을 확인하세요.':
+    'Check your OpenAI organization verification and model permissions.',
+  'OpenAI 크레딧이 부족하거나 결제 한도에 도달했습니다.':
+    'Check your OpenAI credit balance and spending limit.',
+  'OpenAI 요청 한도에 도달했습니다. 잠시 후 다시 시도하세요.':
+    'OpenAI request limit reached. Try again later.',
+  'OpenAI에서 요청을 거절했습니다. 입력과 설정을 확인하세요.':
+    'OpenAI declined the request. Check your input and settings.',
+  'OpenAI 응답을 확인할 수 없습니다. 과금 여부를 확인한 뒤 다시 시도하세요.':
+    'Could not verify the response. Check your API usage before retrying.',
+  '로컬 작업에 실패했습니다. 파일과 저장 공간을 확인하세요.':
+    'Local processing failed. Check your files and available disk space.',
+  '로컬 확대는 4,194,304픽셀 이하 이미지를 지원합니다.':
+    'Local upscaling supports images up to 4,194,304 pixels.',
+  'Mac에서 이미지 확대에 실패했습니다. 원본은 그대로 보존됩니다.':
+    'Upscaling failed. Your original image is safe.',
+  '참조 이미지의 합계가 36MB를 넘습니다. 파일 크기를 줄이세요.':
+    'The references exceed 36 MB in total. Reduce their size.',
+  '추론 강도를 확인하세요.': 'Check the reasoning effort.',
+  'ChatGPT에서 요청한 결과를 모두 받지 못했습니다.': 'ChatGPT did not return all requested results.',
+  '서버의 .env 파일에 OPENAI_API_KEY를 설정하고 다시 시작하세요.':
+    'Set OPENAI_API_KEY in the server’s .env file and restart the server.',
+  '생성 경로와 요청한 작업이 일치하지 않습니다.': 'The saved workflow does not match the request.',
+  '생성 경로에 선택한 입력 이미지가 없습니다.':
+    'The selected input image is missing from the saved workflow.',
+  '이미 사용한 작업 ID입니다.': 'This task ID is already in use.',
+  '분기한 버전을 확인하세요.': 'Check the source version for this branch.',
+  '이미 사용한 버전 ID입니다.': 'This version ID is already in use.',
+  '분기한 버전을 찾지 못했습니다.': 'Could not find the source version.',
+  '저장된 생성 경로가 없습니다.': 'No workflow was saved for this image.',
+  '저장된 버전을 찾지 못했습니다.': 'Saved version not found.',
+  '이미지를 찾지 못했습니다.': 'Image not found.',
+  '올바른 PNG, JPEG 또는 WebP 이미지가 필요합니다. 최대 32 메가픽셀까지 지원합니다.':
+    'Use a valid PNG, JPEG or WebP image up to 32 megapixels.',
+  '로컬 주소로 접속하세요.': 'Open Nodeloom at its local address.',
+  '다른 사이트에서 보낸 요청은 허용되지 않습니다.': 'Requests from other sites are blocked.',
+  '다른 창에서 작업공간을 만들었습니다. 다시 열어 주세요.':
+    'Another tab created the workspace. Reload the page.',
+  '이미지 파일을 선택하세요.': 'Choose an image file.',
+  '이미 요청한 작업입니다. 처리 또는 과금 여부를 확인하세요.':
+    'This request was already sent. Check its status and usage before retrying.',
+  '다른 작업이 진행 중입니다. 완료 후 실행하세요.': 'Another task is running. Wait for it to finish.',
+  '응답에 결과가 없습니다. 요청 내역을 확인하세요.': 'No result was returned. Check your request history.',
+  '요청한 경로를 찾지 못했습니다.': 'Path not found.',
+  '입력값과 작업 설정을 확인하세요.': 'Check your input and task settings.',
+  '파일 한 장당 최대 32MB까지 올릴 수 있습니다.': 'The maximum file size is 32 MB per image.',
+}
+
+export function serverMessage(message: string) {
+  return language() === 'en' && Object.hasOwn(translations, message) ? translations[message] : message
+}

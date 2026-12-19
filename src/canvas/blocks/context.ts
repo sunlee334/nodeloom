@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from 'react'
-import type { Asset, Block, Data, Graph, Phase, Status } from '../../../shared/model'
+import type { Asset, Block, Data, GPTDefaults, Graph, Phase, Status } from '../../../shared/model'
+import { t } from '../../i18n'
 
 export type BodyProps = Pick<Block, 'id' | 'data'>
 
@@ -8,6 +9,7 @@ type Controls = {
   assets: Record<string, Asset>
   phase: Record<string, Phase>
   status: Status
+  defaults?: GPTDefaults
   patch: (id: string, change: Partial<Data>) => void
   run: (id: string, force?: boolean) => void
   link: (source: string, target: string) => void
@@ -26,7 +28,7 @@ export const BlockContext = createContext<Controls | null>(null)
 
 export function useBlocks() {
   const controls = useContext(BlockContext)
-  if (!controls) throw new Error('BlockContext를 찾을 수 없습니다.')
+  if (!controls) throw new Error(t('BlockContext를 찾을 수 없습니다.', 'BlockContext is missing.'))
   return controls
 }
 

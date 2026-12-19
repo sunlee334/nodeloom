@@ -12,5 +12,5 @@
     "noEmit": true,
     "esModuleInterop": true
   },
-  "include": ["src", "server", "shared", "tests", "vite.config.ts"]
+  "include": ["src", "server", "bridge", "shared", "tests", "vite.config.ts"]
 }

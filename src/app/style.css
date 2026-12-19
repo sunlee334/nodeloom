@@ -180,6 +180,33 @@ input[type='checkbox'] {
 .push {
   flex: 1;
 }
+.language-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 13px;
+  color: #c8c7cf;
+  white-space: nowrap;
+}
+.language-picker:hover {
+  color: var(--text);
+  background: #ffffff10;
+}
+.language-picker:focus-within {
+  outline: 2px solid var(--accent);
+}
+.language-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
 .usage {
   font-size: 12px;
   color: #a7a7b2;
@@ -189,6 +216,35 @@ input[type='checkbox'] {
   font-variant-numeric: tabular-nums;
   font-weight: 550;
   color: #e7e5ed;
+}
+.gpt-trigger,
+.gpt-settings button {
+  border: 1px solid #414148;
+  background: #2b2b30;
+  padding: 7px 10px;
+  font-size: 13px;
+  color: #e6e5ef;
+}
+.gpt-trigger svg,
+.gpt-settings button svg {
+  width: 16px;
+  height: 16px;
+  color: #c8c6d3;
+}
+.gpt-connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.gpt-connection::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #efc581;
+}
+.gpt-connection[data-connected='true']::before {
+  background: #81d9bc;
 }
 .library-btn,
 .studio-btn {
@@ -621,6 +677,85 @@ dialog.shade::backdrop {
   font-size: 13px;
   color: var(--accent);
 }
+.gpt-settings {
+  word-break: keep-all;
+  font-size: 13px;
+}
+.gpt-settings .row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.gpt-settings p {
+  margin: 9px 0 0;
+}
+.gpt-error {
+  color: #efc581;
+  background: #efc5810a;
+  border: 1px solid #efc58133;
+  border-radius: 9px;
+  margin-top: 12px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.gpt-error code {
+  color: #eeedf4;
+  user-select: all;
+}
+.gpt-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max(120px, 36%);
+  width: 100%;
+  gap: 8px 10px;
+}
+.gpt-picker label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: #b4b3bf;
+  font-size: 12px;
+}
+.gpt-field {
+  position: relative;
+  min-width: 0;
+}
+.gpt-field svg {
+  position: absolute;
+  pointer-events: none;
+  top: calc(50% - 7px);
+  right: 8px;
+  color: #bcbcc7;
+}
+.gpt-picker .gpt-field select {
+  appearance: none;
+  width: 100%;
+  height: 36px;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0 25px 0 9px;
+  color: #eeedf4;
+  background: #19191d;
+  border: 1px solid #414148;
+  border-radius: 8px;
+  text-overflow: ellipsis;
+}
+.gpt-picker select:not(:disabled):hover {
+  border-color: #777683;
+}
+.gpt-picker .gpt-field select:focus-visible {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+}
+.gpt-picker .gpt-field select:disabled {
+  cursor: default;
+  color: var(--muted);
+}
+.gpt-picker small {
+  grid-column: 1 / -1;
+  color: #ffafb4;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
 .dialog.wide {
   width: min(94vw, 790px);
 }
@@ -758,6 +893,8 @@ dialog.shade::backdrop {
   .toolbar button {
     width: 33px;
   }
+  .language-picker span,
+  .language-picker svg:last-of-type,
   .saved span,
   .crumb span {
     display: none;
@@ -807,9 +944,18 @@ dialog.shade::backdrop {
     padding: 14px;
   }
 }
-@media (max-width: 430px) {
+@media (max-width: 530px) {
   .gear {
     display: none;
+  }
+  .gpt-trigger {
+    padding: 7px;
+  }
+  .gpt-trigger .gpt-connection {
+    display: none;
+  }
+  .gpt-settings .gpt-picker {
+    grid-template-columns: minmax(0, 1fr);
   }
   .library-btn,
   .studio-btn {
@@ -824,5 +970,13 @@ dialog.shade::backdrop {
   }
   .crumb strong {
     max-width: 24vw;
+  }
+}
+@media (max-width: 355px) {
+  .topbar .brand {
+    display: none;
+  }
+  .topbar .crumb {
+    padding: 6px 2px;
   }
 }
