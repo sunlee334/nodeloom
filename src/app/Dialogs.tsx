@@ -90,16 +90,25 @@ export function Settings({ close, status, canvas, defaults, setDefaults, refresh
           {!connected && (
             <div className="gpt-error">
               {error ? serverMessage(error) : t('사용 가능한 모델이 없습니다.', 'No models available.')}
-              <p>
-                {t('Mac 터미널에서 ', 'In Terminal on your Mac, run ')}
-                <code>codex login</code>
-                {t(
-                  '으로 ChatGPT에 로그인한 뒤 프로젝트 폴더에서 ',
-                  ' to sign in with ChatGPT. In the project folder, run ',
-                )}
-                <code>npm run chatgpt</code>
-                {t('를 실행하고 모델을 새로고침하세요.', ', then refresh the models.')}
-              </p>
+              {status.chatgpt.connection === 'docker' ? (
+                <p>
+                  {t(
+                    'Docker 연결 서비스에서 ChatGPT 기기 로그인을 완료한 후 모델을 새로고침하세요.',
+                    'Complete device sign-in on the Docker service, then refresh the models.',
+                  )}
+                </p>
+              ) : (
+                <p>
+                  {t('Mac 터미널에서 ', 'In Terminal on your Mac, run ')}
+                  <code>codex login</code>
+                  {t(
+                    '으로 ChatGPT에 로그인한 뒤 프로젝트 폴더에서 ',
+                    ' to sign in with ChatGPT. In the project folder, run ',
+                  )}
+                  <code>npm run chatgpt</code>
+                  {t('를 실행하고 모델을 새로고침하세요.', ', then refresh the models.')}
+                </p>
+              )}
             </div>
           )}
           <p>

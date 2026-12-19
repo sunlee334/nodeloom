@@ -1,0 +1,44 @@
+services:
+  app:
+    depends_on:
+      chatgpt:
+        condition: service_started
+    environment:
+      NODELOOM_CHATGPT_HOST: chatgpt
+      NODELOOM_CHATGPT_DIR: /run/nodeloom
+    volumes:
+      - type: volume
+        source: chatgpt-ticket
+        target: /run/nodeloom
+        read_only: true
+
+  chatgpt:
+    build:
+      context: .
+      dockerfile: Dockerfile.chatgpt
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,mode=1777,size=256m
+    volumes:
+      - codex-auth:/home/node/.codex
+      - chatgpt-ticket:/run/nodeloom
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - --input-type=module
+        - -e
+        - "if ((await fetch('http://127.0.0.1:44173/models')).status !== 403) process.exit(1)"
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      start_interval: 1s
+      retries: 3
+
+volumes:
+  codex-auth:
+  chatgpt-ticket:

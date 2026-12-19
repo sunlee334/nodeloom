@@ -92,7 +92,7 @@ export type Job = {
 }
 export type Reply = { assets: Asset[]; text?: string; cost?: number }
 export type Status = {
-  chatgpt?: { models: GPTModel[]; error?: string }
+  chatgpt?: { models: GPTModel[]; error?: string; connection?: 'docker' }
   key: boolean
   month: number
   costs: Record<string, number>

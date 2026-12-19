@@ -1,0 +1,27 @@
+FROM node:24.15.0-bookworm-slim AS dependencies
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN node --input-type=module -e "import { readFileSync, writeFileSync } from 'node:fs'; \
+    const { dependencies: { express, zod } } = JSON.parse(readFileSync('package.json')); \
+    writeFileSync('package.json', JSON.stringify({ type: 'module', dependencies: { express, zod } }))" \
+    && npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+FROM node:24.15.0-bookworm-slim
+WORKDIR /app
+ENV NODE_ENV=production \
+    CODEX_HOME=/home/node/.codex \
+    NODELOOM_CHATGPT_DIR=/run/nodeloom \
+    NODELOOM_CHATGPT_BIND=0.0.0.0
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -r /var/lib/apt/lists/*
+RUN npm install --global --ignore-scripts --no-audit --no-fund @openai/codex@0.179.0 \
+    && npm cache clean --force \
+    && install -d -m 700 -o node -g node /home/node/.codex /run/nodeloom
+COPY --from=dependencies /app/package.json ./package.json
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY bridge ./bridge
+COPY shared/chatgpt.ts ./shared/
+USER node
+RUN codex --version
+CMD ["node", "bridge/index.ts"]

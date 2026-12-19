@@ -24,14 +24,20 @@ const catalog = z
   )
   .nonempty()
 const reply = z.object({ images: z.array(z.string().min(1)).max(10), text: z.string().optional() })
-const offline = 'Mac에서 codex login 후 npm run chatgpt를 실행하고 모델을 새로고침하세요.'
 
 export function chatGPT(directory: string): Subscription {
-  const host =
-    process.env.NODELOOM_CHATGPT_HOST === 'host.docker.internal' ? 'host.docker.internal' : '127.0.0.1'
+  const config = process.env.NODELOOM_CHATGPT_HOST
+  const host = config === 'chatgpt' || config === 'host.docker.internal' ? config : '127.0.0.1'
+  const ticket = join(process.env.NODELOOM_CHATGPT_DIR || directory, connectionFile)
+  const source = host === 'chatgpt' ? { connection: 'docker' as const } : {}
+  const offline =
+    host === 'chatgpt'
+      ? 'Docker의 ChatGPT 연결 서비스를 확인하고 모델을 새로고침하세요.'
+      : 'Mac에서 codex login 후 npm run chatgpt를 실행하고 모델을 새로고침하세요.'
+
   async function request(job?: SubscriptionRequest, signal?: AbortSignal) {
     try {
-      const raw = await readFile(join(directory, connectionFile), 'utf8')
+      const raw = await readFile(ticket, 'utf8')
       const { port, token } = connection.parse(JSON.parse(raw))
       const timeout = AbortSignal.timeout(job ? 900000 : 10000)
       const response = await fetch(`http://${host}:${port}/${job ? 'run' : 'models'}`, {
@@ -55,9 +61,9 @@ export function chatGPT(directory: string): Subscription {
   return {
     async catalog() {
       try {
-        return { models: catalog.parse(await request()) }
+        return { ...source, models: catalog.parse(await request()) }
       } catch (e) {
-        return { models: [], error: e instanceof Problem ? e.message : offline }
+        return { ...source, models: [], error: e instanceof Problem ? e.message : offline }
       }
     },
     async generate(job, signal) {

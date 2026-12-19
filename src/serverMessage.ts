@@ -2,6 +2,7 @@ import { language } from './i18n'
 
 // Server errors can also come from requests saved by older versions.
 const translations: Record<string, string> = {
+  'Docker의 ChatGPT 연결 서비스를 확인하고 모델을 새로고침하세요.': 'Check the ChatGPT service in Docker and refresh the models.',
   '다른 ChatGPT 작업이 진행 중입니다.': 'Another ChatGPT task is running.',
   'ChatGPT로 보낼 요청을 확인하세요.': 'Check the request before sending it to ChatGPT.',
   'Mac에서 Codex 로그인 상태와 모델 설정을 확인하세요.':
