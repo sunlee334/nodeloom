@@ -10,8 +10,10 @@ import sharp from 'sharp'
 import { createApp } from '../../server/app.ts'
 import { Problem } from '../../server/jobs.ts'
 import type { Subscription } from '../../server/subscription.ts'
+import { run } from '../../shared/graph/engine.ts'
 import type { Block, Canvas, Data, Workspace } from '../../shared/model.ts'
 import type { RunFeed, RunView, StepState } from '../../shared/runtime.ts'
+import { api as client } from '../../src/api.ts'
 
 function latch() {
   let resolve!: () => void
@@ -40,8 +42,9 @@ async function setup(t: TestContext, generate: Subscription['generate']) {
   const root = mkdtempSync(join(tmpdir(), 'runtime-test-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   let base = ''
-  async function open() {
-    const server = createApp(root, { catalog: async () => ({ models: [] }), generate }).listen(0, '127.0.0.1')
+  async function open(mode: 'queue' | 'direct' = 'queue') {
+    const subscription = mode === 'queue' ? { catalog: async () => ({ models: [] }), generate } : undefined
+    const server = createApp(root, subscription).listen(0, '127.0.0.1')
     await once(server, 'listening')
     const address = server.address()
     assert(address && typeof address !== 'string')
@@ -104,7 +107,7 @@ async function setup(t: TestContext, generate: Subscription['generate']) {
     assert.equal((await request('runs', run)).status, 202)
     return run.id
   }
-  return { root, close, open, request, json, save, plan, start, wait, feed }
+  return { root, close, open, request, json, save, plan, start, wait, feed, url: () => base }
 }
 
 test('approval binds ordered inputs and idempotent receipts survive changed inputs', async (t) => {
@@ -139,6 +142,14 @@ test('approval binds ordered inputs and idempotent receipts survive changed inpu
   assert.equal(live.canvases[0].nodes[2].data.resultText, 'ok')
   assert.equal((await api.request('workspace', { ...live, cursor: undefined }, 'PUT')).status, 409)
   assert.equal((await api.request('workspace', live, 'PUT')).status, 409)
+  const revision = (await api.request('workspace')).headers.get('X-Workspace-Revision')!
+  const putCursor = (cursor: string) =>
+    api.request('workspace', live, 'PUT', {
+      'X-Workspace-Revision': revision,
+      'X-Workspace-Cursor': cursor,
+    })
+  assert.equal((await putCursor('-1')).status, 400)
+  assert.equal((await putCursor('0')).status, 409)
   assert.equal((await api.request('workspace', live, 'PUT', { 'X-Workspace-Revision': '1' })).status, 409)
 })
 
@@ -319,4 +330,203 @@ test('restart after parent commit invalidates a cached sample before resuming', 
   assert.equal(sent.length, 3)
   assert.equal(sent[2], sent[1])
   assert.equal((await api.json('workspace')).canvases[0].nodes[1].data.resultText, 'fresh')
+})
+
+test('a lost workspace response only permits newer edits from the same writer', async (t) => {
+  const api = await setup(t, async () => assert.fail('local edit'))
+  await api.save(scene([]))
+  const original: Workspace = await api.json('workspace')
+  const writer = uuid()
+  const write = (name: string, revision: string, owner: string, sequence: number) =>
+    api.request('workspace', { ...original, canvases: [{ ...original.canvases[0], name }] }, 'PUT', {
+      'X-Workspace-Revision': revision,
+      'X-Workspace-Writer': owner,
+      'X-Workspace-Sequence': String(sequence),
+    })
+  assert.equal((await write('first', '1', writer, 1)).status, 200)
+  api.close()
+  await api.open()
+  assert.equal((await write('stale tab', '1', uuid(), 2)).status, 409)
+  assert.equal((await write('repeated', '1', writer, 1)).status, 409)
+  assert.equal((await write('newer', '1', writer, 3)).status, 200)
+  assert.equal((await write('late', '1', writer, 2)).status, 409)
+  assert.equal((await write('newest', '1', writer, 4)).status, 200)
+  assert.equal((await write('other tab', '4', uuid(), 1)).status, 200)
+  assert.equal((await write('unrelated', '1', writer, 5)).status, 409)
+  assert.equal((await api.json('workspace')).canvases[0].name, 'other tab')
+})
+
+test('direct saves allow a local merge at the edit limit but reject one extra input byte', async (t) => {
+  const api = await setup(t, async () => assert.fail('local merge'))
+  api.close()
+  await api.open('direct')
+  const text = '한글'.repeat(5000)
+  const note = block('n', 'note', { text: '' })
+  const c = scene([block('p', 'prompt', { text }), block('m', 'merge', { text: '' }), note], [['p', 'm']])
+  const w = { active: c.id, canvases: [c], templates: [], cursor: 0 }
+  note.data.text = 'x'.repeat(16 * 1024 ** 2 - Buffer.byteLength(JSON.stringify(w)))
+  const initial = await api.request('workspace', w, 'PUT')
+  assert.equal(initial.status, 200)
+  await initial.body?.cancel()
+  await run(
+    c,
+    { scope: 'all', ids: [] },
+    {
+      signal: new AbortController().signal,
+      phase() {},
+      patch: (id, part) => Object.assign(c.nodes.find((node) => node.id === id)!.data, part),
+      job: async () => assert.fail('local merge'),
+      choose: async () => assert.fail('no choice'),
+    },
+  )
+  assert.equal(c.nodes[1].data.resultText?.length, text.length)
+  const put = (response: Response) =>
+    api.request('workspace', w, 'PUT', {
+      'X-Workspace-Revision': response.headers.get('X-Workspace-Revision')!,
+    })
+  c.name = 'Done'
+  const edited = await put(initial)
+  assert.equal(edited.status, 200)
+  await edited.body?.cancel()
+  c.name += '!'
+  assert.equal((await put(edited)).status, 413)
+  c.name = 'Done'
+  note.data.signature = 'not a run result'
+  assert.equal((await put(edited)).status, 413)
+  note.data.text = ''
+  delete note.data.signature
+  c.nodes[1].data.resultText = 'x'.repeat(16 * 1024 ** 2)
+  assert.equal((await put(edited)).status, 413)
+  const saved = (await api.json('workspace')).canvases[0]
+  assert.equal(saved.name, 'Done')
+  assert.equal(saved.nodes[1].data.resultText, text)
+})
+
+test('a full direct document without a run cursor survives the first browser save', async (t) => {
+  const api = await setup(t, async () => assert.fail('no job'))
+  api.close()
+  await api.open('direct')
+  const c = scene([block('n', 'note', { text: '' })])
+  const w = { active: c.id, canvases: [c], templates: [] }
+  c.nodes[0].data.text = 'x'.repeat(16 * 1024 ** 2 - Buffer.byteLength(JSON.stringify(w)))
+  const initial = await api.request('workspace', w, 'PUT')
+  assert.equal(initial.status, 200)
+  await initial.body?.cancel()
+  const local = globalThis.fetch
+  t.mock.method(globalThis, 'fetch', (url: string, init?: RequestInit) =>
+    local(new URL(url, api.url()), init),
+  )
+  const opened = (await client.get())!
+  assert.equal(opened.cursor, undefined)
+  opened.canvases[0].name = 'Done'
+  await client.save(opened)
+  assert.equal((await client.get())!.canvases[0].name, 'Done')
+})
+
+test('a large rename from an older cursor retains the latest queued answer', async (t) => {
+  let calls = 0
+  const api = await setup(t, async () => ({ text: (calls++ ? 'B' : 'A').repeat(31900), images: [] }))
+  const c = scene([block('a', 'assistant')])
+  await api.save(c, scene([block('n', 'note', { text: 'x'.repeat(16_755_000) })]))
+  await api.wait(await api.start(c), 'success')
+  const response = await api.request('workspace')
+  const older: Workspace = await response.json()
+  assert.ok(Buffer.byteLength(JSON.stringify(older)) > 16 * 1024 ** 2)
+  await api.wait(await api.start(older.canvases[0]), 'success')
+  older.canvases[0].name = 'Done'
+  const edited = await api.request('workspace', older, 'PUT', {
+    'X-Workspace-Revision': response.headers.get('X-Workspace-Revision')!,
+  })
+  assert.equal(edited.status, 200)
+  const saved = (await api.json('workspace')).canvases[0]
+  assert.equal(saved.name, 'Done')
+  assert.equal(saved.nodes[0].data.resultText, 'B'.repeat(31900))
+  assert.equal(calls, 2)
+})
+
+test('provider switches preserve the shared document and expose the old API snapshot separately', async (t) => {
+  const api = await setup(t, async () => assert.fail('local edit'))
+  const current = scene([])
+  await api.save(current)
+  api.close()
+  const old = scene([])
+  const legacy = { active: old.id, canvases: [old], templates: [] }
+  const db = new DatabaseSync(join(api.root, 'nodeloom.sqlite'))
+  db.prepare('INSERT INTO workspace VALUES(1,?)').run(JSON.stringify(legacy))
+  db.close()
+  const close = await api.open('direct')
+  const response = await api.request('workspace')
+  const opened: Workspace = await response.json()
+  assert.equal(opened.active, current.id)
+  assert.equal(response.headers.get('X-Execution-Mode'), 'direct')
+  assert.deepEqual(await api.json('workspace/previous'), legacy)
+  opened.canvases[0].name = 'edited via API'
+  const update = () =>
+    api.request('workspace', opened, 'PUT', {
+      'X-Workspace-Revision': response.headers.get('X-Workspace-Revision')!,
+    })
+  assert.equal((await update()).status, 200)
+  assert.equal((await update()).status, 409)
+  assert.equal((await api.request('workspace', legacy, 'PUT')).status, 409)
+  close()
+  await api.open()
+  assert.equal((await api.json('workspace')).canvases[0].name, 'edited via API')
+  assert.deepEqual(await api.json('workspace/previous'), legacy)
+})
+
+for (const [from, to] of [
+  ['queue', 'direct'],
+  ['direct', 'direct'],
+  ['direct', 'queue'],
+] as const) {
+  test(`an older ${from} tab saving in ${to} mode preserves intervening queue results`, async (t) => {
+    const api = await setup(t, async () => ({ text: 'finished', images: [] }))
+    const c = scene([block('assistant', 'assistant')])
+    await api.save(c)
+    api.close()
+    const closeTabServer = await api.open(from)
+    const local = globalThis.fetch
+    t.mock.method(globalThis, 'fetch', (url: string, init?: RequestInit) =>
+      local(new URL(url, api.url()), init),
+    )
+    const tab = await client.get()
+    assert(tab)
+    assert.equal(client.runtime(), from === 'queue')
+    closeTabServer()
+    const closeQueue = await api.open()
+    await api.wait(await api.start(c), 'success')
+    const cursor = (await api.feed()).cursor
+    closeQueue()
+    await api.open(to)
+    tab.canvases[0].name = 'renamed'
+    await client.save(tab)
+    const current: Workspace = await api.json('workspace')
+    assert.equal(current.canvases[0].name, 'renamed')
+    assert.equal(current.canvases[0].nodes[0].data.resultText, 'finished')
+    assert.equal(current.cursor, cursor)
+  })
+}
+
+test('a detached answer remains in node history after the recent queue rolls over', async (t) => {
+  const pending = latch()
+  const started = latch()
+  const api = await setup(t, async () => {
+    started.resolve()
+    await pending.promise
+    return { text: 'answer to previous prompt', images: [] }
+  })
+  const c = scene([block('assistant', 'assistant')])
+  const local = scene([block('only', 'merge')])
+  await api.save(c, local)
+  const run = await api.start(c)
+  await started.promise
+  c.nodes[0].data.text = 'different prompt'
+  await api.save(c, local)
+  pending.resolve()
+  assert((await api.wait(run, 'success')).detached)
+  for (let i = 0; i < 25; i++)
+    await api.wait(await api.start((await api.json('workspace')).canvases[1]), 'success')
+  assert(!(await api.feed()).runs.some((r) => r.id === run))
+  const history = await api.json('usage?canvas=' + c.id + '&node=assistant')
+  assert.equal(history[0].text, 'answer to previous prompt')
 })

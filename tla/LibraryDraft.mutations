@@ -4,7 +4,7 @@ only search
 - Len(edits) < Edits
 + Len(edits) <= Edits
 
-mutation 2748e29 loses unsaved edits when filtering unmounts the form
+mutation b287c2c fixes 2748e29 losing unsaved edits when filtering unmounts the form
 detects Retained
 only search
 -   /\ UNCHANGED <<open, drafts, edits, requests>>

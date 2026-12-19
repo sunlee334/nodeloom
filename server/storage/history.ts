@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
+import { isAdReview } from '../../shared/graph/campaign.ts'
 import type { CanvasVersion, HistoryIndex, Recipe } from '../../shared/history.ts'
 import { kinds, preservationKeys, productCategoryKeys, type Job, type Reply } from '../../shared/model.ts'
 import { id, Problem } from '../jobs.ts'
@@ -53,8 +54,8 @@ export function readSnapshot(job: Job, input: unknown) {
   if (input === undefined) return null
   const snapshot = runSnapshot.parse(input)
   const { graph: { nodes }, lane } = snapshot
-  if ((job.kind !== 'generate' && job.kind !== 'upscale')
-      || !nodes.some(node => node.id === job.node && node.data.kind === job.kind))
+  const target = nodes.find(node => node.id === job.node)?.data
+  if (target?.kind !== job.kind || (job.kind !== 'generate' && job.kind !== 'upscale' && !isAdReview(target)))
     throw new Problem(400, '생성 경로와 요청한 작업이 일치하지 않습니다.')
   if (lane) {
     const source = nodes.find(node => node.id === lane.node && node.id !== job.node)?.data

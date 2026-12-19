@@ -10,6 +10,7 @@ import type { GPTModel } from '../shared/model.ts'
 type Message = Record<string, unknown>
 type Call = (method: string, params: Message, events?: Message[]) => Promise<Message>
 export class CodexError extends Error {}
+export class UnsupportedModel extends CodexError {}
 
 const invalid = 'Codex 응답을 확인할 수 없습니다. CLI 버전과 로그인 상태를 확인하세요.'
 const unavailable = '선택한 모델과 추론 수준을 사용할 수 없습니다. 모델 목록을 새로고침하세요.'
@@ -165,7 +166,7 @@ async function runTurn(
   const thread = record(start.thread)
   const threadId = requiredString(thread.id)
   if (start.model !== model || start.modelProvider !== 'openai' || start.reasoningEffort !== effort)
-    throw new CodexError(unavailable)
+    throw new UnsupportedModel(unavailable)
   const sandbox = record(start.sandbox)
   if (
     thread.ephemeral !== true ||
@@ -324,8 +325,9 @@ async function session(request?: SubscriptionRequest, signal?: AbortSignal) {
     stop.throwIfAborted()
     if (!request) return models
     const model = models.find((m) => m.id === request.model)
-    if (!model?.efforts.includes(request.effort) || (request.images.length && !model.vision))
-      throw new CodexError(unavailable)
+    if (!model?.efforts.includes(request.effort)) throw new UnsupportedModel(unavailable)
+    if (request.images.length && !model.vision)
+      throw new UnsupportedModel('이미지 입력을 지원하는 모델을 선택하세요.')
     if (request.images.some((url) => !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(url)))
       throw new CodexError('참조 이미지 형식을 확인하세요.')
     const reply = await runTurn(request, call, receive)

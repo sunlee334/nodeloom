@@ -4,7 +4,7 @@ import { resolveGPT } from '../gpt.ts'
 import type { RunJob } from '../history'
 import { promptTokens } from './mentions.ts'
 import { facePriority, faceRole, naturalPhoto } from './guidance.ts'
-import { campaignIdentity, campaignInstruction, generationGuidance, missingCampaignReferences, shotProductIssue } from './campaign.ts'
+import { campaignIdentity, campaignInstruction, generationGuidance, isAdReview, missingCampaignReferences, shotProductIssue } from './campaign.ts'
 import { nodeCatalog } from './nodeTypes.ts'
 import { estimateJob } from '../price.ts'
 
@@ -64,7 +64,7 @@ export function invalidate(graph: Graph, ids: string[]): Graph {
   return { ...graph, nodes }
 }
 
-class InputError extends Error {
+export class InputError extends Error {
   readonly node: Block
   constructor(node: Block, reason: string) {
     super(`「${node.data.title}」 ${reason}`)
@@ -92,10 +92,13 @@ function runPath({ graph, nodes }: Index, target: string): Graph {
     const group = nodes.get(id)?.parentId
     if (group) included.add(group)
   }
-  return structuredClone({
+  const snapshot = structuredClone({
     nodes: [...nodes.values()].filter(node => included.has(node.id)),
     edges: graph.edges.filter(edge => included.has(edge.source) && included.has(edge.target))
   })
+  // An unavailable upstream model may still supply a previously generated result.
+  for (const { data } of snapshot.nodes) if (data.effort === '') delete data.effort
+  return snapshot
 }
 
 function order(options: RunOptions, { graph, nodes, parents }: Index) {
@@ -171,6 +174,7 @@ function collect({ parents, pendingChoices }: Index, target: Block, strict: bool
   const choices = new Map(pendingChoices)
   const refs = new Map<string, Reference>()
   const parts: Part[] = []
+  const shots = new Map<Part, Block>()
   const seen = new Set<string>()
   function read(node: Block) {
     if (seen.has(node.id)) return
@@ -189,14 +193,11 @@ function collect({ parents, pendingChoices }: Index, target: Block, strict: bool
         refs.set(parent.id, { source: parent, ids })
       }
     }
-    if (node === target && node.data.shotProductId) {
-      const issue = shotProductIssue(node.data, [...refs.values()].map(({ source }) => source.data))
-      if (issue) return issue
-    }
     const text = node.data.text?.trim()
       || (node.data.kind === 'analyze' ? '이미지의 특징을 한국어로 자세히 설명해 주세요.' : '')
     if (!text) return
     const tokens = promptTokens({ text, literalMentions: node.data.literalMentions })
+    if (node.data.shotProductId) shots.set(tokens, node)
     if (strict) {
       for (const { id } of tokens) {
         if (id && !incoming.some(parent => parent.id === id && nodeCatalog[parent.data.kind].output === 'image')) {
@@ -206,8 +207,22 @@ function collect({ parents, pendingChoices }: Index, target: Block, strict: bool
     }
     parts.push(tokens)
   }
-  const blockedShot = read(target)
+  read(target)
   const ordered = [...refs.values()]
+  let blockedShot: ReturnType<typeof shotProductIssue>
+  let rebindSource: string | undefined
+  if (shots.size && target.data.kind !== 'prompt' && target.data.kind !== 'merge') {
+    const sources = ordered.map(({ source }) => source.data)
+    for (const [tokens, node] of shots) {
+      const issue = shotProductIssue(node.data, sources)
+      if (!issue) continue
+      parts.splice(parts.indexOf(tokens), 1)
+      if (!blockedShot) {
+        blockedShot = issue
+        rebindSource = node.id
+      }
+    }
+  }
   const pin = target.data.pinnedInput
   if (pin) {
     const ref = ordered.find(({ source, ids }) => isBatchSource(source.data) && ids.includes(pin))
@@ -217,9 +232,11 @@ function collect({ parents, pendingChoices }: Index, target: Block, strict: bool
   const guidance = target.data.kind === 'generate' && parts.length ? generationGuidance(target.data) : undefined
   const campaign = target.data.kind === 'generate' && target.data.campaign === true
   const warning = blockedShot?.warning ??
-    (campaign ? missingCampaignReferences(ordered.map(({ source }) => source.data)) : undefined)
+    (campaign || isAdReview(target.data)
+      ? missingCampaignReferences(ordered.map(({ source }) => source.data), target.data.kind)
+      : undefined)
   if (strict && warning) throw new InputError(target, warning)
-  return { refs: ordered, parts, guidance, campaign, warning, rebindProduct: blockedShot?.rebindProduct }
+  return { refs: ordered, parts, guidance, campaign, warning, rebindProduct: blockedShot?.rebindProduct, rebindSource }
 }
 
 function compile({ refs, parts, guidance, campaign }: ReturnType<typeof collect>, lane?: { ref: Reference; id: string }) {
@@ -293,7 +310,7 @@ function inputPlan(context: Index, node: Block, strict: boolean, widths?: Map<st
     return { images: kind === 'assistant' ? [] : input.images, text: kind === 'upscale' ? '' : input.text }
   }
   return {
-    combined, warning: content.warning, rebindProduct: content.rebindProduct,
+    combined, warning: content.warning, rebindProduct: content.rebindProduct, rebindSource: content.rebindSource,
     hasPrompt: content.parts.length > 0, multipleStreams: variable.length > 1,
     stream, count: stream?.ids.length || 1, at
   }
@@ -308,7 +325,7 @@ export function requestPreview(graph: Graph, id: string, requested = 0) {
   return {
     ...plan.at(selected), index: selected, count: plan.count,
     ...(plan.warning && { warning: plan.warning }),
-    ...(plan.rebindProduct && { rebindProduct: plan.rebindProduct }),
+    ...(plan.rebindProduct && { rebindProduct: plan.rebindProduct, rebindSource: plan.rebindSource }),
   }
 }
 
@@ -396,7 +413,7 @@ function markDescendants(context: Index, id: string, notify?: (id: string) => vo
   }
 }
 
-export function estimate(graph: Graph, options: RunOptions) {
+export function estimate(graph: Graph, options: RunOptions, models?: GPTModel[]) {
   const context = index(graph)
   const widths = new Map<string, number>()
   const total = { images: 0, requests: 0, cost: 0 }
@@ -406,6 +423,8 @@ export function estimate(graph: Graph, options: RunOptions) {
     const data = node.data
     if (jobs.length || needsChoice(data)) markDescendants(context, node.id)
     for (const job of jobs) {
+      if (job.kind !== 'upscale' && job.images.length && models?.find((model) => model.id === job.model)?.vision === false)
+        throw new InputError(node, t('이미지 입력을 지원하는 모델을 선택하세요.', 'Choose a model that supports image input.'))
       total.requests += repeat
       if (job.kind === 'generate') total.images += (job.count ?? 1) * repeat
       total.cost += estimateJob(job) * repeat
@@ -478,7 +497,7 @@ export async function run(canvas: Canvas, options: RunOptions, hooks: Hooks, loc
       for (const job of jobs) {
         const reply = await interruptible(signal, () => {
           const request: RunJob = { ...job, id: crypto.randomUUID(), node: id, canvas: canvas.id }
-          if (imageJob) {
+          if (imageJob || isAdReview(data)) {
             request.snapshot = { project, canvasName, graph: runPath(context, id) }
             if (stream) request.snapshot.lane = { node: stream.source.id, asset: stream.ids[outputs.length] }
           }

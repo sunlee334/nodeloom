@@ -1,0 +1,92 @@
+mutation mark an unrecognized cancellation state
+detects TypeOK
+only success
+- /\ outcome' = IF Send THEN "posting" ELSE outcome
++ /\ outcome' = IF Send THEN "sending" ELSE outcome
+
+mutation retain the stopped submission after a failed cancellation until the delayed ack
+detects ExplicitRetries
+only retry
+- /\ owner' = Release
+-           /\ cancelling' = FALSE
++ /\ owner' = IF clicks \in FailAt THEN owner ELSE Release
++           /\ cancelling' = FALSE
+
+mutation leave the failed run in the in-flight set
+detects ExplicitRetries
+only retry
+- /\ cancelling' = FALSE
++ /\ cancelling' = TRUE
+
+mutation ignore the in-flight guard when Stop is clicked again
+detects NoDuplicates
+only retry
+- Send == ~cancelling /\ ~(owner = "first" /\ clicks > 0)
++ Send == ~(owner = "first" /\ clicks > 0)
+
+mutation keep the submission key and automatically cancel again at ack
+detects NoDuplicates
+only success
+- /\ key' = 0
++ /\ key' = key
+
+mutation retry the consumed submission key instead of the visible run
+detects SameRun
+only retry
+- /\ posts' = IF Send THEN Append(posts, StopRun) ELSE posts
++ /\ posts' = IF Send THEN Append(posts, key) ELSE posts
+
+mutation keep the canvas busy after a successful cancellation
+detects Released
+only success
+- /\ owner' = Release
+-           /\ cancelling' = FALSE
++ /\ owner' = IF clicks \in FailAt THEN Release ELSE owner
++           /\ cancelling' = FALSE
+
+mutation clear any canvas submission on a late callback
+detects NewOwner
+only replaced
+- Release == IF owner = "first" THEN "free" ELSE owner
++ Release == "free"
+
+mutation never settle a failed cancel
+detects Returns
+- Settle == /\ outcome = "posting"
++ Settle == /\ outcome = "posting" /\ clicks \notin FailAt
+
+mutation select a newer same-canvas run when retrying after failure
+detects SameRun
+only concurrent
+- StopRun == IF owner = "first" THEN key ELSE Current
++ StopRun == IF owner = "first" THEN key ELSE Latest
+
+mutation always display the newest run instead of the pending cancellation
+detects Displayed
+only concurrent
+- Current == IF Selected = 1 /\ visible THEN Selected ELSE Latest
++ Current == Latest
+
+mutation discard the retry target when the late enqueue response arrives
+detects SameRun
+only concurrent
+- /\ UNCHANGED <<key, newer, feed, outcome, cancelling, clicks>>
++ /\ target' = 0
++       /\ UNCHANGED <<key, newer, visible, other, outcome, cancelling, clicks>>
+
+mutation leave the old target in the toolbar after a terminal feed
+detects ClearTarget
+only handoff
+- /\ visible' = FALSE /\ target' = 0
++ /\ visible' = FALSE /\ target' = target
+
+mutation ignore another tab's new run while the first cancellation can be retried
+detects reach:RetryWithNewer
+- OtherFeed == /\ Compete /\ ~other /\ visible
++ OtherFeed == /\ Compete /\ ~other /\ visible /\ outcome = "confirmed"
+
+mutation show another run while the local enqueue still owns the first stop
+detects Displayed
+only initial
+- Selected == IF owner = "first" /\ key # 0 THEN key ELSE target
++ Selected == target

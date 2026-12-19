@@ -1,0 +1,52 @@
+mutation nodeloom-bzq restore unconditional upload replacement before the token check
+detects LatestChoice
+only newer-first
+- /\ image' = IF owner = i THEN i ELSE image
++ /\ image' = i
+
+mutation a stale completion removes the newer request token
+detects OwnsToken
+only older-first
+- /\ owner' = IF owner = i THEN 0 ELSE owner
++ /\ owner' = 0
+
+mutation library selection forgets to invalidate a pending replacement
+detects LatestChoice
+only pick-wins
+- /\ owner' = 0
++ /\ owner' = owner
+
+mutation superseded photos disappear from the library
+detects Library
+only both-pending
+- /\ kept' = kept \cup {i}
++ /\ kept' = IF owner = i THEN kept \cup {i} ELSE kept
+
+mutation restore an older upload after a newer rejection
+detects LatestChoice
+only latest-rejected
+- /\ image' = IF owner = i THEN i ELSE image
++ /\ image' = IF owner = i \/ pc[2] = "failed" THEN i ELSE image
+
+mutation report an error for an obsolete upload
+detects ErrorScope
+only first-rejected
+- /\ errors' = IF owner = i THEN errors \cup {i} ELSE errors
++ /\ errors' = errors \cup {i}
+
+mutation leave a rejected request pending
+detects Returns
+only settle-failure
+- /\ pc' = [pc EXCEPT ![i] = "failed"]
++ /\ pc' = [pc EXCEPT ![i] = "waiting"]
+
+mutation allocate an invalid token for the first upload
+detects TypeOK
+only single
+- /\ owner' = next
++ /\ owner' = next + 1
+
+mutation serialize replacements so two requests can never overlap
+detects reach:Overlap
+- /\ next <= Count
++ /\ next <= Count /\ owner = 0

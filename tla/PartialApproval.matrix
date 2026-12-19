@@ -1,0 +1,24 @@
+spec PartialApproval.tla
+check INVARIANTS TypeOK Admission Receipt Suffix OneWorker
+
+reach StaleDenied | failed-prefix
+run failed-prefix | Tabs=2 Items=2 Prior=0 Force={} FailAt={2} Replays=0
+reach ReplacedDenied | replaced-prefix
+run replaced-prefix | Tabs=2 Items=2 Prior=1 Force={1} FailAt={} Replays=0
+reach Resumed | resume-after-failure
+run resume-after-failure | Tabs=2 Items=2 Prior=0 Force={} FailAt={1,2} Replays=0
+reach Forced | forced-restart
+run forced-restart | Tabs=2 Items=2 Prior=0 Force={2} FailAt={} Replays=0
+reach Duplicate | repeat-receipt
+run repeat-receipt | Tabs=1 Items=2 Prior=0 Force={} FailAt={2} Replays=2
+reach FinishedDenied | changed-input
+run changed-input | Tabs=2 Items=1 Prior=0 Force={2} FailAt={} Replays=0
+
+run forced-failure | Tabs=2 Items=3 Prior=1 Force={1} FailAt={1,2,3} Replays=0
+run forced-duplicate | Tabs=2 Items=2 Prior=1 Force={1} FailAt={} Replays=2
+run three-plans | Tabs=3 Items=2 Prior=0 Force={} FailAt={1,2} Replays=0
+run longer-batch | Tabs=2 Items=5 Prior=2 Force={} FailAt={1,2,3,4,5} Replays=0
+
+spec PartialApproval.tla
+check PROPERTY Settles
+run single-slot | Tabs=2 Items=2 Prior=0 Force={} FailAt={1,2} Replays=0

@@ -27,15 +27,17 @@ type GPTPickerProps = {
   models: GPTModel[]
   defaults?: GPTChoice
   choice?: GPTChoice
+  requiresVision?: boolean
   onChange: (next: GPTChoice) => void
 }
 
-export function GPTPicker({ label, models, defaults, choice, onChange }: GPTPickerProps) {
+export function GPTPicker({ label, models, defaults, choice, requiresVision, onChange }: GPTPickerProps) {
   const inherited = resolveGPT(models, defaults)
   const current = resolveGPT(models, defaults, choice)
   const base = models.find((m) => m.id === inherited.model)
   const model = models.find((m) => m.id === current.model)
   const missing = models.length > 0 && !model
+  const unsupported = requiresVision && model?.vision === false
   const effort = model?.efforts.includes(choice?.effort ?? '') ? choice?.effort : undefined
   const defaultEffort = resolveGPT(models, defaults, { model: choice?.model }).effort
 
@@ -54,13 +56,13 @@ export function GPTPicker({ label, models, defaults, choice, onChange }: GPTPick
         <span className="gpt-field">
           <select
             aria-label={label + t(' 모델', ' model')}
-            aria-invalid={missing || undefined}
+            aria-invalid={missing || unsupported || undefined}
             disabled={!models.length}
             title={model?.label ?? current.model}
             value={models.length ? (choice?.model ?? '') : ''}
             onChange={(e) => selectModel(e.target.value)}
           >
-            <option value="" disabled={!base}>
+            <option value="" disabled={!base || (requiresVision && !base.vision)}>
               {base
                 ? t('기본 · ', 'Default · ') + base.label
                 : models.length
@@ -73,8 +75,8 @@ export function GPTPicker({ label, models, defaults, choice, onChange }: GPTPick
                 {choice.model}
               </option>
             )}
-            {models.map(({ id, label }) => (
-              <option key={id} value={id}>
+            {models.map(({ id, label, vision }) => (
+              <option key={id} value={id} disabled={requiresVision && !vision}>
                 {label}
               </option>
             ))}
@@ -113,6 +115,11 @@ export function GPTPicker({ label, models, defaults, choice, onChange }: GPTPick
             current.model + ' 모델을 사용할 수 없습니다. 다른 모델을 선택하세요.',
             current.model + ' is unavailable. Choose another model.',
           )}
+        </small>
+      )}
+      {unsupported && (
+        <small>
+          {t('이미지 입력을 지원하는 모델을 선택하세요.', 'Choose a model that supports image input.')}
         </small>
       )}
     </div>

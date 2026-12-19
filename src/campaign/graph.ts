@@ -51,7 +51,7 @@ export function shotList(): Shot[] {
   ]
 }
 
-export type CampaignPlan = {
+type CampaignPlan = {
   profile: Pick<InfluencerProfile, 'name' | 'appearance' | 'assetIds'>
   product: { title: string; assetId: string; details: string; category?: ProductCategory }
   brief: string

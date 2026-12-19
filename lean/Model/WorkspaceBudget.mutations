@@ -1,0 +1,59 @@
+mutation count both braces in a nonempty output
+- else (n + 2) - 1
++ else (n + 2)
+
+mutation count a comma for an empty projection
+- if n = 0 then 0
++ if n = 0 then 1
+
+mutation allow a revision header to enlarge a new workspace
+- else r.existing
++ else true
+
+mutation treat 16 MiB as 16 million bytes
+- def workspaceLimit : Nat := 16 * 1024 ^ 2
++ def workspaceLimit : Nat := 16 * 1000 ^ 2
+
+mutation refuse edits exactly at the limit
+- (bytes : Int) - outputs ≤ (workspaceLimit : Int)
++ (bytes : Int) - outputs < (workspaceLimit : Int)
+
+mutation reject results exactly at the limit
+- ∧ outputs ≤ limit)
++ ∧ outputs < limit)
+
+mutation let large outputs borrow unused editing space
+- ∧ outputs ≤ limit)
++ ∧ bytes ≤ limit + workspaceLimit)
+
+mutation charge output bytes as edits too
+- (bytes : Int) - outputs ≤ (workspaceLimit : Int)
++ (bytes : Int) ≤ (workspaceLimit : Int)
+
+mutation omit the direct output allowance
+- max workspaceLimit r.stored
++ r.stored
+
+mutation take the smaller output budget, capping saved output at 16 MiB
+- max workspaceLimit r.stored
++ min workspaceLimit r.stored
+
+mutation let unversioned saves use the larger parser
+- if !r.versioned then false
++ if false then false
+
+mutation treat missing Content-Length as zero
+- r.knownLength && r.bytes ≤ workspaceLimit
++ !r.knownLength || r.bytes ≤ workspaceLimit
+
+mutation parser misses one byte of the full combined budget
+- then workspaceLimit + outputLimit r
++ then workspaceLimit + outputLimit r - 1
+
+mutation reject the precise parser boundary
+- if r.bytes > parserLimit r then false
++ if r.bytes ≥ parserLimit r then false
+
+mutation skip both independent checks when the parser succeeds
+- else if extended r then fitsWorkspace r.bytes r.outputs (outputLimit r)
++ else if extended r then true

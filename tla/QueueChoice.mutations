@@ -1,0 +1,41 @@
+mutation request count exceeds the bound
+detects TypeOK
+only single
+- /\ requests' = 1 /\ ui' = "submitted"
++ /\ requests' = 3 /\ ui' = "submitted"
+
+mutation save an image outside the candidate set
+detects Eligible
+only single
+- THEN /\ choices' = [choices EXCEPT ![target] = asset]
++ THEN /\ choices' = [choices EXCEPT ![target] = 4]
+
+mutation repeating the same confirmation commits twice
+detects Once
+only repeated
+- CanCommit == ~cancelled /\ asset \in Candidates(target) /\ choices[target] = 0
++ CanCommit == ~cancelled /\ asset \in Candidates(target)
+
+mutation a refresh is lost after server recovery
+detects FeedUpdates
+only restart
+- /\ server # "down" /\ visible # Pending
++ /\ server = "up" /\ visible # Pending
+
+mutation send the first waiting branch instead of the clicked Compare
+detects OnlyClickedBranch
+only shared-compare
+- /\ target' = clicked
++ /\ target' = CHOOSE n \in visible : \A m \in visible : n <= m
+
+mutation lose a valid Select confirmation by routing to a different step
+detects Honored
+only distinct-select
+- /\ target' = clicked
++ /\ target' = CHOOSE n \in visible : \A m \in visible : n <= m
+
+mutation allow stale choices after cancellation
+detects StaleBlocked
+only stopped
+- CanCommit == ~cancelled /\ asset \in Candidates(target) /\ choices[target] = 0
++ CanCommit == asset \in Candidates(target) /\ choices[target] = 0

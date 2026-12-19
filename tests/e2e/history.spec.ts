@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { test, saved } from './fixture'
+import { test, saved, workspaceDraft } from './fixture'
 import { inputs } from '../../shared/graph/engine'
 import { block, wire } from '../../src/canvas/graph'
 import type { Asset, Canvas, Workspace } from '../../shared/model'
@@ -112,14 +112,14 @@ test('수동 버전은 변경 전의 선택과 뷰포트를 별도 캔버스로 
 test('로컬 확대 결과에서 원본을 오가고 당시 경로를 한 번에 추가 및 취소하거나 최신 입력으로 분기한다', async ({
   ui: p,
 }) => {
-  const w = await workspace(p)
+  const { workspace: w, save } = await workspaceDraft(p)
   const source = w.canvases[0]
   delete source.viewport
   const up = block('upscale', 1280, 0)
   const gen = source.nodes.find((n) => n.data.kind === 'generate')!
   source.nodes.push(up, block('note', 500, 640, { text: '관련 없는 메모' }))
   source.edges.push(wire(gen, up.id))
-  expect((await p.request.put(url(p, 'workspace'), { data: w })).ok()).toBe(true)
+  await save()
   const sent = countJobs(p)
   await p.reload()
   await p.getByText('확대하기', { exact: true }).click()
@@ -316,7 +316,7 @@ test('버전 저장 응답을 잃어도 재시도는 한 건이며 창이 닫히
 })
 
 test('원본의 입력 연결을 바꾸면 최신 입력을 차단하고 과거 연결은 복원한다', async ({ ui: p }) => {
-  const w = await workspace(p)
+  const { workspace: w, save } = await workspaceDraft(p)
   const source = w.canvases[0]
   const [person, place, , target] = source.nodes
   const before = structuredClone(source)
@@ -345,7 +345,7 @@ test('원본의 입력 연결을 바꾸면 최신 입력을 차단하고 과거 
     versions: [],
   }
   source.edges = [source.edges[1], source.edges[0], source.edges[2]]
-  expect((await p.request.put(url(p, 'workspace'), { data: w })).ok()).toBe(true)
+  await save()
   await p.route('**/api/history', (r) => r.fulfill({ json: history }))
   await p.route('**/api/recipes/old-run', (r) => r.fulfill({ json: snapshot }))
   await p.reload()

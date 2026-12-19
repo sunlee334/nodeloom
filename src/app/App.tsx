@@ -135,6 +135,7 @@ export function App(initial: Initial) {
     current = canvas.nodes.filter((n) => n.selected)
   const selected = selection(canvas)
   const [assets, setAssets] = useState(initial.assets)
+  const replacements = useRef(new Map<string, symbol>())
   const flow = useReactFlow<Block>()
   const [zoom, setZoom] = useState(canvas.viewport?.zoom ?? 1),
     [pan, setPan] = useState(false)
@@ -367,8 +368,12 @@ export function App(initial: Initial) {
   function extractPrompt(id: string) {
     const g = now(),
       n = g.nodes.find((a) => a.id === id)!
-    const { text, literalMentions, ...rest } = n.data
-    const prompt = block('prompt', n.position.x - 360, n.position.y + 135, { text, literalMentions })
+    const { text, literalMentions, shotProductId, ...rest } = n.data
+    const prompt = block('prompt', n.position.x - 360, n.position.y + 135, {
+      text,
+      literalMentions,
+      shotProductId,
+    })
     const references = new Set(mentionIds(prompt.data))
     const edges = g.edges.map((e) =>
       e.target === id && references.has(e.source) ? { ...e, target: prompt.id } : e,
@@ -390,6 +395,7 @@ export function App(initial: Initial) {
       to = g.nodes.find((n) => n.id === dest)
     if (dest && !to) return
     if (to?.data.kind === 'image') {
+      replacements.current.delete(g.id + '\0' + to.id)
       patch(to.id, { assetId: a.id, title: title(a), ...(a.id !== to.data.assetId && { product: undefined }) })
       close()
       return
@@ -405,12 +411,17 @@ export function App(initial: Initial) {
     if (!list.length) return
     const start = pos ?? center(),
       original = now().id
+    const key = dest && now().nodes.some((n) => n.id === dest && n.data.kind === 'image')
+      ? original + '\0' + dest
+      : undefined
+    const token = Symbol()
+    if (key) replacements.current.set(key, token)
     close()
     try {
       for (const [i, file] of list.entries()) {
         const item = await api.upload(file)
         addAssets([item])
-        if (now().id !== original) continue
+        if (now().id !== original || (key && replacements.current.get(key) !== token)) continue
         addImage(
           item,
           dest,
@@ -421,7 +432,9 @@ export function App(initial: Initial) {
       }
       if (list.length > 1) fit()
     } catch (e) {
-      toast(msg(e))
+      if (!key || replacements.current.get(key) === token) toast(msg(e))
+    } finally {
+      if (key && replacements.current.get(key) === token) replacements.current.delete(key)
     }
   }
   function pop(menu: Popup) {
@@ -1048,7 +1061,7 @@ export function App(initial: Initial) {
           {choosing.ids.map((id, i) => (
             <button
               key={i}
-              onClick={() => resume(id)}
+              onClick={() => resume(choosing.id, id)}
               title={t(i + 1 + '번으로 계속', 'Continue with image ' + (i + 1))}
             >
               <img

@@ -2,7 +2,7 @@ import express, { type ErrorRequestHandler } from 'express'
 import { z } from 'zod'
 import type { SubscriptionRequest, SubscriptionReply } from '../shared/chatgpt.ts'
 import type { GPTModel } from '../shared/model.ts'
-import { CodexError } from './codex.ts'
+import { CodexError, UnsupportedModel } from './codex.ts'
 
 type Codex = {
   catalog: () => Promise<GPTModel[]>
@@ -55,7 +55,7 @@ export function bridge(token: string, codex: Codex) {
     if (error instanceof z.ZodError || error.type === 'entity.parse.failed' || error.type === 'entity.too.large')
       return res.status(400).json({ error: 'ChatGPT로 보낼 요청을 확인하세요.' })
     const message = error instanceof CodexError ? error.message : 'Mac에서 Codex 로그인 상태와 모델 설정을 확인하세요.'
-    res.status(503).json({ error: message })
+    res.status(error instanceof UnsupportedModel ? 422 : 503).json({ error: message })
   }
   return app.use(errors)
 }

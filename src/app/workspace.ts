@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, byId, msg } from '../api'
 import { t } from '../../shared/i18n'
-import { mergeFeed, type RunFeed } from '../../shared/runtime'
+import { applyChange, mergeFeed, type RunFeed } from '../../shared/runtime'
 import { example } from '../canvas/graph'
 import type { Workspace, Asset, Canvas, Graph, Status } from '../../shared/model'
 
@@ -92,7 +92,14 @@ export function useWorkspace(initial: Workspace) {
     if (next === latest.current) return
     latest.current = next
     if (dirty.current && feed.changes.length) dirty.current = mergeFeed(dirty.current, feed)
-    if (feed.changes.length) setValue(next)
+    if (feed.changes.length) {
+      for (const history of [undo, redo]) {
+        history.current = history.current.map((canvas) =>
+          feed.changes.reduce((c, patch) => applyChange(c, patch, next.gpt), canvas),
+        )
+      }
+      setValue(next)
+    }
   }
   const change = (w: Workspace, persist = true) => {
     latest.current = w

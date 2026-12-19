@@ -1,15 +1,13 @@
 import { expect, type Page } from '@playwright/test'
-import { saved, test } from './fixture'
+import { test, workspaceDraft } from './fixture'
 import { block, wire } from '../../src/canvas/graph'
-import type { Canvas, Workspace } from '../../shared/model'
+import type { Canvas } from '../../shared/model'
 import type { RunView, StepState } from '../../shared/runtime'
 
 async function editSample(p: Page, edit: (canvas: Canvas) => void) {
-  await saved(p)
-  const url = new URL('/api/workspace', p.url()).href
-  const workspace: Workspace = await (await p.request.get(url)).json()
+  const { workspace, save } = await workspaceDraft(p)
   edit(workspace.canvases[0])
-  expect((await p.request.put(url, { data: workspace })).ok()).toBe(true)
+  await save()
   await p.reload()
 }
 

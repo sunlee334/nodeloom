@@ -485,7 +485,7 @@ function Action({ id, data, selected }: BodyProps & { selected?: string }) {
   const chosen = selected ?? data.batch?.[0]
   if (phase[id] === 'choosing')
     return (
-      <button className="nl-action nodrag" disabled={!chosen} onClick={() => chosen && resume(chosen)}>
+      <button className="nl-action nodrag" disabled={!chosen} onClick={() => chosen && resume(id, chosen)}>
         {t('선택한 이미지로 계속', 'Continue with selected image')} <ArrowRight size={16} />
       </button>
     )
@@ -511,9 +511,12 @@ function Action({ id, data, selected }: BodyProps & { selected?: string }) {
 }
 
 function Model({ id, data }: BodyProps) {
-  const { patch, status, defaults } = useBlocks()
+  const { patch, status, defaults, graph } = useBlocks()
   if (status.chatgpt) {
     const image = data.kind === 'generate'
+    const { models } = status.chatgpt
+    const requiresVision = data.kind === 'analyze' ||
+      (image && models.some((model) => !model.vision) && inputs(graph, id).images.length > 0)
     return (
       <div className="nl-gpt-settings">
         <GPTPicker
@@ -524,7 +527,8 @@ function Model({ id, data }: BodyProps) {
                 ? t('이미지 분석', 'Image analysis')
                 : 'AI Assistant'
           }
-          models={status.chatgpt.models}
+          models={models}
+          requiresVision={requiresVision}
           defaults={image ? defaults?.image : defaults?.text}
           choice={data.gpt}
           onChange={(gpt) => patch(id, { gpt })}
@@ -577,14 +581,14 @@ function Model({ id, data }: BodyProps) {
 
 function CampaignWarning({ id, data }: BodyProps) {
   const { graph, patch } = useBlocks()
-  if (!data.campaign && !data.shotProductId) return null
-  const { warning, rebindProduct } = requestPreview(graph, id)
+  if (!data.campaign && !data.shotProductId && !graph.nodes.some((n) => n.data.kind === 'prompt' && n.data.shotProductId)) return null
+  const { warning, rebindProduct, rebindSource } = requestPreview(graph, id)
   if (!warning) return null
   return (
     <>
       <small className="nl-alert">{warning}</small>
       {rebindProduct && (
-        <button className="nodrag" onClick={() => patch(id, { shotProductId: rebindProduct })}>
+        <button className="nodrag" onClick={() => patch(rebindSource ?? id, { shotProductId: rebindProduct })}>
           {t('이 장면 지시를 새 제품에 적용', 'Apply these directions to the new product')}
         </button>
       )}

@@ -39,6 +39,7 @@ export function library(db: DatabaseSync, dataDir: string) {
     const format = String(row.format)
     return {
       asset,
+      hash: String(row.hash),
       format,
       bytes: Number(row.bytes),
       path: join(originals, row.hash + '.' + format),

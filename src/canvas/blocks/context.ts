@@ -20,7 +20,7 @@ type Controls = {
   studio: (assetId: string) => void
   extract: (assetId: string, nodeId: string) => void
   extractPrompt: (id: string) => void
-  resume: (assetId: string) => void
+  resume: (nodeId: string, assetId: string) => void
   busy: boolean
 }
 

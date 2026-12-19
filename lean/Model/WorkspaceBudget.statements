@@ -1,0 +1,329 @@
+{
+  "format": 2,
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "module": "Model.WorkspaceBudget",
+  "declarations": [
+    {
+      "name": "WorkspaceBudget.Allowed",
+      "kind": "definition",
+      "type": "WorkspaceBudget.Request → Prop",
+      "typeHash": "1005059151b9039dad46c005dbf11a66377fbaaed9ba155466303214fb0f121d",
+      "valueHash": "00f4b186096a3ea57aa3f522bb57500b4348614e685b54b1fb09d976986a1ba3"
+    },
+    {
+      "name": "WorkspaceBudget.Request",
+      "kind": "inductive",
+      "type": "Type",
+      "typeHash": "7051ab654d793c216d744f7920d98d672357a0efa67248ee75d146d668f60997",
+      "valueHash": "b7b54bfdf807b36b7dad7d31d38b4fd7b0a7021da934f415d621ec36f37bcc57"
+    },
+    {
+      "name": "WorkspaceBudget.Request.bytes",
+      "kind": "definition",
+      "type": "WorkspaceBudget.Request → Nat",
+      "typeHash": "6dbb293d96f8bd2741854300cf940f0470e03ab2072d50b96d899cdcf3916058",
+      "valueHash": "5ec10885d2595da92330f6e29030146f83afeeae8ebf8f3310cbc1ee298b6536"
+    },
+    {
+      "name": "WorkspaceBudget.Request.casesOn",
+      "kind": "definition",
+      "type": "{motive : WorkspaceBudget.Request → Sort u} → (t : WorkspaceBudget.Request) → ((versioned knownLength : Bool) → (bytes outputs stored : Nat) → (existing : Bool) → motive { versioned := versioned, knownLength := knownLength, bytes := bytes, outputs := outputs, stored := stored, existing := existing }) → motive t",
+      "typeHash": "843d8e7592ede256b7afad0c1c8f76845af276ac2da7e8ba19169eae99cc14f1",
+      "valueHash": "629eba4b4804f5ef9d0f34d0d30fcb7e7155e60c5f22cdaf91ac54a4e3f50824"
+    },
+    {
+      "name": "WorkspaceBudget.Request.ctorIdx",
+      "kind": "definition",
+      "type": "WorkspaceBudget.Request → Nat",
+      "typeHash": "825119096a3063c40ccf2189423cb8282e2386f7f3a63f03fdbb22f0cf6d45f2",
+      "valueHash": "9ee886e00b43f4dad6ea4fd3886e832a310db2eed59c2212c9ccdb673feeb089"
+    },
+    {
+      "name": "WorkspaceBudget.Request.existing",
+      "kind": "definition",
+      "type": "WorkspaceBudget.Request → Bool",
+      "typeHash": "8fffe060ad2c4f68afda50aacb1bd2b7b933e6081796968b9c98235ce44dd4aa",
+      "valueHash": "4b2d29613b0f4d4ffd9e3dea8948ad0f059b51c9503c3de49a9394e32d0d013a"
+    },
+    {
+      "name": "WorkspaceBudget.Request.knownLength",
+      "kind": "definition",
+      "type": "WorkspaceBudget.Request → Bool",
+      "typeHash": "8fffe060ad2c4f68afda50aacb1bd2b7b933e6081796968b9c98235ce44dd4aa",
+      "valueHash": "6c831bf95d941a6c9f6a0358c5946f20e7e753e5d59b46ea68502ebd760e59fe"
+    },
+    {
+      "name": "WorkspaceBudget.Request.mk",
+      "kind": "constructor",
+      "type": "Bool → Bool → Nat → Nat → Nat → Bool → WorkspaceBudget.Request",
+      "typeHash": "5941140f8fc1364d0535bb654daedd071af1cb5e916fb93b54c9fce93a97ea23",
+      "valueHash": null
+    },
+    {
+      "name": "WorkspaceBudget.Request.mk.inj",
+      "kind": "theorem",
+      "type": "∀ {versioned knownLength : Bool} {bytes outputs stored : Nat} {existing versioned_1 knownLength_1 : Bool} {bytes_1 outputs_1 stored_1 : Nat} {existing_1 : Bool}, { versioned := versioned, knownLength := knownLength, bytes := bytes, outputs := outputs, stored := stored, existing := existing } = { versioned := versioned_1, knownLength := knownLength_1, bytes := bytes_1, outputs := outputs_1, stored := stored_1, existing := existing_1 } → versioned = versioned_1 ∧ knownLength = knownLength_1 ∧ bytes = bytes_1 ∧ outputs = outputs_1 ∧ stored = stored_1 ∧ existing = existing_1",
+      "typeHash": "67931e4a7592a05edf92017621fec97eda647975ca75a68650581c076095e2ae",
+      "valueHash": null
+    },
+    {
+      "name": "WorkspaceBudget.Request.mk.injEq",
+      "kind": "theorem",
+      "type": "∀ (versioned knownLength : Bool) (bytes outputs stored : Nat) (existing versioned_1 knownLength_1 : Bool) (bytes_1 outputs_1 stored_1 : Nat) (existing_1 : Bool), ({ versioned := versioned, knownLength := knownLength, bytes := bytes, outputs := outputs, stored := stored, existing := existing } = { versioned := versioned_1, knownLength := knownLength_1, bytes := bytes_1, outputs := outputs_1, stored := stored_1, existing := existing_1 }) = (versioned = versioned_1 ∧ knownLength = knownLength_1 ∧ bytes = bytes_1 ∧ outputs = outputs_1 ∧ stored = stored_1 ∧ existing = existing_1)",
+      "typeHash": "c66effc6d221f3fd5af8b634d2513193cbcee004bfce579dcaf1040fedceff1e",
+      "valueHash": null
+    },
+    {
+      "name": "WorkspaceBudget.Request.mk.noConfusion",
+      "kind": "definition",
+      "type": "{P : Sort u} → {versioned knownLength : Bool} → {bytes outputs stored : Nat} → {existing versioned' knownLength' : Bool} → {bytes' outputs' stored' : Nat} → {existing' : Bool} → { versioned := versioned, knownLength := knownLength, bytes := bytes, outputs := outputs, stored := stored, existing := existing } = { versioned := versioned', knownLength := knownLength', bytes := bytes', outputs := outputs', stored := stored', existing := existing' } → (versioned = versioned' → knownLength = knownLength' → bytes = bytes' → outputs = outputs' → stored = stored' → existing = existing' → P) → P",
+      "typeHash": "8a569809ef4de6802ab0856620c73b00b9e841ab39141975761d95bdf156579e",
+      "valueHash": "d30f918f322b3f810e92aa427a1f0cf8b84a4b68949e02b9aca891946f9d655d"
+    },
+    {
+      "name": "WorkspaceBudget.Request.mk.sizeOf_spec",
+      "kind": "theorem",
+      "type": "∀ (versioned knownLength : Bool) (bytes outputs stored : Nat) (existing : Bool), sizeOf { versioned := versioned, knownLength := knownLength, bytes := bytes, outputs := outputs, stored := stored, existing := existing } = 1 + sizeOf versioned + sizeOf knownLength + sizeOf bytes + sizeOf outputs + sizeOf stored + sizeOf existing",
+      "typeHash": "7fab764fd56f5d4b387d2598811f1de5d1bb20a2a3ced536ac9c89b79af9d8a0",
+      "valueHash": null
+    },
+    {
+      "name": "WorkspaceBudget.Request.noConfusion",
+      "kind": "definition",
+      "type": "{P : Sort u} → {t t' : WorkspaceBudget.Request} → t = t' → WorkspaceBudget.Request.noConfusionType P t t'",
+      "typeHash": "58c1c9488e5004656cd0ef16015af1c25159d1ad2dbc8ced430b2cedc536a920",
+      "valueHash": "a02b3ca53c4897c3911c7b4c7eb90a34f81e421d0ef121a7c433b919fc99ee4c"
+    },
+    {
+      "name": "WorkspaceBudget.Request.noConfusionType",
+      "kind": "definition",
+      "type": "Sort u → WorkspaceBudget.Request → WorkspaceBudget.Request → Sort u",
+      "typeHash": "3812dd5b52af07c31d014438a6578b74b080b5a75cca383711d374124b510d03",
+      "valueHash": "2eab06e31de333a7af78d9c208d91d54d64dce3b9b7fb3ef3e870e6b7173fedc"
+    },
+    {
+      "name": "WorkspaceBudget.Request.outputs",
+      "kind": "definition",
+      "type": "WorkspaceBudget.Request → Nat",
+      "typeHash": "6dbb293d96f8bd2741854300cf940f0470e03ab2072d50b96d899cdcf3916058",
+      "valueHash": "1e947adbd0f6750fda58257ed69b4992ea9dba2554425cd3059356840514f39f"
+    },
+    {
+      "name": "WorkspaceBudget.Request.rec",
+      "kind": "recursor",
+      "type": "{motive : WorkspaceBudget.Request → Sort u} → ((versioned knownLength : Bool) → (bytes outputs stored : Nat) → (existing : Bool) → motive { versioned := versioned, knownLength := knownLength, bytes := bytes, outputs := outputs, stored := stored, existing := existing }) → (t : WorkspaceBudget.Request) → motive t",
+      "typeHash": "b5c2ba4fbecb01904fdbcf04a5c11b5dd993ace816a24ff1e5949814b721fe2a",
+      "valueHash": null
+    },
+    {
+      "name": "WorkspaceBudget.Request.recOn",
+      "kind": "definition",
+      "type": "{motive : WorkspaceBudget.Request → Sort u} → (t : WorkspaceBudget.Request) → ((versioned knownLength : Bool) → (bytes outputs stored : Nat) → (existing : Bool) → motive { versioned := versioned, knownLength := knownLength, bytes := bytes, outputs := outputs, stored := stored, existing := existing }) → motive t",
+      "typeHash": "843d8e7592ede256b7afad0c1c8f76845af276ac2da7e8ba19169eae99cc14f1",
+      "valueHash": "f27a9feb2015a3418b37da00e3c8e4213cf1b9385ae24a678f01ba12bb22c60e"
+    },
+    {
+      "name": "WorkspaceBudget.Request.stored",
+      "kind": "definition",
+      "type": "WorkspaceBudget.Request → Nat",
+      "typeHash": "6dbb293d96f8bd2741854300cf940f0470e03ab2072d50b96d899cdcf3916058",
+      "valueHash": "8c6758a5ba48c983e4f5e9ad7cd78a4ef4ddefa2ea0dbe1826d090af44a98cef"
+    },
+    {
+      "name": "WorkspaceBudget.Request.versioned",
+      "kind": "definition",
+      "type": "WorkspaceBudget.Request → Bool",
+      "typeHash": "8fffe060ad2c4f68afda50aacb1bd2b7b933e6081796968b9c98235ce44dd4aa",
+      "valueHash": "4e38fa09fd82f65f6339a618708a5f0ef2e105b0577933d07d209996aaddb568"
+    },
+    {
+      "name": "WorkspaceBudget.accepts",
+      "kind": "definition",
+      "type": "WorkspaceBudget.Request → Bool",
+      "typeHash": "5b4d8ca2217d2468d3812177e63524af8ee47592b0e04d79fef7cc5785ba1c80",
+      "valueHash": "c477fcaeae6ae74f3489beeb61de05ceed560914002866e1815f902578cd0aa1"
+    },
+    {
+      "name": "WorkspaceBudget.badInputs",
+      "kind": "definition",
+      "type": "List WorkspaceBudget.Request",
+      "typeHash": "c398889cf3a16e2ff422945e17c860d05ddca5eaae490ad9b12aa8363047ef90",
+      "valueHash": "b0be1596ecc2bff4bf4b70eeda422d1f464dfa8eca7f9b750100f01d51f53d64"
+    },
+    {
+      "name": "WorkspaceBudget.bounded",
+      "kind": "definition",
+      "type": "List WorkspaceBudget.Request",
+      "typeHash": "c398889cf3a16e2ff422945e17c860d05ddca5eaae490ad9b12aa8363047ef90",
+      "valueHash": "b0e128ac888b784c4dad750661973e9e1f72b72458bd5df1b7cfff988a2a66df"
+    },
+    {
+      "name": "WorkspaceBudget.draw",
+      "kind": "definition",
+      "type": "Nat → Nat → Nat",
+      "typeHash": "38c2e4f77aaaa41a6187fae55a8a0f25630d41bdfa97dfc410f8a456ca28f9a9",
+      "valueHash": "47a49a39bf279c59f9c9ceead2f31216e12c901c198e99c9108ebc975f567cd4"
+    },
+    {
+      "name": "WorkspaceBudget.edgeSizes",
+      "kind": "definition",
+      "type": "List Nat",
+      "typeHash": "80b301ef6c9d59c7d03cad6e3c50ce9efd0b17f8713597f3eed7c178ee58ff1a",
+      "valueHash": "5fd3518aab23602b1ac33f65fd56d5c928e7162e3baf1a0461190579bbfbbae1"
+    },
+    {
+      "name": "WorkspaceBudget.expectedCap",
+      "kind": "definition",
+      "type": "WorkspaceBudget.Request → Nat",
+      "typeHash": "29adc8defa9cbac450c724b4b3d1c6f88d1ea459e2fdaface7ff539eb7584d9c",
+      "valueHash": "ff1ca376bbed52a9a836a72f1218b927dc4ebdb8b5e293413b06e76b53ed5142"
+    },
+    {
+      "name": "WorkspaceBudget.extended",
+      "kind": "definition",
+      "type": "WorkspaceBudget.Request → Bool",
+      "typeHash": "5b4d8ca2217d2468d3812177e63524af8ee47592b0e04d79fef7cc5785ba1c80",
+      "valueHash": "51716974e870bfc08a91a79f2b4e158910a592bf4b19177e03f3125e8d87ab19"
+    },
+    {
+      "name": "WorkspaceBudget.fitsWorkspace",
+      "kind": "definition",
+      "type": "Nat → Nat → Nat → Bool",
+      "typeHash": "56b1c022e3adc2bfb0ebdc8e575d662a53616a10ee8e3de210b9a0eee4d954b2",
+      "valueHash": "e4fe91d9251c87646c18211def1ea7d3bfb0d252a3192fd22538fb5ee50f0c6a"
+    },
+    {
+      "name": "WorkspaceBudget.fits_exact",
+      "kind": "theorem",
+      "type": "∀ (bytes outputs limit : Nat), WorkspaceBudget.fitsWorkspace bytes outputs limit = true ↔ bytes ≤ 16777216 + outputs ∧ outputs ≤ limit",
+      "typeHash": "f992b9d3f082eefab6b44ba8e9510d32ec5dec0e82617a3b9749d5ed3709cc99",
+      "valueHash": null
+    },
+    {
+      "name": "WorkspaceBudget.generated",
+      "kind": "definition",
+      "type": "List WorkspaceBudget.Request",
+      "typeHash": "c398889cf3a16e2ff422945e17c860d05ddca5eaae490ad9b12aa8363047ef90",
+      "valueHash": "851f803d2913168e9405238b873d20cbcf2ecdb2c9577a86608fa44119dcae0c"
+    },
+    {
+      "name": "WorkspaceBudget.instDecidableAllowed",
+      "kind": "definition",
+      "type": "(r : WorkspaceBudget.Request) → Decidable (WorkspaceBudget.Allowed r)",
+      "typeHash": "48eb4ad7b51578c889719431eeb93f58b6492df1e499b2dc8205383c788862dd",
+      "valueHash": "5b23cc090714a7a2ffb0f6e6a1ec32fe69c9b9365622c3efba90bb8be2a53f6a"
+    },
+    {
+      "name": "WorkspaceBudget.instDecidableEqRequest",
+      "kind": "definition",
+      "type": "DecidableEq WorkspaceBudget.Request",
+      "typeHash": "d4041afe055369f005b8775ef722c7a935b71b6db2e4e9cb79797c8de8fe1cc9",
+      "valueHash": "85826e65a5dbf1679f9c24fd2fc11b2e3981ee8171ed2f98781ff0170a3a57cf"
+    },
+    {
+      "name": "WorkspaceBudget.instDecidableEqRequest.decEq",
+      "kind": "definition",
+      "type": "(x x_1 : WorkspaceBudget.Request) → Decidable (x = x_1)",
+      "typeHash": "8ec2bb9002abda1ec88fd94f8081e6cd2b660fbf18695e615b1dc32f96f63de1",
+      "valueHash": "7803dc422f7c77683577bd3e6ab5122e4239e22b77ee3aa1f94c0f749462a544"
+    },
+    {
+      "name": "WorkspaceBudget.instReprRequest",
+      "kind": "definition",
+      "type": "Repr WorkspaceBudget.Request",
+      "typeHash": "ccc187dbe706ceeba08dbbf412597db2332210c2a1df7d7fb262bb8ce2c66e12",
+      "valueHash": "4fd2312f5e47c4989fa4250337d19af99e0ad736dca136c363442e87985b8e94"
+    },
+    {
+      "name": "WorkspaceBudget.instReprRequest.repr",
+      "kind": "definition",
+      "type": "WorkspaceBudget.Request → Nat → Format",
+      "typeHash": "28eab4645c820782ffe68005623664853b00f8b4ece1a21210002ad344ef938e",
+      "valueHash": "899bb77da6d7ebf351cb0dc2b77eb26cf9a863a8077072236bd6faeceac9fb4f"
+    },
+    {
+      "name": "WorkspaceBudget.outputBytes",
+      "kind": "definition",
+      "type": "List Nat → Nat",
+      "typeHash": "0bd7f595b94e932ed7dffc5e479d7f0c9006f48c4a4c06339c8aff67bf0cfa0e",
+      "valueHash": "71a263614d4d7c6a12a8f5ddc4ad2c353107b3e2217875428d41b1ff8b50925f"
+    },
+    {
+      "name": "WorkspaceBudget.outputLimit",
+      "kind": "definition",
+      "type": "WorkspaceBudget.Request → Nat",
+      "typeHash": "29adc8defa9cbac450c724b4b3d1c6f88d1ea459e2fdaface7ff539eb7584d9c",
+      "valueHash": "2189d63e87380dad2c00ccc726dc3c59566ee55973434ec739bd8a19f8224960"
+    },
+    {
+      "name": "WorkspaceBudget.output_exact",
+      "kind": "theorem",
+      "type": "∀ (fields : List Nat), WorkspaceBudget.outputBytes fields = fields.sum + (List.filter (fun x => x != 0) fields).length",
+      "typeHash": "18e39e2f46dfb08ffdd7a7c9a640168bc7d0b7d122a85a40fd873f478e0a824a",
+      "valueHash": null
+    },
+    {
+      "name": "WorkspaceBudget.parserLimit",
+      "kind": "definition",
+      "type": "WorkspaceBudget.Request → Nat",
+      "typeHash": "29adc8defa9cbac450c724b4b3d1c6f88d1ea459e2fdaface7ff539eb7584d9c",
+      "valueHash": "47945965d5769345f36ec651ee1514ceae83adb579d66472d8315032970e3ba6"
+    },
+    {
+      "name": "WorkspaceBudget.parser_exact",
+      "kind": "theorem",
+      "type": "∀ (r : WorkspaceBudget.Request), r.stored ≤ 2 ^ 53 - 1 - 16777216 → WorkspaceBudget.parserLimit r = WorkspaceBudget.expectedCap r ∧ WorkspaceBudget.parserLimit r ≤ 2 ^ 53 - 1",
+      "typeHash": "2043d757af3b73cc974e4b21acd7cb17c8ddaf43601f5578855dcde7be889d73",
+      "valueHash": null
+    },
+    {
+      "name": "WorkspaceBudget.parser_exact.witness",
+      "kind": "theorem",
+      "type": "∃ r, r.stored ≤ 2 ^ 53 - 1 - 16777216",
+      "typeHash": "af55c96a8d3a508c07a578a025bd621b8539a1b413a5f10978eef5155df89e92",
+      "valueHash": null
+    },
+    {
+      "name": "WorkspaceBudget.printVectors",
+      "kind": "definition",
+      "type": "List WorkspaceBudget.Request → IO Unit",
+      "typeHash": "349a065a31ee768681a677f268b54eefb988c895f402e1a5ce687c639ecde94b",
+      "valueHash": "9ba454bac75b8f3b149292c1592f678e455b4bf05288033b7b1ccb46e29110c8"
+    },
+    {
+      "name": "WorkspaceBudget.put_exact",
+      "kind": "theorem",
+      "type": "∀ (r : WorkspaceBudget.Request), r.outputs ≤ r.bytes → (WorkspaceBudget.accepts r = true ↔ WorkspaceBudget.Allowed r)",
+      "typeHash": "a5408c410a7805322d1734a9c0f64556220238fff38273d959eff60a026afcd0",
+      "valueHash": null
+    },
+    {
+      "name": "WorkspaceBudget.put_exact.witness",
+      "kind": "theorem",
+      "type": "∃ r, r.outputs ≤ r.bytes",
+      "typeHash": "be14c055baec0a7bd2cfd9960bf7ea110be653c47905711c2e96be07c2559f21",
+      "valueHash": null
+    },
+    {
+      "name": "WorkspaceBudget.splitMix",
+      "kind": "definition",
+      "type": "Nat → UInt64",
+      "typeHash": "21aa7cbeb3046825f7bf3548e6b85ea8c4eaa109561acd3eae606ae525d10395",
+      "valueHash": "d37dcc212722396797d661c1c520f14620d4b81ae64fbca67e6257fab3d979f6"
+    },
+    {
+      "name": "WorkspaceBudget.vectors",
+      "kind": "definition",
+      "type": "List WorkspaceBudget.Request",
+      "typeHash": "c398889cf3a16e2ff422945e17c860d05ddca5eaae490ad9b12aa8363047ef90",
+      "valueHash": "e8c10f659e672483923ba221eb05256b902b970a13f16473d88be64d08f0c6e9"
+    },
+    {
+      "name": "WorkspaceBudget.workspaceLimit",
+      "kind": "definition",
+      "type": "Nat",
+      "typeHash": "d38ea4c0b755428100ea00487f1413e32d3d5dd05a51e0e78c9de5d27dd99e38",
+      "valueHash": "f0a3ed975ebd58fed0863444367b76272b1a35e355407233f9602f71a46bcf60"
+    }
+  ]
+}

@@ -2,12 +2,14 @@ import { language } from '../shared/i18n'
 
 // Server errors can also come from requests saved by older versions.
 const translations: Record<string, string> = {
-  '작업 상태가 변경되었습니다. 다시 확인하세요.':'The run changed. Review it again.',
-  '작업을 찾을 수 없습니다.':'Run not found.',
-  '이미 전송했을 수 있습니다. 구독 사용량을 확인하세요.':'The request may have been sent. Check your subscription usage.',
-  '다른 창에서 변경했습니다. 저장 전에 다시 열어 주세요.':'Another tab saved changes. Reopen before saving.',
-  '작업 기록을 다시 열어 주세요.':'Reopen the run history.',
-  'Docker의 ChatGPT 연결 서비스를 확인하고 모델을 새로고침하세요.': 'Check the ChatGPT service in Docker and refresh the models.',
+  '작업 상태가 변경되었습니다. 다시 확인하세요.': 'The run changed. Review it again.',
+  '작업을 찾을 수 없습니다.': 'Run not found.',
+  '이미 전송했을 수 있습니다. 구독 사용량을 확인하세요.':
+    'The request may have been sent. Check your subscription usage.',
+  '다른 창에서 변경했습니다. 저장 전에 다시 열어 주세요.': 'Another tab saved changes. Reopen before saving.',
+  '작업 기록을 다시 열어 주세요.': 'Reopen the run history.',
+  'Docker의 ChatGPT 연결 서비스를 확인하고 모델을 새로고침하세요.':
+    'Check the ChatGPT service in Docker and refresh the models.',
   '다른 ChatGPT 작업이 진행 중입니다.': 'Another ChatGPT task is running.',
   'ChatGPT로 보낼 요청을 확인하세요.': 'Check the request before sending it to ChatGPT.',
   'Mac에서 Codex 로그인 상태와 모델 설정을 확인하세요.':
@@ -16,6 +18,7 @@ const translations: Record<string, string> = {
     'Could not read the Codex response. Check the CLI version and login.',
   '선택한 모델과 추론 수준을 사용할 수 없습니다. 모델 목록을 새로고침하세요.':
     'This model and reasoning effort are unavailable. Refresh the models.',
+  '이미지 입력을 지원하는 모델을 선택하세요.': 'Choose a model that supports image input.',
   '작업이 취소되었습니다.': 'Task canceled.',
   'Codex 외부 도구를 비활성화할 수 없어 작업을 중단했습니다. CLI와 MCP 설정을 확인하세요.':
     'Could not disable external tools. Check the Codex CLI and MCP settings.',
@@ -44,6 +47,9 @@ const translations: Record<string, string> = {
   'ChatGPT 응답을 확인할 수 없습니다.': 'Could not read the ChatGPT response.',
   '확대할 이미지를 한 장만 선택하세요.': 'Select one image to upscale.',
   '분석할 이미지를 연결하세요.': 'Connect an image to analyze.',
+  '인물과 제품에 서로 다른 원본 사진을 사용하세요.': 'Use different photos for the person and product.',
+  '검수 노드에 인물과 제품 역할의 원본 사진을 연결하세요.':
+    'Connect the original person and product photos to the review node and check their roles.',
   'AI Assistant에는 텍스트만 연결하세요.': 'AI Assistant only accepts text.',
   '프롬프트를 입력하세요.': 'Enter a prompt.',
   'ChatGPT 설정에서 GPT와 추론 강도를 확인하세요.':
@@ -99,6 +105,10 @@ const translations: Record<string, string> = {
   '요청한 경로를 찾지 못했습니다.': 'Path not found.',
   '입력값과 작업 설정을 확인하세요.': 'Check your input and task settings.',
   '파일 한 장당 최대 32MB까지 올릴 수 있습니다.': 'The maximum file size is 32 MB per image.',
+  '작업 데이터는 16MB까지 보낼 수 있습니다. 캔버스 크기를 줄이세요.':
+    'The request exceeds 16 MB. Reduce the size of your canvas.',
+  '실행 계획은 32MB까지 보낼 수 있습니다. 캔버스 크기를 줄이세요.':
+    'The run plan exceeds 32 MB. Reduce the size of your canvas.',
 }
 
 export function serverMessage(message: string) {

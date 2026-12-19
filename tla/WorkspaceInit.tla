@@ -1,11 +1,13 @@
 ---- MODULE WorkspaceInit ----
 (*
    Source read at 34a2b1fd0333845244963451374cf1a61b361544 plus local changes.
-   src/api.ts:8-72,84-102 request, hasGraph, getWorkspace, create and save
+   src/api.ts:8-99,139-156 request, hasGraph, getWorkspace, create and save
      2ade9584f50358971170797b0430c4feb788cabd
    src/app/workspace.ts:25-46 load, runtime and workspace
      bcf77bd50f4a824f02d14ec3ca91ea65c25435a0
-   server/app.ts:35-51,79-105 createApp, workspace row id=1 and changes
+   server/app.ts:59-75,114-153 createApp, workspace GET and PUT
+   server/storage/documents.ts:12-37,49-89 save, head, write, revision
+   server/storage/transaction.ts:3-13 atomic
      6fcb1daf2a33d371fce6abcbc72906db5017abfb
 
    One load per tab. Tab names stand for distinct examples. A GET takes
@@ -15,9 +17,9 @@
    successful status, asset and example calls, and well-formed PUT bodies.
    One optional ordinary save can follow a successful load.
 
-   Each SQLite statement is atomic. Every initializer inserts the same
-   primary key with ON CONFLICT DO NOTHING. The row survives server restart.
-   No server state spans statements. Responses can be lost after commit.
+   Each initializer checks the head and writes in one SQLite transaction.
+   A present head rejects creation with 412. Committed rows survive restart.
+   Responses can be lost after commit.
    Fetch rejection covers lost requests and replies. An extra copy of a
    PUT can arrive before the original, with its reply discarded. Duplicate
    GETs have no effect. No application timer, automatic retry, or deletion.

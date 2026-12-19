@@ -48,7 +48,11 @@ export function chatGPT(directory: string): Subscription {
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       })
       const data = await response.json()
-      if (!response.ok) throw new Problem(503, typeof data?.error === 'string' ? data.error : offline)
+      if (!response.ok)
+        throw new Problem(
+          response.status === 422 ? 422 : 503,
+          typeof data?.error === 'string' ? data.error : offline,
+        )
       return data
     } catch (e) {
       if (e instanceof Problem) throw e

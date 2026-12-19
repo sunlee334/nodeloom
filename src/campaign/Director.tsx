@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Check, Clapperboard, ScanEye, UserRoundPlus } from 'lucide-react'
 import { language, t } from '../../shared/i18n'
-import { productCategories } from '../../shared/graph/campaign'
+import { photoKey, productCategories } from '../../shared/graph/campaign'
 import {
   productCategoryKeys,
   type Asset,
@@ -110,6 +110,7 @@ export function Director({
     })
   }
   const { assetIds } = profile
+  const portraits = new Set(assetIds.map(photoKey))
   const item = products.find((p) => p.id === product.id)
   const analysis = item && productAnalysis(canvas, item.id)
   const guidance = product.category && productCategories[product.category][language()]
@@ -179,7 +180,7 @@ export function Director({
               value={profile.id}
               onChange={(e) => {
                 const next = profiles.find((p) => p.id === e.target.value) ?? blank
-                if (next.assetIds.includes(product.id)) setProduct(noProduct)
+                if (next.assetIds.some((id) => photoKey(id) === photoKey(product.id))) setProduct(noProduct)
                 setProfile(next)
               }}
             >
@@ -229,7 +230,10 @@ export function Director({
             photos={[...photos.values()]}
             label={t('인물 사진', 'Portraits')}
             selection={assetIds}
-            disabled={(id) => item?.id === id || (!assetIds.includes(id) && assetIds.length >= 15)}
+            disabled={(id) =>
+              (!!item && photoKey(item.id) === photoKey(id)) ||
+              (!assetIds.includes(id) && assetIds.length >= 15)
+            }
             toggle={({ id }) =>
               setProfile({
                 ...profile,
@@ -243,7 +247,7 @@ export function Director({
               photos={products}
               label={t('제품 사진', 'Product photos')}
               selection={[product.id]}
-              disabled={(id) => assetIds.includes(id)}
+              disabled={(id) => portraits.has(photoKey(id))}
               toggle={({ id, product: info }) =>
                 setProduct(
                   id === product.id

@@ -1,0 +1,22 @@
+spec QueueChoice.tla
+check INVARIANTS TypeOK Eligible Once OnlyClickedBranch StaleBlocked Honored
+run no-button       | Branches=0 Shared=1 Faults={}
+run single          | Branches=1 Shared=1 Faults={}
+run shared-compare  | Branches=2 Shared=1 Faults={}
+run distinct-select | Branches=2 Shared=0 Faults={}
+run repeated        | Branches=1 Shared=1 Faults={"duplicate"}
+run lost-and-repeat | Branches=1 Shared=1 Faults={"loss","duplicate"}
+run crash-and-loss  | Branches=1 Shared=1 Faults={"crash","loss"}
+run crash-repeat    | Branches=1 Shared=1 Faults={"crash","duplicate"}
+run stopped         | Branches=2 Shared=1 Faults={"cancel"}
+run stop-repeat     | Branches=2 Shared=1 Faults={"cancel","duplicate"}
+run stop-loss       | Branches=2 Shared=0 Faults={"cancel","loss"}
+run stop-crash      | Branches=2 Shared=1 Faults={"cancel","crash"}
+reach PreviewSecond | shared-compare
+reach Rejected | stopped
+reach DelayedFeed | single
+
+spec QueueChoice.tla
+check PROPERTY FeedUpdates
+run delayed       | Branches=2 Shared=1 Faults={}
+run restart       | Branches=1 Shared=1 Faults={"crash"}

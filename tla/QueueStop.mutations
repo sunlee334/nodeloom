@@ -1,0 +1,87 @@
+mutation send an unrecognised phase
+detects TypeOK
+only plain-approval
+- /\ pc' = "posting" /\ attempts' = 1
++ /\ pc' = "sending" /\ attempts' = 1
+
+mutation start enqueue before the save completes
+detects WaitForBoth
+only plain-approval
+- Enqueue == /\ pc = "waiting" /\ Ready
++ Enqueue == /\ pc = "waiting" /\ plan
+
+mutation skip plan error handling
+detects NoEnqueueOnError
+only plan-error
+- Valid == 1 \notin FailAt /\ 2 \notin FailAt /\ 3 \notin FailAt
++ Valid == 2 \notin FailAt /\ 3 \notin FailAt
+
+mutation skip save error handling
+detects NoEnqueueOnError
+only save-error
+- Valid == 1 \notin FailAt /\ 2 \notin FailAt /\ 3 \notin FailAt
++ Valid == 1 \notin FailAt /\ 3 \notin FailAt
+
+mutation ignore estimate mismatch
+detects NoEnqueueOnError
+only invalid-count
+- Valid == 1 \notin FailAt /\ 2 \notin FailAt /\ 3 \notin FailAt
++ Valid == 1 \notin FailAt /\ 2 \notin FailAt
+
+mutation lose the plan response
+detects Settles
+only completes-with-click
+- /\ plan' = TRUE
++ /\ plan' = FALSE
+
+mutation forget to finish a failed submission
+detects Settles
+only completes-with-error
+- /\ pc' = "refused"
++ /\ pc' = "waiting"
+
+mutation always reject even a correct approval
+detects Accepted
+only approve-normal
+- Valid == 1 \notin FailAt /\ 2 \notin FailAt /\ 3 \notin FailAt
++ Valid == FALSE
+
+mutation disable stop until plan is ready
+detects reach:StoppedDuringPlan
+- Stop == /\ AllowStop /\ ~Stopped
++ Stop == /\ AllowStop /\ ~Stopped /\ plan
+
+mutation skip the pending flush
+detects reach:WaitingForFlush
+- /\ flushed' \in BOOLEAN
++ /\ flushed' = TRUE
+
+mutation ignore the stop while planning or saving
+detects NoEnqueueAfterStop
+only cancel-pending
+- /\ pc' = IF attempts = 0 THEN "detached" ELSE pc
++ /\ pc' = pc
+
+mutation resubmit on transport errors despite Stop
+detects NoEnqueueAfterStop
+only cancel-retry
+- /\ ~Stopped /\ attempts' = 2
++ /\ attempts' = 2
+
+mutation forget a stop made before the server replied
+detects CancelExactlyOnce
+only cancel-pending
+- /\ cancels' = IF Stopped /\ cancels = 0 THEN cancels + 1 ELSE cancels
++ /\ cancels' = cancels
+
+mutation send a duplicate cancellation when the feed beats the acknowledgement
+detects CancelExactlyOnce
+only cancel-pending
+- /\ cancels' = IF Stopped /\ cancels = 0 THEN cancels + 1 ELSE cancels
++ /\ cancels' = IF Stopped THEN cancels + 1 ELSE cancels
+
+mutation wait for the response despite the run appearing in the feed
+detects CancelExactlyOnce
+only cancel-pending
+- /\ cancels' = IF Stopped THEN 1 ELSE cancels
++ /\ cancels' = cancels

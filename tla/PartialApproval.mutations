@@ -1,0 +1,91 @@
+mutation send position zero for the first input
+detects TypeOK
+only changed-input
+- Append(@, Len(outputs'[t]) + 1)
++ Append(@, Len(outputs'[t]))
+
+mutation bbb0971 approve using inputsKey alone and ignore partial
+detects Admission
+only failed-prefix
+-   /\ t \in Force \/ source[t] = partial
++   /\ TRUE
+
+mutation compare only the number of completed inputs
+detects Admission
+only replaced-prefix
+-   /\ t \in Force \/ source[t] = partial
++   /\ t \in Force \/ Len(source[t]) = Len(partial)
+
+mutation reject deliberate reruns when the prefix changed
+detects Admission
+only forced-restart
+-   /\ t \in Force \/ source[t] = partial
++   /\ source[t] = partial
+
+mutation let force bypass the ordinary inputsKey check
+detects Admission
+only changed-input
+- Approved(t) ==
+-   /\ result = <<>>
++ Approved(t) ==
++   /\ t \in Force \/ result = <<>>
+
+mutation return a conflict for a matching receipt if the partial has changed
+detects Receipt
+only repeat-receipt
+- Append(@, 202)
++ Append(@, IF Approved(t) THEN 202 ELSE 409)
+
+mutation resubmit a finished execution on a duplicate POST
+detects Suffix
+only repeat-receipt
+-   /\ UNCHANGED <<document, owner, pc, plans, atPost, sent, outputs>>
++   /\ pc' = IF pc[t] = "failed" THEN [pc EXCEPT ![t] = "queued"] ELSE pc
++   /\ UNCHANGED <<document, owner, plans, atPost, sent, outputs>>
+
+mutation charge for the completed prefix on a regular restart
+detects Suffix
+only resume-after-failure
+- IF t \in Force THEN Items ELSE Items - Len(partial)
++ Items
+
+mutation start over instead of resuming accepted outputs
+detects Suffix
+only resume-after-failure
+- IF t \in Force THEN <<>> ELSE source[t]
++ <<>>
+
+mutation resume a forced run from a previous output
+detects Suffix
+only replaced-prefix
+- IF t \in Force THEN <<>> ELSE source[t]
++ source[t]
+
+mutation send the current job a second time
+detects Suffix
+only failed-prefix
+- Append(@, Position(t) + 1)
++ Append(@, Position(t))
+
+mutation omit the partial save before dispatching the next job
+detects reach:StaleDenied
+- partial' = IF owner = t THEN outputs'[t] ELSE partial
++ partial' = partial
+
+mutation admit a second external request while the slot is busy
+detects OneWorker
+only failed-prefix
+- /\ pc[t] = "queued" /\ \A k \in Keys : pc[k] # "busy"
++ /\ pc[t] = "queued"
+
+mutation miss a wakeup for a queued run superseded by a newer one
+detects Settles
+only single-slot
+- /\ pc[t] = "queued" /\ \A k \in Keys : pc[k] # "busy"
++ /\ pc[t] = "queued" /\ owner = t /\ \A k \in Keys : pc[k] # "busy"
+
+mutation prepend the resumed output before the preserved prefix
+detects Suffix
+only resume-after-failure
+-   /\ outputs' = [outputs EXCEPT ![t] = Append(@, t)]
++   /\ outputs' = [outputs EXCEPT ![t] = <<t>> \o @]

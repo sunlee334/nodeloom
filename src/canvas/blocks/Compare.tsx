@@ -30,7 +30,7 @@ export function Compare({ id, data }: BodyProps) {
       images={images}
       selected={selected}
       pick={pick}
-      resume={phase[id] === 'choosing' ? resume : undefined}
+      resume={phase[id] === 'choosing' ? (asset) => resume(id, asset) : undefined}
     />
   )
 }

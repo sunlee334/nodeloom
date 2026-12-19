@@ -12,6 +12,7 @@ import {
   Image as ImageIcon,
 } from 'lucide-react'
 import { t } from '../../shared/i18n'
+import { api, msg } from '../api'
 import { availableCanvasName, copyGraph, empty } from '../canvas/graph'
 import type { Workspace, Canvas, Graph, Template } from '../../shared/model'
 import { campaignGraph } from '../campaign/graph'
@@ -44,6 +45,21 @@ export function Canvases({
   const nameInput = useRef<HTMLInputElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
+  const [previous, setPrevious] = useState<Canvas[]>()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  async function showPrevious() {
+    setLoading(true)
+    setError('')
+    try {
+      const snapshot = await api.previous()
+      setPrevious(snapshot?.canvases ?? [])
+    } catch (e) {
+      setError(msg(e))
+    } finally {
+      setLoading(false)
+    }
+  }
   const term = query.trim().toLowerCase()
   const canvases = w.canvases.filter((c) => (c.project + ' ' + c.name).toLowerCase().includes(term))
   const templates = w.templates.filter((template) => template.name.toLowerCase().includes(term))
@@ -180,6 +196,41 @@ export function Canvases({
           <ImageIcon />
           {t('예제 캔버스 추가', 'Add sample canvas')}
         </button>
+      )}
+      {!term && api.hasPrevious() && (
+        <>
+          <h3>{t('이전 작업공간', 'Previous workspace')}</h3>
+          <p>
+            {t(
+              '이전 저장 방식의 캔버스를 복사본으로 열 수 있습니다.',
+              'Open a copy of a canvas saved in the previous format.',
+            )}
+          </p>
+          <div className="row">
+            {!previous && (
+              <button disabled={loading} onClick={showPrevious}>
+                {t('이전 캔버스 보기', 'Show previous canvases')}
+              </button>
+            )}
+            <a href="/api/workspace/previous" download>
+              {t('이전 문서 다운로드', 'Download previous document')}
+            </a>
+          </div>
+          {error && <p role="alert">{error}</p>}
+          {previous?.map((c) => (
+            <div key={c.id} className="listitem">
+              <button
+                onClick={() => {
+                  const name = availableCanvasName(w.canvases, c.name + t(' 복사본', ' copy'))
+                  open({ ...empty(c.project, name), ...copyGraph(c), viewport: c.viewport }, true)
+                }}
+              >
+                <Files />
+                {c.name}
+              </button>
+            </div>
+          ))}
+        </>
       )}
     </Dialog>
   )

@@ -76,3 +76,22 @@ test('reference-free templates drop product-specific AI text and keep custom dir
   })
   assert.doesNotMatch(JSON.stringify(copyGraph(planner, undefined, true, false)), /serum|파란 병/)
 })
+
+test('extracted AI directions follow the connected product even through a merge before the brief', () => {
+  const graph = campaign()
+  const [, product, , first, second] = graph.nodes
+  const shot = block('prompt', 0, 0, { text: first.data.text, shotProductId: first.data.shotProductId })
+  delete first.data.text
+  delete first.data.shotProductId
+  const merge = block('merge', 0, 0)
+  graph.nodes.push(shot, merge)
+  graph.edges.unshift(wire(shot, merge.id), wire(merge, first.id))
+  assert.match(requestPreview(graph, first.id).text, /파란 병을/)
+  assert.equal(estimate(graph, { scope: 'all', ids: [] }).requests, 2)
+  product.data.assetId = 'shoe'
+  const review = requestPreview(graph, first.id)
+  assert.doesNotMatch(review.text, /파란 병/)
+  assert.equal(review.rebindProduct, 'shoe')
+  assert.throws(() => estimate(graph, { scope: 'node', ids: [first.id] }), /장면 지시/)
+  assert.match(requestPreview(graph, second.id).text, /손을 흔들어요/)
+})

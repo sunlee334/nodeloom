@@ -1,0 +1,28 @@
+mutation admit an invalid canvas identifier
+detects TypeOK
+only single
+- /\ wanted' = current /\ actual' = Target
++ /\ wanted' = 0 /\ actual' = Width + 1
+
+mutation prefer a pending submission on another canvas over the visible active run
+detects OnlyVisible
+only pair
+- Target == current
++ Target == IF current \notin locks /\ locks # {} THEN CHOOSE c \in locks : TRUE ELSE current
+
+mutation an old finally releases a replacement run
+detects OwnerMatches
+only late
+- /\ UNCHANGED locks
++ /\ locks' = locks \ {c}
+
+mutation show Stop on every canvas while one submission is pending
+detects BusyMatches
+only pair
+- Busy == current \in locks \/ phase[current] = "active"
++ Busy == locks # {} \/ phase[current] = "active"
+
+mutation silently reject a submission on the second canvas
+detects reach:TwoPending
+- Submit == /\ ~Busy /\ current \notin locks
++ Submit == /\ ~Busy /\ locks = {}

@@ -1,0 +1,59 @@
+mutation allow an edit beyond the configured bound
+detects TypeOK
+only noedit
+- latest < Edits
++ latest <= Edits
+
+mutation keep an already failed PUT as in flight
+detects OwnsPut
+only truncated
+-   /\ display' = "failed" /\ Free
++   /\ display' = "failed" /\ pc' = "idle" /\ UNCHANGED <<snapshot, base, serial>>
+
+mutation drop the new edit after a lost response
+detects KeepDirty
+only truncated
+-   /\ UNCHANGED <<latest, dirty, timer, known, ack, clicks, lost, storage>>
++   /\ dirty' = 0
++   /\ UNCHANGED <<latest, timer, known, ack, clicks, lost, storage>>
+
+mutation acknowledge a snapshot without saving it
+detects SavedIsDurable
+only single
+- saved' = snapshot
++ saved' = saved
+
+mutation allow another tab to claim the receipt
+detects Fenced
+only clicktwice
+- last.writer = writer /\ last.rev = rev /\ last.seq < seq
++ last.rev = rev /\ last.seq < seq
+
+mutation allow a duplicate to overwrite the current edit
+detects RejectReplay
+only single
+- last.seq < seq
++ last.seq <= seq
+
+mutation allow a newer sequence with a different base
+detects RejectOldBase
+only followup
+- last.rev = rev /\ last.seq < seq
++ last.seq < seq
+
+mutation strand a client after losing an acknowledgement
+detects Returns
+only lostonce
+- pc \in {"truncated", "conflict"}
++ pc = "conflict"
+
+mutation skip all explicit retries
+detects reach:AfterRetry
+- clicks < Clicks
++ clicks + 1 < Clicks
+
+mutation bbb0971 always rejects a stale revision even for the next write from the same tab
+detects PersistsAfterRetry
+only lost-then-retry
+- last.writer = writer /\ last.rev = rev /\ last.seq < seq
++ FALSE

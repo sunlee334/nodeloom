@@ -12,6 +12,8 @@ import { bridge } from '../../bridge/service.ts'
 import { createApp } from '../../server/app.ts'
 import { chatGPT } from '../../server/subscription.ts'
 import { connectionFile, type SubscriptionRequest } from '../../shared/chatgpt.ts'
+import { run } from '../../shared/graph/engine.ts'
+import { block, empty, wire } from '../../src/canvas/graph.ts'
 import { restoreGraph } from '../../src/studio/recipes.ts'
 
 const catalog = [
@@ -191,4 +193,101 @@ test('the Mac helper rejects browsers, invalid credentials and unexpected reques
     400,
   )
   assert.deepEqual(calls, [])
+})
+
+test('an ad cannot use a generated portrait and its reuploaded bytes as different originals', async (t) => {
+  const { api, send, calls, bytes } = await setup(t)
+  const generated = (await (await send(job)).json()).assets[0]
+  const form = new FormData()
+  form.set('file', new Blob([new Uint8Array(bytes)], { type: 'image/png' }), 'copy.png')
+  const uploaded = await (await api('assets', { method: 'POST', body: form })).json()
+  assert.notEqual(generated.id, uploaded.id)
+  const position = { x: 0, y: 0 }
+  const nodes = [
+    { id: 'person', position, data: { kind: 'image', title: 'Face', role: '인물', assetId: generated.id } },
+    { id: 'item', position, data: { kind: 'image', title: 'Product', role: '제품', assetId: uploaded.id } },
+    { id: job.node, position, data: { kind: 'generate', title: 'Ad', campaign: true } },
+  ]
+  const edges = ['person', 'item'].map((source) => ({ id: source, source, target: job.node }))
+  const snapshot = { project: '', canvasName: 'Ad', graph: { nodes, edges } }
+  const response = await send({ ...job, id: 'ad', images: [generated.id, uploaded.id], snapshot })
+  assert.equal(response.status, 400)
+  assert.match((await response.json()).error, /서로 다른 원본/)
+  assert.equal(calls.length, 1)
+})
+
+test('ad review checks original bytes before dispatch without restricting ordinary analysis', async (t) => {
+  const { api, send, calls, bytes } = await setup(t)
+  const generated = (await (await send(job)).json()).assets[0]
+  async function upload(bytes: Buffer) {
+    const form = new FormData()
+    form.set('file', new Blob([new Uint8Array(bytes)], { type: 'image/png' }), 'ref.png')
+    return (await (await api('assets', { method: 'POST', body: form })).json()).id
+  }
+  const copy = await upload(bytes)
+  assert.notEqual(generated.id, copy)
+  const photo = (role: string, assetId: string) => block('image', 0, 0, { role, assetId })
+  const color = (background: string) =>
+    sharp({ create: { width: 8, height: 8, channels: 3, background } })
+      .png()
+      .toBuffer()
+  const person = photo('인물', generated.id)
+  const product = photo('제품', copy)
+  const draft = photo('시안', await upload(await color('red')))
+  const review = block('analyze', 0, 0, {
+    campaign: true,
+    title: '광고 검수',
+    model: job.model,
+    effort: job.effort,
+    text: `광고 시안 @[${draft.id}]을 검수하세요. @[${person.id}]와 @[${product.id}]을 비교하세요.`,
+  })
+  const photos = [person, product, draft]
+  const canvas = {
+    ...empty('', 'Ad'),
+    nodes: [...photos, review],
+    edges: photos.map((n) => wire(n, review.id)),
+  }
+  const analyze = () =>
+    run(
+      canvas,
+      { scope: 'node', ids: [review.id] },
+      {
+        signal: new AbortController().signal,
+        phase() {},
+        patch() {},
+        choose: async () => assert.fail(),
+        job: async (request) => {
+          const response = await send(request)
+          const result = await response.json()
+          if (!response.ok) throw new Error(result.error)
+          return result
+        },
+      },
+    )
+  await assert.rejects(analyze(), /서로 다른 원본/)
+  delete review.data.campaign
+  await assert.rejects(analyze(), /서로 다른 원본/)
+  assert.equal(calls.length, 1)
+  review.data.text = '두 사진을 비교하세요.'
+  await analyze()
+  assert.equal(calls.length, 2)
+  review.data.campaign = true
+  review.data.title = '분석'
+  await assert.rejects(analyze(), /서로 다른 원본/)
+  product.data.role = '배경'
+  await assert.rejects(analyze(), /제품/)
+  product.data.role = '제품'
+  product.data.assetId = await upload(await color('green'))
+  const mismatched = await send({
+    ...job,
+    id: 'mismatched',
+    node: review.id,
+    kind: 'analyze',
+    images: [generated.id, copy, draft.data.assetId],
+    snapshot: { project: '', canvasName: canvas.name, graph: canvas },
+  })
+  assert.equal(mismatched.status, 400)
+  assert.match((await mismatched.json()).error, /입력 이미지/)
+  await analyze()
+  assert.equal(calls.length, 3)
 })

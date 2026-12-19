@@ -70,11 +70,11 @@ export function useExecution(initial: Status, hooks: ExecutionHooks) {
   }
   function ask(scope: Scope, ids = current.map((n) => n.id), force = false) {
     close()
-    if (controller.current) return
+    if (controller.current || queue.busy) return
     const options = { scope, ids, force }
     try {
       const snapshot = executionCanvas()
-      const count = estimate(snapshot, options)
+      const count = estimate(snapshot, options, status.chatgpt?.models)
       if (count.cost > 0 && status.chatgpt && !status.chatgpt.models.length) {
         open('settings')
         toast(
@@ -186,7 +186,8 @@ export function useExecution(initial: Status, hooks: ExecutionHooks) {
       if (!status.chatgpt || ac.signal.aborted) refresh()
     }
   }
-  function resume(assetId: string) {
+  function resume(nodeId: string, assetId: string) {
+    if (choosing?.id !== nodeId || !choosing.ids.includes(assetId)) return
     choice.current?.(assetId)
     choice.current = undefined
     setChoosing(undefined)

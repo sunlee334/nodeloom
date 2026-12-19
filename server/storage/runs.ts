@@ -40,7 +40,7 @@ export function stateOf(r: Execution): StepState {
   return 'success'
 }
 
-export function summary(r: Execution): RunView {
+function summary(r: Execution): RunView {
   const { canvas } = r.plan
   const titles = new Map(canvas.nodes.map((n) => [n.id, n.data.title]))
   return {
@@ -62,14 +62,14 @@ export function summary(r: Execution): RunView {
   }
 }
 
-function changeFor({ canvas, source, defaults }: Plan, step: Step): Change | undefined {
-  if (!step.output) return
+function changeFor({ canvas, source, defaults }: Plan, step: Step, output = step.output): Change | undefined {
+  if (!output) return
   return {
     canvas: canvas.id,
     node: step.id,
     expected: inputsKey(source, step.id, defaults),
-    output: step.output,
-    invalidate: !!(step.attempts.length || step.candidates),
+    output,
+    invalidate: !output.partial && !!(step.attempts.length || step.candidates),
   }
 }
 
@@ -150,9 +150,15 @@ export function runStore(db: DatabaseSync, docs: Documents) {
     }
     return { id, created: Number(row.created), plan, steps: ordered, cancelled: row.state === 'stopped' }
   }
-  function save(r: Execution, step: Step, changed = false, assets: string[] = []) {
+  function save(
+    r: Execution,
+    step: Step,
+    changed = false,
+    assets: string[] = [],
+    partial?: Change['output'],
+  ) {
     const { canvas } = r.plan
-    const patch = changed ? changeFor(r.plan, step) : undefined
+    const patch = changed || partial ? changeFor(r.plan, step, partial) : undefined
     atomic(db, () => {
       if (patch && (step.detached || owner.get(canvas.id, step.id)?.run !== r.id || !docs.attach(patch)))
         step.detached = true
@@ -166,7 +172,8 @@ export function runStore(db: DatabaseSync, docs: Documents) {
         assets.length ? JSON.stringify(assets) : null,
       )
     })
-    if (patch) advance(r.plan, patch)
+    // A new plan resumes the document's partial. This run must replay its saved attempts from the original inputs.
+    if (changed && patch) advance(r.plan, patch)
     notify()
   }
   function reserve(r: Execution, step: Step, id: string) {

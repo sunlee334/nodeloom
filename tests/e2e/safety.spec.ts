@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, type Page } from '@playwright/test'
-import { test, saved } from './fixture'
+import { test, saved, workspaceDraft } from './fixture'
 import { block, wire } from '../../src/canvas/graph'
 import type { Asset, Canvas, Job, Workspace } from '../../shared/model'
 
@@ -10,13 +10,11 @@ async function readWorkspace(page: Page): Promise<Workspace> {
 }
 
 async function seed(page: Page, edit: (canvas: Canvas, w: Workspace) => void) {
-  await saved(page)
-  const w = await readWorkspace(page)
-  const canvas = w.canvases[0]
+  const { workspace, save } = await workspaceDraft(page)
+  const canvas = workspace.canvases[0]
   delete canvas.viewport
-  edit(canvas, w)
-  const response = await page.request.put(endpoint(page, 'workspace'), { data: w })
-  expect(response.ok()).toBe(true)
+  edit(canvas, workspace)
+  await save()
   return canvas
 }
 

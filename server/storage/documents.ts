@@ -4,7 +4,8 @@ import { applyChange, mergeFeed, type Change } from '../../shared/runtime.ts'
 import { Problem } from '../jobs.ts'
 import { atomic } from './transaction.ts'
 
-type Header = Omit<Workspace, 'canvases' | 'cursor'> & { order: string[] }
+type Receipt = { writer: string; sequence: number; base: string }
+type Header = Omit<Workspace, 'canvases' | 'cursor'> & { order: string[]; receipt?: Receipt }
 
 export function documents(db: DatabaseSync) {
   db.exec(`
@@ -26,7 +27,7 @@ export function documents(db: DatabaseSync) {
   function get(): Workspace | null {
     const row = head.get()
     if (!row) return null
-    const { order, ...header }: Header = JSON.parse(String(row.value))
+    const { order, receipt: _receipt, ...header }: Header = JSON.parse(String(row.value))
     const canvases = order.map((id) => {
       const c = read(id)
       if (!c) throw new Problem(500, '저장된 작업공간의 형식을 확인할 수 없습니다.')
@@ -45,7 +46,7 @@ export function documents(db: DatabaseSync) {
     }
     return { cursor: cursor(), changes: patches, ids: [...ids] }
   }
-  function write(value: Workspace) {
+  function write(value: Workspace, receipt?: Receipt) {
     const { canvases, cursor: _cursor, ...metadata } = value
     const order = canvases.map((c) => c.id)
     if (new Set(order).size !== order.length || !order.includes(value.active))
@@ -53,22 +54,37 @@ export function documents(db: DatabaseSync) {
     db.prepare(
       `INSERT INTO workspace_head VALUES(1,1,?)
       ON CONFLICT(id) DO UPDATE SET revision=revision+1,value=excluded.value`,
-    ).run(JSON.stringify({ ...metadata, order }))
+    ).run(JSON.stringify({ ...metadata, order, receipt }))
     for (const c of canvases) upsert.run(c.id, JSON.stringify(c))
     db.prepare('DELETE FROM canvas_documents WHERE id NOT IN (SELECT value FROM json_each(?))').run(
       JSON.stringify(order),
     )
   }
-  function save(value: Workspace, create: boolean, expected: string | undefined) {
-    atomic(db, () => {
-      const current = revision()
+  function save(
+    value: Workspace,
+    create: boolean,
+    expected: string | undefined,
+    stamp?: Omit<Receipt, 'base'>,
+  ) {
+    return atomic(db, () => {
+      const row = head.get()
+      const current = Number(row?.revision ?? 0)
       if (create && current) throw new Problem(412, '다른 창에서 작업공간을 만들었습니다. 다시 열어 주세요.')
-      if (current && (value.cursor === undefined || expected !== String(current)))
+      const last: Receipt | undefined =
+        stamp && row && expected !== String(current) ? JSON.parse(String(row.value)).receipt : undefined
+      const followsLostReply =
+        stamp &&
+        last &&
+        last.writer === stamp.writer &&
+        last.base === expected &&
+        last.sequence < stamp.sequence
+      if (current && (value.cursor === undefined || (expected !== String(current) && !followsLostReply)))
         throw new Problem(409, '다른 창에서 변경했습니다. 저장 전에 다시 열어 주세요.')
       if (value.cursor !== undefined && value.cursor > cursor())
         throw new Problem(409, '작업 기록을 다시 열어 주세요.')
       const next = value.cursor === undefined ? value : mergeFeed(value, changes(value.cursor))
-      write(next)
+      write(next, stamp && expected ? { ...stamp, base: expected } : undefined)
+      return current + 1
     })
   }
   function attach(patch: Change) {
@@ -80,11 +96,13 @@ export function documents(db: DatabaseSync) {
     upsert.run(c.id, JSON.stringify(next))
     return true
   }
-  if (!head.get()) {
-    const old = db.prepare('SELECT value FROM workspace WHERE id=1').get()
-    if (old?.value) atomic(db, () => write(JSON.parse(String(old.value))))
+  const legacy = db.prepare('SELECT value FROM workspace WHERE id=1').get()?.value
+  if (legacy && !head.get()) {
+    atomic(db, () => {
+      if (!head.get()) write(JSON.parse(String(legacy)))
+    })
   }
-  return { get, read, save, revision, changes, cursor, attach }
+  return { get, save, revision, changes, cursor, attach, previous: legacy ? String(legacy) : undefined }
 }
 
 export type Documents = ReturnType<typeof documents>

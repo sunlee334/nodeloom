@@ -1,0 +1,20 @@
+spec StopRetry.tla
+check INVARIANTS TypeOK ExplicitRetries NoDuplicates SameRun Displayed Released ClearTarget NewOwner
+reach FailedBeforeAck | failure
+reach RetryBeforeAck | retry
+reach FreeBeforeAck | success
+reach LateAck | replaced
+reach RetryWithNewer | concurrent
+reach ShowNext | handoff
+reach NewerBeforeStop | initial
+run success | FailAt={} Compete=FALSE
+run failure | FailAt={1,2,3} Compete=FALSE
+run retry | FailAt={1} Compete=FALSE
+run replaced | FailAt={1,2} Compete=FALSE
+run concurrent | FailAt={1} Compete=TRUE
+run handoff | FailAt={} Compete=TRUE
+run initial | FailAt={} Compete=TRUE
+
+spec StopRetry.tla
+check PROPERTY Returns
+run settlement | FailAt={1} Compete=FALSE

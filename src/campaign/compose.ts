@@ -1,6 +1,6 @@
 import { placeAxis } from './placement'
 
-export type Placement = { x: number; y: number; size: number }
+type Placement = { x: number; y: number; size: number }
 export type Mask = { x: number; y: number; width: number; height: number }
 
 export function compose(

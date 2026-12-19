@@ -53,7 +53,9 @@ export function scheduler(
           signal,
           phase: () => {},
           patch(node, change) {
-            if (node === step.id) Object.assign(result, change)
+            if (node !== step.id) return
+            Object.assign(result, change)
+            if (change.partial) store.save(r, step, false, received.splice(0), outputOf(result))
           },
           async job(request) {
             signal.throwIfAborted()

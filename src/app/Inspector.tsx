@@ -165,6 +165,12 @@ export function Inspector({
             {r.effort && t(' · 추론 강도 ', ' · Reasoning effort ') + effortLabel(r.effort)}
           </p>
           <p>{r.prompt}</p>
+          {r.text && (
+            <>
+              <h3>{t('텍스트 응답', 'Text response')}</h3>
+              <p className="compiled">{r.text}</p>
+            </>
+          )}
           <pre>{JSON.stringify(r.usage, null, 2)}</pre>
         </details>
       ))}

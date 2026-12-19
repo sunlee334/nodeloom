@@ -427,6 +427,7 @@ function Result({
   index,
   workspace,
   update,
+  addAssets,
   restore,
   compare,
   extract,
@@ -468,10 +469,30 @@ function Result({
     }
   }, [recipe, attempt])
   const hasInputs = snapshot?.graph.nodes.some((n) => n.id !== job?.node && n.data.kind !== 'group')
-  const canRefresh = !!(snapshot && source && latestInputNodes(snapshot.graph, source))
+  const latestNodes = snapshot && source && latestInputNodes(snapshot.graph, source)
+  const canRefresh = !!latestNodes
   const useLatest = path && latest
   const blocked = useLatest && !canRefresh
   const missing = !useLatest && job?.images.some((id) => !assets[id])
+
+  function selectInputs(latest: boolean) {
+    if (!latest || !latestNodes || !snapshot) return setLatest(false)
+    const needed = new Set<string>()
+    for (const { id } of snapshot.graph.nodes) {
+      if (id === job?.node) continue
+      const data = latestNodes.get(id)!.data
+      const image = data.assetId ?? data.selected ?? data.batch?.[0]
+      if (image && !assets[image]) needed.add(image)
+    }
+    if (!needed.size) return setLatest(true)
+    act(
+      () => api.resolve([...needed]),
+      (items) => {
+        addAssets(items)
+        setLatest(true)
+      },
+    )
+  }
 
   function links(title: string, type: string, ids: string[]) {
     if (!ids.length) return null
@@ -720,7 +741,7 @@ function Result({
                 first={t('생성 당시', 'Original inputs')}
                 second={t('최신 입력', 'Latest inputs')}
                 value={useLatest}
-                change={setLatest}
+                change={selectInputs}
                 disabled={!canRefresh}
               />
             )}

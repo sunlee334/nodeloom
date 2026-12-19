@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import type { AddressInfo } from 'node:net'
 import { createApp } from '../../server/app'
 import type { Subscription } from '../../server/subscription'
+import type { Workspace } from '../../shared/model'
 
 export const test = base.extend<{ ui: Page; subscription?: Subscription }>({
   subscription: [undefined, { option: true }],
@@ -34,4 +35,22 @@ export const test = base.extend<{ ui: Page; subscription?: Subscription }>({
 
 export async function saved(p: Page) {
   await expect(p.locator('.saved')).toHaveText('저장됨')
+}
+
+export async function workspaceDraft(p: Page) {
+  await saved(p)
+  const url = new URL('/api/workspace', p.url()).href
+  const response = await p.request.get(url)
+  await expect(response).toBeOK()
+  const revision = response.headers()['x-workspace-revision']
+  expect(revision).toBeTruthy()
+  const workspace: Workspace = await response.json()
+  async function save() {
+    const result = await p.request.put(url, {
+      data: workspace,
+      headers: { 'X-Workspace-Revision': revision },
+    })
+    await expect(result).toBeOK()
+  }
+  return { workspace, save }
 }

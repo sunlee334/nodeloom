@@ -1,0 +1,27 @@
+spec UploadOrder.tla
+check INVARIANTS TypeOK OwnsToken LatestChoice Library ErrorScope
+reach Overlap | both-pending
+reach Reversed | newer-first
+reach OlderFirst | older-first
+reach LibraryWins | pick-wins
+reach RetryPick | after-pick
+reach NewFailed | latest-rejected
+reach OldFailed | first-rejected
+run none | Count=0 AllowPick=FALSE FailAt={}
+run single | Count=1 AllowPick=FALSE FailAt={}
+run both-pending | Count=2 AllowPick=FALSE FailAt={}
+run newer-first | Count=2 AllowPick=FALSE FailAt={}
+run older-first | Count=2 AllowPick=FALSE FailAt={}
+run pick-wins | Count=1 AllowPick=TRUE FailAt={}
+run after-pick | Count=2 AllowPick=TRUE FailAt={}
+run latest-rejected | Count=2 AllowPick=FALSE FailAt={2}
+run first-rejected | Count=2 AllowPick=FALSE FailAt={1}
+run mixed | Count=2 AllowPick=TRUE FailAt={1,2}
+run triple | Count=3 AllowPick=TRUE FailAt={2}
+run five | Count=5 AllowPick=FALSE FailAt={2,5}
+
+spec UploadOrder.tla
+check PROPERTY Returns
+run settle-success | Count=2 AllowPick=FALSE FailAt={}
+run settle-pick | Count=2 AllowPick=TRUE FailAt={}
+run settle-failure | Count=2 AllowPick=FALSE FailAt={1,2}

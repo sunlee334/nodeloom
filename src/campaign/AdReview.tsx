@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ScanEye } from 'lucide-react'
 import { t } from '../../shared/i18n'
-import { imageRole } from '../../shared/graph/campaign'
+import { imageRole, photoKey } from '../../shared/graph/campaign'
 import { imageInputs } from '../../shared/graph/engine'
 import type { Asset, Graph, InfluencerProfile } from '../../shared/model'
 import { Dialog, type PanelProps } from '../app/Dialogs'
@@ -28,6 +28,7 @@ function reviewGraph({ artwork, person, product }: Sources): Graph {
   const [face, item, ad] = photos.map((n) => '@[' + n.id + ']')
   const analyzer = block('analyze', 360, 330, {
     title: t('광고 검수', 'Ad review'),
+    campaign: true,
     text: t(
       `광고 시안 ${ad}을 검수하세요. ${face}와 얼굴 특징, 피부 톤과 머리 모양을 비교하고, ${item}과 제품의 비율, 색상, 로고, 라벨 문구를 비교하세요. 손가락, 제품과 손의 접촉, 그림자도 확인하세요. 항목별로 일치, 수정 필요, 확인 불가 중 하나를 고르고 보이는 근거와 수정 방법을 간결하게 적으세요. 읽히지 않는 문구는 추측하지 마세요.`,
       `Review the ad draft ${ad}. Compare facial features, skin tone and hair to ${face}. Compare product proportions, colors, logo and label copy to ${item}. Check fingers, grip and contact shadows. For each check, report a match, a needed correction or uncertainty. Give visible evidence and a brief fix. Never guess illegible text.`,
@@ -62,21 +63,28 @@ function choices(canvas: Graph, profiles: InfluencerProfile[], assets: Record<st
   function select(artwork: string): Sources {
     const matches = results.filter((n) => n.data.selected === artwork)
     const [result] = matches
-    if (
-      result &&
-      (matches.length > 1 ||
+    const asset = assets[artwork]
+    const manual = result
+      ? matches.length > 1 ||
         result.data.kind !== 'generate' ||
         result.data.stale ||
-        !result.data.batch?.includes(artwork))
-    ) {
-      return { artwork, person: '', product: '', manual: true }
-    }
+        !result.data.batch?.includes(artwork)
+      : !asset ||
+        asset.sample ||
+        asset.model ||
+        canvas.nodes.some(({ data }) => data.history?.includes(artwork) || data.batch?.includes(artwork))
+    if (manual) return { artwork, person: '', product: '', manual: true }
     const references = result ? imageInputs(canvas, result.id) : originals
-    function reference(role: string, exclude?: string) {
+    function reference(role: string, exclude = '') {
       const candidates = new Set<string>()
       for (const { data } of references) {
         const id = data.assetId
-        if (id && id !== artwork && id !== exclude && imageRole(data.role)?.role === role) {
+        if (
+          id &&
+          id !== artwork &&
+          photoKey(id) !== photoKey(exclude) &&
+          imageRole(data.role)?.role === role
+        ) {
           if (result && role === '인물') return id
           candidates.add(id)
         }
@@ -101,6 +109,7 @@ export function AdReview({ canvas, assets, profiles, insert, close, feedback }: 
   const { artwork, person, product } = sources
   function reference(key: 'person' | 'product', label: string, options: Photo[]) {
     const id = sources[key]
+    const other = photoKey(key === 'person' ? product : person)
     const src = '/api/assets/' + encodeURIComponent(id)
     return (
       <div>
@@ -109,7 +118,7 @@ export function AdReview({ canvas, assets, profiles, insert, close, feedback }: 
           <select value={id} onChange={(e) => setSources({ ...sources, [key]: e.target.value })}>
             <option value="">{t('선택 안 함', 'None')}</option>
             {options
-              .filter((photo) => !Object.values(sources).includes(photo.id) || photo.id === id)
+              .filter((photo) => photo.id !== artwork && photoKey(photo.id) !== other)
               .map((photo) => (
                 <option value={photo.id} key={photo.id}>
                   {photo.name}
@@ -164,6 +173,12 @@ export function AdReview({ canvas, assets, profiles, insert, close, feedback }: 
             {reference('person', t('인물 원본', 'Portrait'), list.portraits)}
             {reference('product', t('제품 원본', 'Product photo'), list.artworks)}
           </div>
+          <small>
+            {t(
+              '인물과 제품에 서로 다른 원본 사진을 사용하세요.',
+              'Use different photos for the person and product.',
+            )}
+          </small>
           <div className="ad-checks" key={person}>
             <strong>{t('시안 직접 검수', 'Review the original draft')}</strong>
             <label>
@@ -179,7 +194,10 @@ export function AdReview({ canvas, assets, profiles, insert, close, feedback }: 
               {t('제품 형태, 색상, 로고와 라벨', 'Product shape, colors, logo and label')}
             </label>
           </div>
-          <button disabled={!person || !product} onClick={() => insert(reviewGraph(sources))}>
+          <button
+            disabled={!person || !product || photoKey(person) === photoKey(product)}
+            onClick={() => insert(reviewGraph(sources))}
+          >
             <ScanEye />
             {t('검수 노드 추가', 'Add review node')}
           </button>

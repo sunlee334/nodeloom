@@ -138,6 +138,15 @@ Open **Run queue** to follow work across canvases. **Needs attention** groups im
 - **During edits**, the run uses the approved inputs. Results from earlier settings remain available in **Result Studio** without replacing newer edits.
 - **During a run**, the server sends one ChatGPT request at a time and allows up to two local workers. It limits new local work during editing or memory pressure.
 - **After a restart**, the server resumes local and unsent work. If it cannot confirm delivery of a ChatGPT request, it pauses new GPT requests. Check saved results and subscription usage before choosing **Review and retry** or **Stop**. A request already sent can still count toward usage.
+- **If an All batch fails or you stop it**, running the same step again with unchanged inputs reuses the completed results. If another tab has completed part of the batch since your estimate, review the updated estimate before running again. **Regenerate** reruns the full batch and keeps earlier images in the node gallery.
+- **If Stop fails**, click it again while the run is still active. The toolbar keeps the original run selected while another tab submits work on the same canvas.
+- **For an older text response**, open the original node’s details and expand the entry under **Run history**. Responses remain available there after the run leaves the recent queue.
+
+ChatGPT and native API mode share one workspace when you use the same data directory. If the directory contains a document from the previous format, open **Manage canvases** and choose **Show previous canvases** to open a copy. **Download previous document** saves the original JSON.
+
+After upgrading the server, copy any unsaved edits from older tabs before reloading them. When a save conflicts with changes in another tab, reopen the current workspace and reapply your edits. The server rejects writes to an existing workspace that omit its revision.
+
+The initial workspace must fit within 16 MiB. Later saves allow 16 MiB of editable data and a separate 16 MiB for run results. If stored results already exceed that allowance, you can keep them while editing.
 
 ## Find and reuse results
 

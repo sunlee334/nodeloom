@@ -9,13 +9,23 @@ import { useBlocks, type BodyProps } from './context'
 function readText(root: Node): string {
   if (root instanceof HTMLElement) {
     if (root.dataset.ref) return '@[' + root.dataset.ref + ']'
+    if (
+      root instanceof HTMLDivElement &&
+      root.childNodes.length === 1 &&
+      root.firstChild instanceof HTMLBRElement
+    )
+      return ''
     if (root.tagName === 'BR') return '\n'
   }
   if (root.nodeType === Node.TEXT_NODE) return root.textContent ?? ''
-  return Array.from(
-    root.childNodes,
-    (child) => (child instanceof HTMLDivElement && child.previousSibling ? '\n' : '') + readText(child),
-  ).join('')
+  return Array.from(root.childNodes, (child) => {
+    const previous = child.previousSibling
+    const newLine =
+      previous &&
+      !(previous instanceof HTMLBRElement) &&
+      (child instanceof HTMLDivElement || previous instanceof HTMLDivElement)
+    return (newLine ? '\n' : '') + readText(child)
+  }).join('')
 }
 
 function makeTag(id: string) {

@@ -19,19 +19,51 @@ export type QueueHooks = {
 export function pending(run: RunView) {
   return ['waiting', 'running', 'uncertain', 'choosing'].includes(run.state)
 }
+type Submission = { id?: string; stopped: boolean }
+
 export function useQueue(hooks: QueueHooks) {
   const { runtime, now, defaults, flush, toast } = hooks
   const [runs, setRuns] = useState<RunView[]>([])
   const [offline, setOffline] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const lock = useRef(false)
+  const submissions = useRef(new Map<string, Submission>())
+  const cancelling = useRef(new Set<string>())
+  const [submitting, setSubmitting] = useState(new Map<string, string | undefined>())
+  const [stopTargets, setStopTargets] = useState(new Map<string, string>())
   const reload = useRef(() => {})
+  function syncSubmitting() {
+    setSubmitting(new Map([...submissions.current].map(([canvas, request]) => [canvas, request.id])))
+  }
+  function release(canvas: string, request: Submission) {
+    if (submissions.current.get(canvas) !== request) return
+    submissions.current.delete(canvas)
+    syncSubmitting()
+  }
+  function stopRun(canvas: string, id: string) {
+    setStopTargets((targets) => new Map(targets).set(canvas, id))
+    return action(id, 'cancel')
+  }
+  function cancelSubmitted(canvas: string, request: Submission) {
+    if (!request.id) return
+    const id = request.id
+    request.id = undefined
+    return stopRun(canvas, id).finally(() => release(canvas, request))
+  }
   const refresh = useEffectEvent(async (valid: () => boolean) => {
     const feed = await api.runs(hooks.cursor())
     if (!valid()) return
     if (feed.assets.length) hooks.addAssets(feed.assets)
     hooks.receive(feed)
     setRuns(feed.runs)
+    setStopTargets(
+      (targets) =>
+        new Map(
+          feed.runs.filter((r) => targets.get(r.canvas) === r.id && pending(r)).map((r) => [r.canvas, r.id]),
+        ),
+    )
+    for (const run of feed.runs) {
+      const request = submissions.current.get(run.canvas)
+      if (request?.stopped && request.id === run.id) void cancelSubmitted(run.canvas, request)
+    }
     setOffline(false)
   })
   useEffect(() => {
@@ -81,11 +113,13 @@ export function useQueue(hooks: QueueHooks) {
     )
   }
   async function submit(canvas: Canvas, options: RunOptions, plan?: ReturnType<typeof prepare>) {
-    if (lock.current) return
-    lock.current = true
-    setSubmitting(true)
+    if (submissions.current.has(canvas.id)) return
+    const request: Submission = { stopped: false }
+    submissions.current.set(canvas.id, request)
+    syncSubmitting()
     try {
       const [prepared, saved] = await Promise.all([plan ?? prepare(canvas, options), flush()])
+      if (request.stopped) return
       if (!saved) throw new Error(t('저장 후 다시 실행하세요.', 'Save your changes before running.'))
       if ('error' in prepared) throw prepared.error
       const { id, count } = prepared.value
@@ -97,30 +131,39 @@ export function useQueue(hooks: QueueHooks) {
       )
         throw new Error(t('실행 설정을 다시 확인하세요.', 'Review the run settings again.'))
       const key = uid()
+      request.id = key
+      syncSubmitting()
       try {
         await api.enqueue(key, id)
       } catch (error) {
-        if (!(error instanceof TypeError)) throw error
+        if (request.stopped || !(error instanceof TypeError)) throw error
         await api.enqueue(key, id)
       }
       reload.current()
     } catch (error) {
-      toast(msg(error))
+      if (!request.stopped) toast(msg(error))
     } finally {
-      lock.current = false
-      setSubmitting(false)
+      if (request.stopped && request.id) await cancelSubmitted(canvas.id, request)
+      else release(canvas.id, request)
     }
   }
   async function action(run: string, verb: 'choose' | 'retry' | 'cancel', data: object = {}) {
+    if (verb === 'cancel') {
+      if (cancelling.current.has(run)) return
+      cancelling.current.add(run)
+    }
     try {
       await api.action(run, verb, data)
     } catch (error) {
       toast(msg(error))
     } finally {
+      if (verb === 'cancel') cancelling.current.delete(run)
       reload.current()
     }
   }
-  const current = runs.find((r) => r.canvas === now().id)
+  const canvasId = now().id
+  const target = submitting.get(canvasId) ?? stopTargets.get(canvasId)
+  const current = runs.find((r) => r.id === target && pending(r)) ?? runs.find((r) => r.canvas === canvasId)
   const active = current && pending(current) ? current : undefined
   const phase: Record<string, Phase> = {}
   for (const step of current?.steps ?? []) phase[step.id] = step.state === 'uncertain' ? 'failed' : step.state
@@ -134,12 +177,22 @@ export function useQueue(hooks: QueueHooks) {
     submit,
     phase,
     choosing,
-    busy: submitting || !!active,
+    busy: submitting.has(canvasId) || !!active,
     stop: () => {
-      if (active) void action(active.id, 'cancel')
+      const request = submissions.current.get(canvasId)
+      if (!request) {
+        if (active) void stopRun(canvasId, active.id)
+        return
+      }
+      if (request.stopped) return
+      request.stopped = true
+      if (!request.id) release(canvasId, request)
+      else if (runs.some((run) => run.id === request.id)) void cancelSubmitted(canvasId, request)
     },
-    resume: (asset: string) => {
-      if (active && choice) void action(active.id, 'choose', { node: choice.id, asset })
+    resume: (node: string, asset: string) => {
+      const step = active?.steps.find((s) => s.id === node)
+      if (active && step?.state === 'choosing' && step.candidates?.includes(asset))
+        void action(active.id, 'choose', { node, asset })
     },
   }
 }

@@ -1,0 +1,31 @@
+spec LostSaveAck.tla
+check INVARIANTS TypeOK OwnsPut KeepDirty SavedIsDurable Fenced RejectReplay RejectOldBase
+reach Recovered | clickonce
+reach Overlap | overlap
+reach Drain | followup
+reach ReplyMissing | truncated
+reach ConflictSeen | staleheader
+reach RetryReady | editready
+reach AfterRetry | clickonce
+reach SecondClick | clicktwice
+run noedit | Edits=0 LoseAt={} Clicks=0 Rival=FALSE
+run single | Edits=1 LoseAt={} Clicks=0 Rival=FALSE
+run overlap | Edits=2 LoseAt={} Clicks=0 Rival=FALSE
+run followup | Edits=2 LoseAt={} Clicks=0 Rival=FALSE
+run truncated | Edits=1 LoseAt={1} Clicks=0 Rival=FALSE
+run staleheader | Edits=1 LoseAt={1} Clicks=1 Rival=TRUE
+run editready | Edits=2 LoseAt={1} Clicks=0 Rival=FALSE
+run clickonce | Edits=2 LoseAt={1} Clicks=1 Rival=FALSE
+run clicktwice | Edits=2 LoseAt={1} Clicks=2 Rival=TRUE
+run several | Edits=3 LoseAt={1,2,3} Clicks=2 Rival=FALSE
+run burst | Edits=5 LoseAt={1,2,3,4,5} Clicks=2 Rival=FALSE
+
+spec LostSaveAck.tla
+check PROPERTY Returns
+run reliable | Edits=2 LoseAt={} Clicks=0 Rival=FALSE
+run lostonce | Edits=1 LoseAt={1} Clicks=0 Rival=FALSE
+
+spec LostSaveAck.tla
+check PROPERTY PersistsAfterRetry
+# PersistsAfterRetry needs a lost successful response and an explicit retry.
+run lost-then-retry | Edits=2 LoseAt={1} Clicks=1 Rival=FALSE

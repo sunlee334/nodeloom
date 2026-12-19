@@ -6,6 +6,10 @@ import type { RunFeed } from '../shared/runtime'
 import type { RunOptions, estimate } from '../shared/graph/engine'
 import { kinds } from '../shared/model'
 let revision: string | null = null
+let queued = false
+let previous = false
+const writer = crypto.randomUUID()
+let sequence = 0
 function observe(response: Response) {
   revision = response.headers.get('X-Workspace-Revision')
 }
@@ -55,8 +59,17 @@ function hasGraph(graph: Template) {
     )
   )
 }
-async function getWorkspace() {
-  const w = await request<Workspace | null>('workspace', undefined, observe)
+async function getWorkspace(backup = false) {
+  const w = await request<Workspace | null>(
+    backup ? 'workspace/previous' : 'workspace',
+    undefined,
+    (response) => {
+      if (backup) return
+      observe(response)
+      queued = response.headers.get('X-Execution-Mode') !== 'direct' && revision !== null
+      previous = response.headers.has('X-Previous-Workspace')
+    },
+  )
   if (w === null) return null
   if (
     !Array.isArray(w?.canvases) ||
@@ -95,20 +108,30 @@ export type Usage = {
   cost: number | null
   usage: unknown
   assets: string[]
+  text?: string
 }
 export const api = {
   history: () => request<HistoryIndex>('history'),
   recipe: (id: string) => request<RunSnapshot>('recipes/' + encodeURIComponent(id)),
   saveVersion: (input: VersionInput) => request<CanvasVersion>('versions', json('POST', input)),
   version: (id: string) => request<Canvas>('versions/' + encodeURIComponent(id)),
-  get: getWorkspace,
-  runtime: () => revision !== null,
+  get: () => getWorkspace(),
+  previous: () => getWorkspace(true),
+  hasPrevious: () => previous,
+  runtime: () => queued,
   resolve: (ids: string[]) => request<Asset[]>('assets/resolve', json('POST', { ids })),
-  plan: (canvas: Canvas, source: Canvas, defaults: Workspace['gpt'], options: RunOptions) =>
-    request<{ id: string; count: ReturnType<typeof estimate> }>(
+  plan: (canvas: Canvas, source: Canvas, defaults: Workspace['gpt'], options: RunOptions) => {
+    const effective = canvas.nodes.flatMap(({ id, data }, index) => {
+      const original = source.nodes[index].data
+      return original.model === data.model && original.effort === data.effort
+        ? []
+        : [{ id, model: data.model, effort: data.effort }]
+    })
+    return request<{ id: string; count: ReturnType<typeof estimate> }>(
       'plans',
-      json('POST', { canvas, source, defaults, options }),
-    ),
+      json('POST', { source, effective, defaults, options }),
+    )
+  },
   enqueue: (id: string, plan: string) => request<{ id: string }>('runs', json('POST', { id, plan })),
   runs: (after: number) => request<RunFeed>('runs?after=' + after),
   action: (run: string, action: 'choose' | 'cancel' | 'retry', data: object) =>
@@ -117,7 +140,18 @@ export const api = {
   save: (w: Workspace) =>
     request(
       'workspace',
-      json('PUT', w, revision ? { 'X-Workspace-Revision': revision } : undefined),
+      json(
+        'PUT',
+        revision ? { ...w, cursor: undefined } : w,
+        revision
+          ? {
+              'X-Workspace-Revision': revision,
+              'X-Workspace-Cursor': String(w.cursor ?? 0),
+              'X-Workspace-Writer': writer,
+              'X-Workspace-Sequence': String(++sequence),
+            }
+          : undefined,
+      ),
       observe,
     ),
   list: () => request<Asset[]>('assets'),

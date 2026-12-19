@@ -1,7 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import sharp from 'sharp'
-import { saved, test } from './fixture'
-import type { Workspace } from '../../shared/model'
+import { saved, test, workspaceDraft } from './fixture'
 import { block, wire } from '../../src/canvas/graph'
 
 async function openReview(p: Page) {
@@ -116,14 +115,12 @@ test('원본을 열 수 없으면 미리보기와 다운로드를 막고 다른 
 })
 
 test('갤러리에서 이전 실행의 결과를 고르면 현재 원본을 자동으로 지정하지 않는다', async ({ ui: p }) => {
-  await saved(p)
-  const url = new URL('/api/workspace', p.url()).href
-  const workspace: Workspace = await (await p.request.get(url)).json()
+  const { workspace, save } = await workspaceDraft(p)
   const canvas = workspace.canvases[0]
   const ad = canvas.nodes.find((n) => n.data.kind === 'generate')!
   ad.data.batch = [ad.data.selected!]
   canvas.nodes.find((n) => n.data.role === '배경')!.data.role = '제품'
-  expect((await p.request.put(url, { data: workspace })).ok()).toBe(true)
+  await save()
   await p.reload()
   await p.getByRole('button', { name: '시안 2', exact: true }).click()
   const review = await openReview(p)
@@ -134,9 +131,7 @@ test('갤러리에서 이전 실행의 결과를 고르면 현재 원본을 자�
 })
 
 test('화풍 사진이 다른 노드에서 제품으로 쓰여도 실제 시안에 연결한 제품 원본을 고른다', async ({ ui: p }) => {
-  await saved(p)
-  const url = new URL('/api/workspace', p.url()).href
-  const workspace: Workspace = await (await p.request.get(url)).json()
+  const { workspace, save } = await workspaceDraft(p)
   const canvas = workspace.canvases[0]
   const ad = canvas.nodes.find((n) => n.data.kind === 'generate')!
   const product = canvas.nodes.find((n) => n.data.role === '배경')!
@@ -152,7 +147,7 @@ test('화풍 사진이 다른 노드에서 제품으로 쓰여도 실제 시안�
     wire(merge, ad.id),
     ...canvas.edges.filter((e) => e.target !== ad.id),
   ]
-  expect((await p.request.put(url, { data: workspace })).ok()).toBe(true)
+  await save()
   await p.reload()
   const review = await openReview(p)
   await expect(review.getByRole('combobox', { name: '제품 원본' })).toHaveValue(product.data.assetId!)
@@ -160,9 +155,7 @@ test('화풍 사진이 다른 노드에서 제품으로 쓰여도 실제 시안�
 })
 
 test('이름이 같은 생성 결과는 장면으로 구분하고 제품이 여러 개면 직접 선택한다', async ({ ui: p }) => {
-  await saved(p)
-  const url = new URL('/api/workspace', p.url()).href
-  const workspace: Workspace = await (await p.request.get(url)).json()
+  const { workspace, save } = await workspaceDraft(p)
   const canvas = workspace.canvases[0]
   const ad = canvas.nodes.find((n) => n.data.kind === 'generate')!
   const [first, second] = ad.data.batch!
@@ -175,7 +168,7 @@ test('이름이 같은 생성 결과는 장면으로 구분하고 제품이 여�
   const item = block('image', 0, 780, { assetId: second, role: '제품' })
   canvas.nodes.push(item, block('generate', 1210, 0, { title: '화보', batch: [second], selected: second }))
   canvas.edges.push(wire(item, ad.id))
-  expect((await p.request.put(url, { data: workspace })).ok()).toBe(true)
+  await save()
   await p.reload()
   const review = await openReview(p)
   const draft = review.getByLabel('검수할 시안')

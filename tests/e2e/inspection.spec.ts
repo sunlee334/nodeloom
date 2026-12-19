@@ -1,7 +1,6 @@
 import { expect } from '@playwright/test'
-import { saved, test } from './fixture'
+import { saved, test, workspaceDraft } from './fixture'
 import { block, wire } from '../../src/canvas/graph'
-import type { Workspace } from '../../shared/model'
 
 test('참조 순서를 확인하고 원본을 확대해도 입력과 상세 설정을 유지한다', async ({ ui: p }) => {
   const inspector = p.locator('.inspector')
@@ -30,9 +29,7 @@ test('참조 순서를 확인하고 원본을 확대해도 입력과 상세 설�
 })
 
 test('All 출력은 요청마다 참조 이미지와 복사할 프롬프트의 번호가 일치한다', async ({ ui: p }) => {
-  await saved(p)
-  const url = new URL('/api/workspace', p.url()).href
-  const workspace: Workspace = await (await p.request.get(url)).json()
+  const { workspace, save } = await workspaceDraft(p)
   const canvas = workspace.canvases[0]
   delete canvas.viewport
   const source = canvas.nodes.find((n) => n.data.kind === 'generate')!
@@ -45,7 +42,7 @@ test('All 출력은 요청마다 참조 이미지와 복사할 프롬프트의 �
   })
   canvas.nodes.push(target)
   canvas.edges.push(wire(source, target.id), wire(background, target.id))
-  expect((await p.request.put(url, { data: workspace })).ok()).toBe(true)
+  await save()
   const requests: string[] = []
   p.on('request', (request) => {
     if (request.method() === 'POST' && /\/api\/(plans|runs|job)$/.test(request.url())) {
@@ -94,16 +91,14 @@ test('원본을 닫으면 이미지 라이브러리의 검색과 선택이 유�
 })
 
 test('동명 캔버스를 예전 프로젝트명으로 찾고 이름 변경 후에도 구분한다', async ({ ui: p }) => {
-  await saved(p)
-  const url = new URL('/api/workspace', p.url()).href
-  const workspace: Workspace = await (await p.request.get(url)).json()
+  const { workspace, save } = await workspaceDraft(p)
   const original = workspace.canvases[0]
   original.project = 'Studio Winter'
   workspace.canvases.push(
     { id: 'summer', project: 'Studio Summer', name: original.name, nodes: [], edges: [] },
     { id: 'copy', project: 'Archive', name: '여름 화보 복사본', nodes: [], edges: [] },
   )
-  expect((await p.request.put(url, { data: workspace })).ok()).toBe(true)
+  await save()
   await p.reload()
 
   const title = p.locator('.crumb')

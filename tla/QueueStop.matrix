@@ -1,0 +1,31 @@
+spec QueueStop.tla
+check INVARIANTS TypeOK WaitForBoth NoEnqueueOnError NoEnqueueAfterStop CancelExactlyOnce
+reach WaitingForPlan | plain-approval
+reach WaitingForFlush | plain-approval
+reach StoppedDuringPlan | cancel-pending
+reach StoppedDuringFlush | cancel-pending
+reach StoppedBeforeAck | cancel-pending
+reach Submitted | plain-approval
+reach Refused | plan-error
+reach Retried | network
+run plain-approval | AllowStop=FALSE FailAt={}
+run cancel-pending | AllowStop=TRUE FailAt={}
+run plan-error | AllowStop=FALSE FailAt={1}
+run save-error | AllowStop=FALSE FailAt={2}
+run invalid-count | AllowStop=FALSE FailAt={3}
+run network | AllowStop=FALSE FailAt={4}
+run cancel-retry | AllowStop=TRUE FailAt={4}
+run cancel-plan-error | AllowStop=TRUE FailAt={1}
+run cancel-save-error | AllowStop=TRUE FailAt={2}
+run cancel-invalid | AllowStop=TRUE FailAt={3}
+run failed-plan-and-save | AllowStop=TRUE FailAt={1,2}
+
+spec QueueStop.tla
+check PROPERTY Settles
+run completes | AllowStop=FALSE FailAt={}
+run completes-with-click | AllowStop=TRUE FailAt={4}
+run completes-with-error | AllowStop=FALSE FailAt={1}
+
+spec QueueStop.tla
+check PROPERTY Accepted
+run approve-normal | AllowStop=FALSE FailAt={}

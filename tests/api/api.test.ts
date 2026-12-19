@@ -124,7 +124,16 @@ test('only one workspace initializer wins and a stale initializer cannot replace
   const attempts = await Promise.all([create('one'), create('two')])
   assert.deepEqual(attempts.map(r => r.status).sort(), [200, 412])
   assert.deepEqual(await json('workspace'), document(attempts[0].ok ? 'one' : 'two'))
-  assert.ok((await send('workspace', document('edited'), 'PUT')).ok)
+  const current = await read('/api/workspace')
+  const original = await current.json()
+  const edited = await read('/api/workspace', {
+    method: 'PUT', headers: {
+      'Content-Type': 'application/json', 'X-Workspace-Revision': current.headers.get('X-Workspace-Revision')!,
+    },
+    body: JSON.stringify(document('edited')),
+  })
+  assert.ok(edited.ok)
+  assert.equal((await send('workspace', original, 'PUT')).status, 409)
   assert.equal((await create('late')).status, 412)
   assert.deepEqual(await json('workspace'), document('edited'))
 })

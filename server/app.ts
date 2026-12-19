@@ -4,9 +4,12 @@ import { DatabaseSync } from 'node:sqlite'
 import express, { type ErrorRequestHandler } from 'express'
 import multer from 'multer'
 import { z } from 'zod'
-import type { Reply, Status, Workspace } from '../shared/model.ts'
+import type { Graph, Reply, Status, Workspace } from '../shared/model.ts'
+import { missingCampaignReferences } from '../shared/graph/campaign.ts'
+import { imageInputs } from '../shared/graph/engine.ts'
 import { rates } from '../shared/price.ts'
 import { documents } from './storage/documents.ts'
+import { fitsWorkspace, outputBytes, workspaceLimit } from './storage/workspaceSize.ts'
 import { installRuntime } from './runtime/routes.ts'
 import { library } from './storage/assets.ts'
 import { canvas, gptChoice, historyStore, readSnapshot, template } from './storage/history.ts'
@@ -50,6 +53,8 @@ const upload = multer({
   defParamCharset: 'utf8',
   limits: { fileSize: 32 * 1024 ** 2, files: 1, fields: 1, fieldSize: 16 },
 }).single('file')
+const planLimit = 32 * 1024 ** 2
+const tooLarge = '작업 데이터는 16MB까지 보낼 수 있습니다. 캔버스 크기를 줄이세요.'
 
 export function createApp(dataDir: string, subscription?: Subscription) {
   const app = express()
@@ -65,7 +70,7 @@ export function createApp(dataDir: string, subscription?: Subscription) {
     );
     CREATE INDEX IF NOT EXISTS node_usage ON jobs(canvas, node);
   `)
-  const docs = subscription && documents(db)
+  const docs = documents(db)
   const assets = library(db, resolve(dataDir))
   const history = historyStore(db)
   let busy = false
@@ -78,47 +83,73 @@ export function createApp(dataDir: string, subscription?: Subscription) {
     res.set('X-Frame-Options', 'DENY')
     next()
   })
-  app.use(
-    '/api',
-    (req, res, next) => {
-      const site = req.get('Sec-Fetch-Site')
-      const origin = req.get('Origin')
-      if (
-        (origin && origin !== 'http://' + req.headers.host) ||
-        (site && !['same-origin', 'none'].includes(site))
-      )
-        throw new Problem(403, '다른 사이트에서 보낸 요청은 허용되지 않습니다.')
-      res.set('Cross-Origin-Resource-Policy', 'same-origin')
-      res.set('Cache-Control', 'no-store')
-      next()
-    },
-    express.json({ limit: '16mb' }),
-  )
+  app.use('/api', (req, res, next) => {
+    const site = req.get('Sec-Fetch-Site')
+    const origin = req.get('Origin')
+    if (
+      (origin && origin !== 'http://' + req.headers.host) ||
+      (site && !['same-origin', 'none'].includes(site))
+    )
+      throw new Problem(403, '다른 사이트에서 보낸 요청은 허용되지 않습니다.')
+    res.set('Cross-Origin-Resource-Policy', 'same-origin')
+    res.set('Cache-Control', 'no-store')
+    next()
+  })
+  if (subscription) app.post('/api/plans', express.json({ limit: planLimit }))
+  app.put('/api/workspace', (req, res, next) => {
+    if (!req.get('X-Workspace-Revision')) return next()
+    if (!req.get('Content-Encoding') && Number(req.get('Content-Length')) <= workspaceLimit) return next()
+    const current = docs.get()
+    if (!current) return next()
+    const outputLimit = Math.max(workspaceLimit, outputBytes(current))
+    return express.json({
+      limit: workspaceLimit + outputLimit,
+      verify(_req, _res, body) {
+        res.locals.workspaceSize = { bytes: body.length, outputLimit }
+      },
+    })(req, res, next)
+  })
+  app.use('/api', express.json({ limit: workspaceLimit }))
 
   app.get('/api/workspace', (_req, res) => {
-    if (docs) {
-      res.set('X-Workspace-Revision', String(docs.revision())).json(docs.get())
-      return
-    }
-    const value = db.prepare('SELECT value FROM workspace WHERE id = 1').get()?.value
-    res.type('json').send(value ?? 'null')
+    const value = docs.get()
+    if (!subscription && value?.cursor === 0) delete value.cursor
+    if (docs.previous) res.set('X-Previous-Workspace', '1')
+    res.set('X-Execution-Mode', subscription ? 'queue' : 'direct')
+    res.set('X-Workspace-Revision', String(docs.revision())).json(value)
+  })
+  app.get('/api/workspace/previous', (_req, res) => {
+    if (!docs.previous) throw new Problem(404, '이전 작업공간이 없습니다.')
+    res.attachment('nodeloom-previous.json').type('json').send(docs.previous)
   })
   app.put('/api/workspace', (req, res) => {
     workspace.parse(req.body)
-    if (docs) {
-      z.number().int().nonnegative().optional().parse(req.body.cursor)
-      docs.save(req.body as Workspace, req.get('If-None-Match') === '*', req.get('X-Workspace-Revision'))
-      runtime?.editing()
-      res.set('X-Workspace-Revision', String(docs.revision())).json({ saved: true })
-      return
+    z.number().int().nonnegative().optional().parse(req.body.cursor)
+    const size = res.locals.workspaceSize
+    if (size && !fitsWorkspace(size.bytes, outputBytes(req.body), size.outputLimit))
+      throw new Problem(413, tooLarge)
+    const writer = req.get('X-Workspace-Writer')
+    const sequence = req.get('X-Workspace-Sequence')
+    const stamp =
+      writer === undefined && sequence === undefined
+        ? undefined
+        : {
+            writer: z.uuid().parse(writer),
+            sequence: z.coerce.number().int().positive().parse(sequence),
+          }
+    const expected = req.get('X-Workspace-Revision')
+    const value: Workspace = { ...req.body }
+    const cursor = req.get('X-Workspace-Cursor')
+    if (cursor !== undefined) {
+      const position = z.string().regex(/^\d+$/).transform(Number).pipe(z.int()).parse(cursor)
+      if (value.cursor !== undefined && value.cursor !== position)
+        throw new Problem(409, '작업 기록을 다시 열어 주세요.')
+      value.cursor = position
     }
-    const statement =
-      req.get('If-None-Match') === '*'
-        ? 'INSERT INTO workspace VALUES (1, ?) ON CONFLICT(id) DO NOTHING'
-        : 'INSERT OR REPLACE INTO workspace VALUES (1, ?)'
-    const { changes } = db.prepare(statement).run(JSON.stringify(req.body))
-    if (!changes) throw new Problem(412, '다른 창에서 작업공간을 만들었습니다. 다시 열어 주세요.')
-    res.json(req.body)
+    if (!subscription) value.cursor ??= 0
+    const revision = docs.save(value, req.get('If-None-Match') === '*', expected, stamp)
+    runtime?.editing()
+    res.set('X-Workspace-Revision', String(revision)).json(subscription ? { saved: true } : req.body)
   })
   app.get('/api/library', (req, res) => {
     const input = z
@@ -202,6 +233,7 @@ export function createApp(dataDir: string, subscription?: Subscription) {
           usage: JSON.parse(String(row.usage)),
           rates: JSON.parse(String(row.rates)),
           assets: reply?.assets.map((asset) => asset.id) ?? [],
+          text: reply?.text,
         }
       }),
     )
@@ -223,6 +255,16 @@ export function createApp(dataDir: string, subscription?: Subscription) {
     }
     if (!queued && busy) throw new Problem(409, '다른 작업이 진행 중입니다. 완료 후 실행하세요.')
     const sources = job.images.map(assets.get)
+    if (
+      snapshot &&
+      (job.kind === 'analyze' ||
+        snapshot.graph.nodes.some((node) => node.id === job.node && node.data.campaign))
+    ) {
+      const photos = imageInputs(snapshot.graph as Graph, job.node).map((node) => node.data)
+      const hashes = new Map(sources.map(({ asset, hash }) => [asset.id, hash]))
+      const issue = missingCampaignReferences(photos, job.kind, hashes)
+      if (issue) throw new Problem(400, issue)
+    }
     const prices =
       subscription || job.kind === 'upscale' ? null : job.kind === 'generate' ? rates.image : rates.text
     // Reserve before sending. An unanswered request after a crash must never be replayed automatically.
@@ -267,7 +309,7 @@ export function createApp(dataDir: string, subscription?: Subscription) {
     }
   }
   const runtime =
-    docs &&
+    subscription &&
     installRuntime(
       app,
       db,
@@ -290,11 +332,18 @@ export function createApp(dataDir: string, subscription?: Subscription) {
   app.use('/api', () => {
     throw new Problem(404, '요청한 경로를 찾지 못했습니다.')
   })
-  const errors: ErrorRequestHandler = (error, _req, res, next) => {
+  const errors: ErrorRequestHandler = (error, req, res, next) => {
     if (res.headersSent) return next(error)
     if (error instanceof z.ZodError || error.type === 'entity.parse.failed')
       return res.status(400).json({ error: '입력값과 작업 설정을 확인하세요.' })
-    if (error instanceof multer.MulterError || error.type === 'entity.too.large')
+    if (error.type === 'entity.too.large')
+      return res.status(413).json({
+        error:
+          req.method === 'POST' && error.limit === planLimit
+            ? '실행 계획은 32MB까지 보낼 수 있습니다. 캔버스 크기를 줄이세요.'
+            : tooLarge,
+      })
+    if (error instanceof multer.MulterError)
       return res.status(413).json({ error: '파일 한 장당 최대 32MB까지 올릴 수 있습니다.' })
     const problem = safeError(error)
     res.status(problem.status).json({ error: problem.message })

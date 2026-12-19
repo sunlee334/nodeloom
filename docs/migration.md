@@ -38,7 +38,9 @@ The new directory appears only after the staged copy passes verification. An int
 
 ## Cut over and roll back
 
-The first launch creates separate canvas documents, a versioned workspace header, a searchable asset index and durable run tables. Older builds read the legacy workspace row and cannot see new changes. Always point an older build at the preserved original. The migration command targets the previous schema. Back up a running-version library by stopping its writers and copying the entire data directory.
+The first launch creates separate canvas documents, a versioned workspace header, a searchable asset index and durable run tables. ChatGPT and native API mode read and write the same canvas documents. If only the legacy workspace exists, the server imports it once. If both formats exist, the versioned workspace opens first. Under **Manage canvases**, use **Show previous canvases** to open a copy of an older canvas or **Download previous document** to save the legacy JSON. The JSON references images in the library, so keep the image files too.
+
+Older builds read the legacy workspace row and cannot see new changes. Always point an older build at the preserved original. The migration command targets the previous schema. Back up a running-version library by stopping its writers and copying the entire data directory.
 
 The first launch upgrades the destination schema, so finish `--verify` **before** that launch. Start a trial instance on a temporary port and keep the old app stopped. Configure ChatGPT separately. The copy contains no login material.
 

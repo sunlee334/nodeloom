@@ -1,0 +1,9 @@
+spec CanvasStop.tla
+check INVARIANTS TypeOK OnlyVisible OwnerMatches BusyMatches
+run single | Width=1 Delay=FALSE
+run pair | Width=2 Delay=FALSE
+run late | Width=1 Delay=TRUE
+run mixed | Width=2 Delay=TRUE
+reach OtherPending | pair
+reach TwoPending | pair
+reach Replaced | late

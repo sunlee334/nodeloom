@@ -135,24 +135,56 @@ export function shotProductIssue(target: Data, sources: Data[]) {
   }
 }
 
-export function missingCampaignReferences(sources: Data[]) {
+export function photoKey(id: string) {
+  return id.replace(/^sample-(?=[0-9a-f]{64}$)/, '')
+}
+
+export function isAdReview(data: Data) {
+  if (data.kind !== 'analyze') return false
+  if (data.campaign !== undefined) return data.campaign
+  // Earlier review templates have no flag. Match both fields so a title alone never changes ordinary analysis.
+  const text = data.text ?? ''
+  return (
+    (data.title === '광고 검수' && text.startsWith('광고 시안 @[')) ||
+    (data.title === 'Ad review' && text.startsWith('Review the ad draft @['))
+  )
+}
+
+export function missingCampaignReferences(
+  sources: Data[],
+  target: Data['kind'],
+  hashes?: ReadonlyMap<string, string>,
+) {
   const assigned = new Map<string, Role>()
   for (const source of sources) {
     if (source.kind !== 'image' || !source.assetId) continue
     const role = imageRole(source.role)
     if (!role?.required) continue
-    const previous = assigned.get(source.assetId)
+    const key = hashes ? hashes.get(source.assetId) : photoKey(source.assetId)
+    if (!key) {
+      return t(
+        '생성 경로에 선택한 입력 이미지가 없습니다.',
+        'The selected input image is missing from the saved workflow.',
+      )
+    }
+    const previous = assigned.get(key)
     if (previous && previous !== role) {
       return t(
         '인물과 제품에 서로 다른 원본 사진을 사용하세요.',
         'Use different photos for the person and product.',
       )
     }
-    assigned.set(source.assetId, role)
+    assigned.set(key, role)
   }
   const roles = new Set(assigned.values())
   const missing = imageRoles.filter((role) => role.required && !roles.has(role))
   if (!missing.length) return
+  if (target === 'analyze') {
+    return t(
+      '검수 노드에 인물과 제품 역할의 원본 사진을 연결하세요.',
+      'Connect the original person and product photos to the review node and check their roles.',
+    )
+  }
   const names = missing.map(({ role, english }) => t(role, english)).join(' · ')
   return t(
     `${names} 역할의 원본 Image를 생성기 또는 공통 Prompt에 연결하세요.`,
