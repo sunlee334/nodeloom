@@ -37,7 +37,7 @@ export function GPTPicker({ label, models, defaults, choice, onChange }: GPTPick
   const model = models.find((m) => m.id === current.model)
   const missing = models.length > 0 && !model
   const effort = model?.efforts.includes(choice?.effort ?? '') ? choice?.effort : undefined
-  const defaultEffort = choice?.model ? model?.defaultEffort : inherited.effort
+  const defaultEffort = resolveGPT(models, defaults, { model: choice?.model }).effort
 
   function selectModel(id: string) {
     const next = id ? models.find((m) => m.id === id) : base
@@ -94,7 +94,7 @@ export function GPTPicker({ label, models, defaults, choice, onChange }: GPTPick
           >
             <option value="">
               {defaultEffort
-                ? (choice?.model ? t('권장 · ', 'Auto · ') : t('기본 · ', 'Default · ')) +
+                ? (choice?.model ? t('자동 · ', 'Auto · ') : t('기본 · ', 'Default · ')) +
                   effortLabel(defaultEffort)
                 : t('선택 불가', 'Unavailable')}
             </option>
