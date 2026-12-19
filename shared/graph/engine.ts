@@ -264,6 +264,15 @@ function compile({ refs, parts, guidance, campaign }: ReturnType<typeof collect>
   return { images: [...images.keys()], text: lines.join('\n') }
 }
 
+export function imageInputs(graph: Graph, id: string) {
+  const context = index(graph)
+  const node = context.nodes.get(id)
+  if (!node) return []
+  return collect(context, node, false).refs
+    .filter(({ source, ids }) => source.data.kind === 'image' && ids.length)
+    .map(({ source }) => source)
+}
+
 export function inputs(graph: Graph, id: string) {
   const context = index(graph)
   const node = context.nodes.get(id)

@@ -64,6 +64,7 @@ import { active, type Initial, useWorkspace, referencedAssets } from './workspac
 import { Dialog, Settings } from './Dialogs'
 import { Projects, SaveTemplate } from './Projects'
 import { Director } from '../campaign/Director'
+import { AdReview } from '../campaign/AdReview'
 import { Library } from './Library'
 import { Inspector } from './Inspector'
 import { ImageViewer } from './ImageViewer'
@@ -87,7 +88,17 @@ const fitOptions = {
   maxZoom: 1.18,
 } as const
 type Panel =
-  'queue' | 'projects' | 'library' | 'template' | 'help' | 'settings' | 'run' | 'results' | 'versions' | 'director'
+  | 'queue'
+  | 'projects'
+  | 'library'
+  | 'template'
+  | 'help'
+  | 'settings'
+  | 'run'
+  | 'results'
+  | 'versions'
+  | 'director'
+  | 'review'
 type Popup = NodeMenu | { mode: 'actions'; id: string; at: XYPosition }
 const title = (a: Asset) => a.name.replace(/\.[a-z0-9]+$/i, '')
 const point = (event: MouseEvent | MouseEv | TouchEvent) => {
@@ -1132,6 +1143,16 @@ export function App(initial: Initial) {
         close={close}
         feedback={feedback}
       />
+      {panel === 'review' && (
+        <AdReview
+          canvas={canvas}
+          profiles={w.profiles}
+          assets={assets}
+          insert={insertCampaign}
+          close={close}
+          feedback={feedback}
+        />
+      )}
       {panel === 'projects' && (
         <Projects
           feedback={feedback}
@@ -1143,6 +1164,7 @@ export function App(initial: Initial) {
           }}
           insertCampaign={insertCampaign}
           director={() => open('director')}
+          review={() => open('review')}
           insert={(t) => {
             paste(t, {
               x: center().x - Math.min(...t.nodes.map((n) => n.position.x)),

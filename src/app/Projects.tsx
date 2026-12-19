@@ -1,5 +1,16 @@
 import { useRef, useState } from 'react'
-import { Check, Clapperboard, Files, Search, X, FolderOpen, Layers3, FilePlus2, Image as ImageIcon } from 'lucide-react'
+import {
+  Check,
+  Clapperboard,
+  FileImage,
+  Files,
+  Search,
+  X,
+  FolderOpen,
+  Layers3,
+  FilePlus2,
+  Image as ImageIcon,
+} from 'lucide-react'
 import { t } from '../../shared/i18n'
 import { copyGraph, empty } from '../canvas/graph'
 import type { Workspace, Canvas, Graph, Template } from '../../shared/model'
@@ -14,6 +25,7 @@ export function Projects({
   insert,
   insertCampaign,
   director,
+  review,
   example,
   feedback,
 }: {
@@ -23,6 +35,7 @@ export function Projects({
   insert: (t: Template) => void
   insertCampaign: (graph: Graph) => void
   director: () => void
+  review: () => void
   example: () => void
 } & PanelProps) {
   const current = w.canvases.find((c) => c.id === w.active)!
@@ -125,6 +138,10 @@ export function Projects({
           <button onClick={director}>
             <Clapperboard />
             {t('광고 디렉터', 'Ad director')}
+          </button>
+          <button onClick={review}>
+            <FileImage />
+            {t('광고 검수 및 내보내기', 'Ad review and export')}
           </button>
           <button onClick={() => insertCampaign(campaignGraph())}>
             <Layers3 />

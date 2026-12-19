@@ -1,0 +1,23 @@
+mutation use the entire frame as available travel
+-   ((frame - span) * percent) / 100
++   (frame * percent) / 100
+
+mutation round to nearest instead of down
+-   ((frame - span) * percent) / 100
++   ((frame - span) * percent + 50) / 100
+
+mutation divide the travel before multiplying
+-   ((frame - span) * percent) / 100
++   ((frame - span) / 100) * percent
+
+mutation leave a one pixel margin at the far edge
+-   ((frame - span) * percent) / 100
++   ((frame - span - 1) * percent) / 100
+
+mutation reverse the slider
+-   ((frame - span) * percent) / 100
++   ((frame - span) * (100 - percent)) / 100
+
+mutation allow one pixel of overflow at the far edge
+-   ((frame - span) * percent) / 100
++   ((frame - span + 1) * percent) / 100

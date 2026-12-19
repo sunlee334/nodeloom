@@ -1,0 +1,98 @@
+{
+  "format": 2,
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "module": "Model.ProductPlacement",
+  "declarations": [
+    {
+      "name": "ProductPlacement.Placed",
+      "kind": "definition",
+      "type": "Nat → Nat → Nat → Nat → Prop",
+      "typeHash": "eb0b180ce153b7fdc7becd012f0304ca465260aa0f55c7a07305617bcbfacac7",
+      "valueHash": "1ff557c86203d7f0162aa2a8f4100af47f1b72a9824a2cf981961e55f6768eea"
+    },
+    {
+      "name": "ProductPlacement.badPlacement",
+      "kind": "definition",
+      "type": "Option (Nat × Nat)",
+      "typeHash": "613abe481a0996130c3b0fa80276cb77dd6ed9b8a3c317cd4560dc7abc463487",
+      "valueHash": "e2ef82739fbc03a827d8448e3e2d3f4d210bde73cd518a7221b0a2aea2e8cd85"
+    },
+    {
+      "name": "ProductPlacement.draw",
+      "kind": "definition",
+      "type": "Nat → Nat → Nat",
+      "typeHash": "38c2e4f77aaaa41a6187fae55a8a0f25630d41bdfa97dfc410f8a456ca28f9a9",
+      "valueHash": "28da83fa2c7eef425ab79de9751df2cde1e80294e3bee2ea84ff711ea8a0be79"
+    },
+    {
+      "name": "ProductPlacement.generated",
+      "kind": "definition",
+      "type": "List (Nat × Nat × Nat)",
+      "typeHash": "6af7935ec7e0bfb761bda01786cb141911e1959f37acfab1c603b60db7e59124",
+      "valueHash": "133f401600f79c7067a7e0f7e08a945eb0460f17d32a578073872bbf2a1c21a1"
+    },
+    {
+      "name": "ProductPlacement.instDecidablePlaced",
+      "kind": "definition",
+      "type": "(frame span percent offset : Nat) → Decidable (ProductPlacement.Placed frame span percent offset)",
+      "typeHash": "04c02e053090e464c58953cab763407f00cb3af1435ecd9a1cdb61d1a6c52f9a",
+      "valueHash": "909fbe9ae2a83fae654998a368b22df91759f7366baf17fa70c2e5287b26e1ad"
+    },
+    {
+      "name": "ProductPlacement.percentages",
+      "kind": "definition",
+      "type": "List Nat",
+      "typeHash": "80b301ef6c9d59c7d03cad6e3c50ce9efd0b17f8713597f3eed7c178ee58ff1a",
+      "valueHash": "1572b164c3a9001946b95b14f09a1337520e7a4b26b11311e33dd79b5167d7d3"
+    },
+    {
+      "name": "ProductPlacement.placeAxis",
+      "kind": "definition",
+      "type": "Nat → Nat → Nat → Nat",
+      "typeHash": "5a482cad9ddb0208c45f8bf4c6d6983689415234b5102ede28caecfb4727b706",
+      "valueHash": "0361b4cc5313410ceaa219282ec71491f5fe0483d9ffdd9a0575ad81354765da"
+    },
+    {
+      "name": "ProductPlacement.placeAxis_valid",
+      "kind": "theorem",
+      "type": "∀ (frame span percent : Nat), 1 ≤ span ∧ span ≤ frame ∧ frame ≤ 1920 → percent ≤ 100 → ProductPlacement.Placed frame span percent (ProductPlacement.placeAxis frame span percent)",
+      "typeHash": "6437636fb9233e2f302f5b3373d499171053577382e9167ec41e452a32d6337d",
+      "valueHash": null
+    },
+    {
+      "name": "ProductPlacement.placeAxis_valid.witness",
+      "kind": "theorem",
+      "type": "∃ frame span percent, (1 ≤ span ∧ span ≤ frame ∧ frame ≤ 1920) ∧ percent ≤ 100",
+      "typeHash": "b05cc4a13291772a3a7fed65b0db05cfb9307a6952562532271ca4f372b00036",
+      "valueHash": null
+    },
+    {
+      "name": "ProductPlacement.printVectors",
+      "kind": "definition",
+      "type": "List (Nat × Nat × Nat) → IO Unit",
+      "typeHash": "a3690bfa0c4370fbf3fd08e18957a0fe82fb24223eb428d5166e58ec314bde1d",
+      "valueHash": "1698fb763a3f6c3d089d7e323c7178465861b731ccaa2fb614ac30a3ebc067d3"
+    },
+    {
+      "name": "ProductPlacement.spans",
+      "kind": "definition",
+      "type": "List Nat",
+      "typeHash": "80b301ef6c9d59c7d03cad6e3c50ce9efd0b17f8713597f3eed7c178ee58ff1a",
+      "valueHash": "89407497a82ca52d67d3b9e92f065161f69dba7e84753f7a35e8f4a33abb5154"
+    },
+    {
+      "name": "ProductPlacement.splitMix",
+      "kind": "definition",
+      "type": "Nat → UInt64",
+      "typeHash": "21aa7cbeb3046825f7bf3548e6b85ea8c4eaa109561acd3eae606ae525d10395",
+      "valueHash": "d37dcc212722396797d661c1c520f14620d4b81ae64fbca67e6257fab3d979f6"
+    },
+    {
+      "name": "ProductPlacement.vectors",
+      "kind": "definition",
+      "type": "List (Nat × Nat × Nat)",
+      "typeHash": "6af7935ec7e0bfb761bda01786cb141911e1959f37acfab1c603b60db7e59124",
+      "valueHash": "571c1363d5f86a981181d3758afce8ab90e71c008c2ce714d6afc4ab6cf1c91e"
+    }
+  ]
+}
