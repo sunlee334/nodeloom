@@ -1,0 +1,24 @@
+spec DirectAbort.tla
+check INVARIANTS TypeOK NoDispatchAfterAbort DispatchWhenOpen NoDispatchOnError
+reach AbortedPending | edit-race
+reach LateClose | analyze-race
+reach SubscriptionCancelled | subscription-race
+reach ReadErrorAfterClose | edit-fault-close
+reach OpenEdit | edit-live
+reach OpenAnalyze | analyze-live
+reach OpenSubscription | subscription-live
+run edit-live | Mode="edit" AllowClose=0 FailAt={}
+run analyze-live | Mode="analyze" AllowClose=0 FailAt={}
+run subscription-live | Mode="subscription" AllowClose=0 FailAt={}
+run edit-race | Mode="edit" AllowClose=1 FailAt={}
+run analyze-race | Mode="analyze" AllowClose=1 FailAt={}
+run subscription-race | Mode="subscription" AllowClose=1 FailAt={}
+run edit-fault-close | Mode="edit" AllowClose=1 FailAt={1}
+run analyze-fault-close | Mode="analyze" AllowClose=1 FailAt={1}
+run subscription-fault-close | Mode="subscription" AllowClose=1 FailAt={1}
+
+spec DirectAbort.tla
+check PROPERTY ReadReturns
+run completion-close | Mode="edit" AllowClose=1 FailAt={}
+run completion-fault | Mode="analyze" AllowClose=0 FailAt={1}
+run completion-subscription | Mode="subscription" AllowClose=1 FailAt={}

@@ -2,7 +2,7 @@ import { expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { block } from '../../src/canvas/graph'
 import type { Workspace } from '../../shared/model'
-import { saved, test } from './fixture'
+import { saved, test, workspaceDraft } from './fixture'
 
 test.use({
   subscription: {
@@ -132,4 +132,91 @@ test('Assistant의 이전 텍스트 응답을 노드 상세 설정에서 다시 
   const row = p.locator('.inspector details').first()
   await row.locator('summary').click()
   await expect(row.getByText('초안 문장', { exact: true })).toBeVisible()
+  await node.locator('.nl-again').click()
+  await p.getByRole('dialog').getByRole('button', { name: '실행', exact: true }).click()
+  await expect(p.locator('.inspector details')).toHaveCount(2)
+  await node.getByTitle('상세 설정', { exact: true }).click()
+  await p.route('**/api/usage?*', (r) => r.fulfill({ status: 503, json: { error: '조회 실패' } }), {
+    times: 1,
+  })
+  await node.getByTitle('상세 설정', { exact: true }).click()
+  const inspector = p.locator('.inspector')
+  await expect(inspector.getByRole('alert')).toContainText('실행 이력을 불러오지 못했습니다')
+  await expect(inspector.getByText('기록된 실행이 없습니다.')).toHaveCount(0)
+  await inspector.getByRole('button', { name: '다시 시도' }).click()
+  await expect(inspector.locator('details')).toHaveCount(2)
+})
+
+test('저장 충돌 후 최신 편집을 내려받고 다른 탭의 저장을 유지한다', async ({ ui: p }) => {
+  const { workspace, save } = await workspaceDraft(p)
+  workspace.canvases[0].name = '다른 창에서 저장한 이름'
+  await save()
+  let writes = 0
+  p.on('request', (request) => {
+    if (request.url().endsWith('/api/workspace') && request.method() === 'PUT') writes++
+  })
+  const count = p.getByLabel('생성 수').first()
+  await count.selectOption('3')
+  const alert = p.getByRole('alert')
+  await expect(alert).toContainText('다른 창에서 변경했습니다')
+  await expect(p.locator('.saved')).toContainText('저장 충돌')
+  await count.selectOption('4')
+  await count.blur()
+  await p.keyboard.press('Control+s')
+  const download = p.waitForEvent('download')
+  await alert.getByRole('button', { name: '편집본 다운로드' }).click()
+  const file = await download
+  const copy: Workspace = JSON.parse(await readFile(await file.path(), 'utf8'))
+  const stored: Workspace = await (await p.request.get(new URL('/api/workspace', p.url()).href)).json()
+  const amount = (w: Workspace) => w.canvases[0].nodes.find((n) => n.data.kind === 'generate')?.data.count
+  expect(amount(copy)).toBe(4)
+  expect(amount(stored)).toBe(amount(workspace))
+  expect(stored.canvases[0].name).toBe(workspace.canvases[0].name)
+  expect(writes).toBe(1)
+})
+
+test('크기 제한 안내 후 더 작은 편집본을 다시 저장할 수 있다', async ({ ui: p }) => {
+  await saved(p)
+  await p.route(
+    '**/api/workspace',
+    (r) => r.fulfill({ status: 413, json: { error: '캔버스 크기를 줄이세요.' } }),
+    { times: 1 },
+  )
+  const count = p.getByLabel('생성 수').first()
+  await count.selectOption('3')
+  await expect(p.getByRole('alert')).toContainText('캔버스 크기를 줄이세요.')
+  await count.selectOption('1')
+  await saved(p)
+  await expect(p.getByRole('alert')).toHaveCount(0)
+})
+
+test('먼저 보낸 문서의 크기 오류가 늦게 와도 수정한 문서는 저장한다', async ({ ui: p }) => {
+  await saved(p)
+  await p.clock.install()
+  let release!: () => void
+  const first = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const writes: number[] = []
+  await p.route('**/api/workspace', async (route) => {
+    if (route.request().method() !== 'PUT') return route.continue()
+    const w: Workspace = route.request().postDataJSON()
+    writes.push(w.canvases[0].nodes.find((n) => n.data.kind === 'generate')!.data.count!)
+    if (writes.length > 1) return route.continue()
+    await first
+    await route.fulfill({ status: 413, json: { error: '캔버스 크기를 줄이세요.' } })
+  })
+  const count = p.getByLabel('생성 수').first()
+  try {
+    await count.selectOption('3')
+    await expect.poll(() => writes.length).toBe(1)
+    await count.selectOption('1')
+    await p.clock.fastForward(500)
+  } finally {
+    release()
+  }
+  await saved(p)
+  expect(writes).toEqual([3, 1])
+  await p.reload()
+  await expect(count).toHaveValue('1')
 })

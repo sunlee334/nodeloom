@@ -1,8 +1,8 @@
 ---- MODULE QueueStop ----
-(* Source read at bbb0971b849869d7acc1f48441c8b1b89e333927 plus local changes
-   src/runs/useExecution.ts:71-144,195-196 ask, confirm, queue.submit, stop
-   src/runs/useQueue.ts:28-68,107-169,180-190 per-canvas submit, refresh, cancelSubmitted
-   src/app/App.tsx:770-775 visible Stop while busy
+(* Source read at a4ce2b476964926f773bad827c32ba7b156fae83 plus local changes
+   src/runs/useExecution.ts:72-145,197-205 ask, confirm, queue.submit, stop
+   src/runs/useQueue.ts:28-88,127-194,205-216 per-canvas submit, refresh, cancelSubmitted
+   src/app/App.tsx:792-798 visible Stop while busy
 
    One JS event loop and one approved request, with no previous active run.
    The plan starts before approval. The save starts at approval and may settle

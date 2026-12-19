@@ -13,6 +13,13 @@ let sequence = 0
 function observe(response: Response) {
   revision = response.headers.get('X-Workspace-Revision')
 }
+export class ApiError extends Error {
+  readonly status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
 async function request<T>(
   path: string,
   init?: RequestInit,
@@ -24,7 +31,8 @@ async function request<T>(
       throw new Error(t('로컬 서버 응답을 읽을 수 없습니다.', 'Could not read the local server response.'))
   })
   if (!response.ok)
-    throw new Error(
+    throw new ApiError(
+      response.status,
       data?.error
         ? serverMessage(data.error)
         : t('로컬 서버에 연결할 수 없습니다.', 'Could not reach the local server.') +

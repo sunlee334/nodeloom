@@ -28,6 +28,7 @@ export function useExecution(initial: Status, hooks: ExecutionHooks) {
   const choice = useRef<((asset: string) => void) | undefined>(undefined)
   const [phase, setPhase] = useState<Record<string, Phase>>({})
   const [busy, setBusy] = useState(false)
+  const [lastJob, setLastJob] = useState<string>()
   const controller = useRef<AbortController | null>(null)
   const [proposal, setProposal] = useState<{
     options: RunOptions
@@ -151,6 +152,7 @@ export function useExecution(initial: Status, hooks: ExecutionHooks) {
         patch: (id, part) => patch(id, part, true),
         job: async (req) => {
           const reply = await api.job(req, ac.signal)
+          setLastJob(req.id)
           addAssets(reply.assets)
           if (!status.chatgpt) refresh()
           return reply
@@ -193,5 +195,12 @@ export function useExecution(initial: Status, hooks: ExecutionHooks) {
     setChoosing(undefined)
   }
   const session = runtime ? queue : { phase, busy, choosing, resume, stop }
-  return { ...session, queue, proposal, status, ask, confirm, modified, refresh }
+  function historyKey(canvas: string, node: string) {
+    if (!runtime) return lastJob
+    return queue.runs
+      .filter((run) => run.canvas === canvas && run.steps.some((s) => s.id === node && s.state === 'success'))
+      .map((run) => run.id)
+      .join(',')
+  }
+  return { ...session, queue, proposal, status, ask, confirm, modified, refresh, historyKey }
 }

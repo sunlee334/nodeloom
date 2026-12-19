@@ -1,17 +1,17 @@
 ---- MODULE RuntimeQueue ----
 (*
-   Source read at 34a2b1fd0333845244963451374cf1a61b361544 plus local changes.
-   server/runtime/scheduler.ts:13-194, scheduler, pump, execute, pending
+   Source read at a4ce2b476964926f773bad827c32ba7b156fae83 plus local changes.
+   server/runtime/scheduler.ts:14-197, scheduler, pump, execute, pending
    recovery, cancel, queue and workers. server/runtime/routes.ts:26-33,60-63,
    78-94, installRuntime, retryToken and confirmation handling.
-   server/storage/runs.ts:35-41,65-81,104-270, create, restore, save,
+   server/storage/runs.ts:35-72,95-111,134-300, create, restore, save,
    changeFor, advance, reserve, retry, cancel and prior. Shared executions,
    run_steps, attempts and jobs rows. shared/runtime.ts:75-94, applyChange.
-   server/storage/transaction.ts:3-13, atomic. server/storage/history.ts:71-92,
-   previous and reserve. server/app.ts:196-249, dispatch and jobs.reply.
-   shared/graph/engine.ts:304-310,376-487, prepare, interruptible and run.
+   server/storage/transaction.ts:3-13, atomic. server/storage/history.ts:91-112,
+   previous and reserve. server/app.ts:262-333, dispatch and jobs.reply.
+   shared/graph/engine.ts:334-340,453-560, prepare, interruptible and run.
 
-   Start after durable approval. Each run has one step with one provider
+   Assume stored plans decode to the approved inputs. Start after durable approval. Each run has one step with one provider
    request and one dependent step. The latter tracks eligibility through
    failure, retry and cancellation. It has a cached sample. After parent
    success the scheduler must invalidate that sample even across restarts.

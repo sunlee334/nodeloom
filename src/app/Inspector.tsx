@@ -11,6 +11,7 @@ import type { Close } from './Dialogs'
 
 export function Inspector({
   node,
+  historyKey,
   canvas,
   assets,
   preview,
@@ -20,6 +21,7 @@ export function Inspector({
   close,
 }: {
   node: Block
+  historyKey?: string
   canvas: Canvas
   assets: Record<string, Asset>
   preview: (id: string) => void
@@ -27,7 +29,9 @@ export function Inspector({
   move: (id: string, dir: number) => void
   unlink: (id: string) => void
 } & Close) {
-  const [rows, setRows] = useState<Usage[]>([])
+  const [rows, setRows] = useState<Usage[]>()
+  const [historyFailed, setHistoryFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
   const flow = useReactFlow<Block>()
   const [side] = useState(() => {
     const { x, y, width } = flow.getNodesBounds([node.id])
@@ -49,17 +53,19 @@ export function Inspector({
   }
   useEffect(() => {
     let current = true
-    setRows([])
+    setHistoryFailed(false)
     api
       .usage(canvas.id, node.id)
       .then((records) => {
         if (current) setRows(records)
       })
-      .catch(() => {})
+      .catch(() => {
+        if (current) setHistoryFailed(true)
+      })
     return () => {
       current = false
     }
-  }, [canvas.id, node.id, node.data.signature, node.data.history])
+  }, [canvas.id, node.id, historyKey, node.data.history, retry])
   return (
     <aside className="inspector" data-side={side} aria-label={node.data.title}>
       <header>
@@ -152,9 +158,15 @@ export function Inspector({
         </>
       )}
       <h3>
-        <Clock size={14} /> {t('실행 이력', 'Run history')} · {rows.length}
+        <Clock size={14} /> {t('실행 이력', 'Run history')} {rows && !historyFailed && '· ' + rows.length}
       </h3>
-      {rows.map((r) => (
+      {historyFailed && (
+        <div role="alert">
+          {t('실행 이력을 불러오지 못했습니다.', 'Could not load run history.')}
+          <button onClick={() => setRetry((n) => n + 1)}>{t('다시 시도', 'Retry')}</button>
+        </div>
+      )}
+      {rows?.map((r) => (
         <details key={r.id}>
           <summary>
             {new Date(r.created).toLocaleString(language())} ·{' '}
@@ -174,7 +186,7 @@ export function Inspector({
           <pre>{JSON.stringify(r.usage, null, 2)}</pre>
         </details>
       ))}
-      {!rows.length && <p>{t('기록된 실행이 없습니다.', 'No runs recorded.')}</p>}
+      {!historyFailed && rows?.length === 0 && <p>{t('기록된 실행이 없습니다.', 'No runs recorded.')}</p>}
     </aside>
   )
 }

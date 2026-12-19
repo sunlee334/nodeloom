@@ -367,17 +367,10 @@ test('oversize plans and workspaces report their own JSON limits', async (t) => 
   }
 })
 
-test('a preflight refusal fails one step, but uncertain delivery still pauses GPT', async (t) => {
+async function setupBridge(t: TestContext, generate: Subscription['generate']) {
   const dir = await mkdtemp(join(tmpdir(), 'nodeloom-refusal-'))
   const token = crypto.randomUUID()
-  const helper = bridge(token, {
-    catalog: async () => models,
-    generate: async ({ prompt }) => {
-      if (prompt === 'preflight') throw new UnsupportedModel('model')
-      if (prompt === 'uncertain') throw new CodexError('unknown response')
-      return { images: [], text: 'ok' }
-    },
-  }).listen(0, '127.0.0.1')
+  const helper = bridge(token, { catalog: async () => models, generate }).listen(0, '127.0.0.1')
   t.after(async () => {
     helper.closeAllConnections()
     helper.close()
@@ -386,9 +379,21 @@ test('a preflight refusal fails one step, but uncertain delivery still pauses GP
   await once(helper, 'listening')
   const address = helper.address()
   assert(address && typeof address !== 'string')
-  await writeFile(join(dir, connectionFile), JSON.stringify({ port: address.port, token }))
+  const ticket = join(dir, connectionFile)
+  const connect = () => writeFile(ticket, JSON.stringify({ port: address.port, token }))
+  await connect()
   t.mock.property(process, 'env', { ...process.env, NODELOOM_CHATGPT_DIR: dir, NODELOOM_CHATGPT_HOST: '' })
-  const { save, plan, settled } = await setup(t, chatGPT(dir), 'http://127.0.0.1:' + address.port)
+  const subscription = chatGPT(dir)
+  const queue = await setup(t, subscription, 'http://127.0.0.1:' + address.port)
+  return { ...queue, ticket, connect, subscription }
+}
+
+test('a preflight refusal fails one step, but uncertain delivery still pauses GPT', async (t) => {
+  const { save, plan, settled } = await setupBridge(t, async ({ prompt }) => {
+    if (prompt === 'preflight') throw new UnsupportedModel('model')
+    if (prompt === 'uncertain') throw new CodexError('unknown response')
+    return { images: [], text: 'ok' }
+  })
   const c = empty('', 'Preflight')
   c.nodes = ['preflight', 'independent', 'uncertain'].map((text) => block('assistant', 0, 0, { text }))
   await save(c)
@@ -397,4 +402,69 @@ test('a preflight refusal fails one step, but uncertain delivery still pauses GP
     assert.equal((await settled()).state, expected)
     assert.equal((await api.runs(0)).paused, i === 2 ? 'gpt' : undefined)
   }
+})
+
+test('a missing or unreadable connection ticket does not pause GPT after reconnection', async (t) => {
+  const calls: string[] = []
+  const { save, plan, settled, ticket, connect } = await setupBridge(t, async ({ prompt }) => {
+    calls.push(prompt)
+    return { images: [], text: 'ok' }
+  })
+  const c = empty('', 'Offline')
+  c.nodes = ['missing', 'invalid', 'online'].map((text) => block('assistant', 0, 0, { text }))
+  await save(c)
+  for (const [index, node] of c.nodes.slice(0, 2).entries()) {
+    if (index === 0) await rm(ticket)
+    else await writeFile(ticket, '{')
+    await api.enqueue(crypto.randomUUID(), (await plan(c, node.id)).id)
+    assert.equal((await settled()).state, 'failed')
+    assert.equal((await api.runs(0)).paused, undefined)
+  }
+  await connect()
+  await api.enqueue(crypto.randomUUID(), (await plan(c, c.nodes[2].id)).id)
+  assert.equal((await settled()).state, 'success')
+  assert.deepEqual(calls, ['online'])
+})
+
+test('a busy bridge refuses the request without blocking the next GPT job', async (t) => {
+  let enter!: () => void
+  let release!: () => void
+  const entered = new Promise<void>((resolve) => {
+    enter = resolve
+  })
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const calls: string[] = []
+  const { save, plan, settled, subscription } = await setupBridge(t, async ({ prompt }) => {
+    calls.push(prompt)
+    enter()
+    await pending
+    return { images: [], text: 'ok' }
+  })
+  const c = empty('', 'Busy')
+  c.nodes = ['rejected', 'next'].map((text) => block('assistant', 0, 0, { text }))
+  await save(c)
+  const holder = subscription.generate({
+    kind: 'assistant',
+    model: 'live',
+    effort: 'low',
+    prompt: 'other client',
+    images: [],
+    count: 1,
+    ratio: '1:1',
+    quality: 'low',
+  })
+  try {
+    await Promise.race([entered, holder])
+    await api.enqueue(crypto.randomUUID(), (await plan(c, c.nodes[0].id)).id)
+    assert.equal((await settled()).state, 'failed')
+    assert.equal((await api.runs(0)).paused, undefined)
+  } finally {
+    release()
+    await holder
+  }
+  await api.enqueue(crypto.randomUUID(), (await plan(c, c.nodes[1].id)).id)
+  assert.equal((await settled()).state, 'success')
+  assert.deepEqual(calls, ['other client', 'next'])
 })

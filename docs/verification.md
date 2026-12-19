@@ -10,7 +10,7 @@ npm run e2e
 npm audit --omit=dev
 ```
 
-The last local run passed 155 Node tests and 118 Chrome browser tests. The browser suite builds the production frontend and starts the server with temporary SQLite databases. The [canvas tests](../tests/e2e/canvas.spec.ts) check that landscape and portrait uploads fit inside the main preview and that the generator uses the same display rule. The [history tests](../tests/e2e/history.spec.ts) cover restore, undo, source selection, comparisons, version branches, duplicate saves, and delayed responses. The [API tests](../tests/api/api.test.ts) open a database created before history support and simulate a failed snapshot insert.
+The last local run passed 164 Node tests and 124 Chrome browser tests. The browser suite builds the production frontend and starts the server with temporary SQLite databases. The [canvas tests](../tests/e2e/canvas.spec.ts) check that landscape and portrait uploads fit inside the main preview and that the generator uses the same display rule. The [history tests](../tests/e2e/history.spec.ts) cover restore, undo, source selection, comparisons, version branches, duplicate saves, and delayed responses. The [API tests](../tests/api/api.test.ts) open a database created before history support and simulate a failed snapshot insert.
 
 [Editor tests](../tests/e2e/editor-ux.spec.ts) exercise keyboard navigation, simulated Korean input composition, connected nodes, and narrow layouts. [Inspection tests](../tests/e2e/inspection.spec.ts) check per-request references, prompt copying, zoom, and keyboard focus after closing a dialog. They also verify that former project names still find the correct canvas after renaming and reloading. [Library and Studio tests](../tests/e2e/assets-ux.spec.ts) check image assignment, replacement and connection in English and Korean. [Paging tests](../tests/e2e/paging.spec.ts) cover unsaved edits, filtering and delayed responses. [Run controls](../tests/e2e/run-ux.spec.ts) cover approval details, cancellation, progress, and queue filters.
 
@@ -32,6 +32,10 @@ See [runtime measurements](runtime-benchmarks.md) for the timing methodology and
 
 | How to reproduce | What went wrong | What the regression test checks |
 | --- | --- | --- |
+| Stop a direct request while the server prepares a reference. | The SDK could still start an external request. | [Direct cancellation](../tests/api/direct-abort.test.ts) checks for zero dispatches after a stop and signal propagation during a call. |
+| Delay the first run list after acceptance or retry an older run. | A completed run hid the Stop button and the inspector could miss new history. | [Queue controls](../tests/e2e/queue-controls.spec.ts) retain the accepted ID. [Queue tests](../tests/e2e/queue.spec.ts) verify Stop and both history entries. |
+| Edit while another tab saves or while a previous oversized save is pending. | A conflict offered a futile retry. An earlier rejection could also block the corrected document. | [Workspace recovery](../tests/e2e/workspace-recovery.spec.ts) reads the downloaded draft and checks the saved document. |
+| Run one node on a canvas with a separate 1 MiB note. | Execution records stored the note twice. | [Plan storage](../tests/api/plan-storage.test.ts) checks that one copy remains and that old and new records restore the approved inputs. |
 | Change the order of reference inputs after generating an image. Restore it with the latest inputs. | Matching node IDs hid changes in the connections. | [Restoration](../src/studio/recipes.ts#L28) checks the original input order and groups. [The test](../tests/unit/recipes.test.ts#L260) also verifies that a replacement image on the same input still works. |
 | Restore settings from a final prompt containing `@[Spring]` and copy the nodes. | The editor treated the literal text as a node reference. | [Restoration](../src/studio/recipes.ts#L14) records literal tokens. [The tests](../tests/unit/literal.test.ts) preserve the text and reject newly disconnected mentions. |
 | Filter the gallery to a single result with no related images. | A request record enabled comparison with no second image. | [Result Studio](../src/studio/ResultStudio.tsx#L252) uses the same distinct, available images for the button and the viewer. [The browser tests](../tests/e2e/history.spec.ts#L132) also cover a related image outside the filter. |
@@ -49,12 +53,15 @@ TLC 2.19 explored every ordering of the modeled steps at the sizes below. It fou
 | --- | --- | ---: | ---: | ---: | ---: |
 | [CanvasRun](../tla/CanvasRun.tla) · 1 to 3 starts, 0, 1, 2, 3, or 5 steps | An execution lock rejects overlapping calls. Cancellation blocks later requests and patches. Synchronous hooks neither throw nor reenter. | 22/22 | 12/12 | 445 | 11/11 |
 | [LocalJobs](../tla/LocalJobs.tla) · up to 5 requests, 2 IDs, and 2 restarts | The server dispatches and accounts for a job ID at most once. Direct job calls use one SQLite writer with durable reservations. | 20/20 | 10/10 | 5,260 | 14/14 |
+| [DirectAbort](../tla/DirectAbort.tla) · 1 request and 1 reference | If the connection closes while the reference loads, the server checks cancellation before invoking the provider. The read eventually settles. | 12/12 | 7/7 | 48 | 8/8 |
 | [WorkspaceSave](../tla/WorkspaceSave.tla) · 0, 1, 2, 3, or 5 edits | One tab sends one save at a time. Older replies cannot clear newer edits. Each change has a distinct object identity. | 8/8 | 4/4 | 425 | 8/8 |
+| [SaveConflict](../tla/SaveConflict.tla) · 1 tab and up to 5 edits | A conflict stops writes and preserves the latest draft. An invalid document waits for another edit. A rejection of an older snapshot allows a corrected one to proceed. | 16/16 | 7/7 | 376 | 12/12 |
 | [LostSaveAck](../tla/LostSaveAck.tla) · up to 5 edits, 2 retries, 1 lost acknowledgement and 1 competing write | A newer save by the same tab can recover from an unacknowledged commit. Older requests and writes based on another tab’s superseded revision fail. Each tab has a fresh ID and saves in sequence. | 14/14 | 8/8 | 2,080 | 10/10 |
 | [WorkspaceInit](../tla/WorkspaceInit.tla) · 1 to 3 tabs | Read failures and competing initializations preserve the existing workspace. The parser recognizes invalid responses. SQLite inserts are atomic. | 27/27 | 10/10 | 2,712 | 14/14 |
 | [RunApproval](../tla/RunApproval.tla) · up to 3 approvals, 2 inputs, 1, 2, 3, 5, or 10 candidates | Changed inputs invalidate approval. A preview cannot authorize the next request. The input comparison detects changes. | 14/14 | 6/6 | 804 | 11/11 |
 | [QueueChoice](../tla/QueueChoice.tla) · up to 2 waiting steps with 2 images each, one choice | Only the selected step accepts the chosen image, even when both steps share candidates. One run may encounter cancellation, a lost or repeated request or a restart. | 14/14 | 3/3 | 478 | 7/7 |
 | [QueueStop](../tla/QueueStop.tla) · 1 submission, 1 stop, 1 transport retry | Stopping before dispatch prevents submission. Once submitted, the client attempts cancellation by run ID without resending a stopped request. Server delivery and billing are outside the model. | 15/15 | 8/8 | 186 | 15/15 |
+| [AckGap](../tla/AckGap.tla) · 1 tab, 1 canvas and 1 accepted run | The pending run keeps its Stop target and blocks another approval until the UI reflects the matching run. A fresh list includes every pending run and can omit older finished runs. | 9/9 | 5/5 | 150 | 11/11 |
 | [StopRetry](../tla/StopRetry.tla) · 1 canvas, 2 pending runs, up to 3 attempts | A failed stop can be retried for the same run. While pending, a second click cannot send another cancellation. A late acknowledgement leaves the new submission alone. Assumes browser callbacks settle. | 8/8 | 7/7 | 163 | 15/15 |
 | [PartialApproval](../tla/PartialApproval.tla) · 1 to 3 tabs, 1, 2, 3 or 5 inputs, 0 to 2 prior results, 2 duplicate receipts | A regular approval must match the stored partial result. A fresh estimate resumes at the first unfinished input. A forced run starts over. The model checks one analysis node and a single worker. | 11/11 | 6/6 | 3,347 | 15/15 |
 | [CanvasStop](../tla/CanvasStop.tla) · 1 tab, 1 or 2 canvases, delayed callbacks | Stop applies only to the visible canvas. A late callback cannot release a newer submission. Acceptance includes a feed update and active cancellation is assumed to reach the server. | 4/4 | 3/3 | 231 | 5/5 |
@@ -66,10 +73,11 @@ TLC 2.19 explored every ordering of the modeled steps at the sizes below. It fou
 | [AssetPublish](../tla/AssetPublish.tla) · 0, 1, 2, 3, or 5 writers, up to 2 for termination | Concurrent writes share one complete file without replacing it. Each writer owns its temporary file. Links are atomic, prior files are valid, and no external process removes them. Cleanup failure can leave a temporary file. | 23/23 | 5/5 | 677 | 10/10 |
 | [CodexTurn](../tla/CodexTurn.tla) · 1 child, up to 2 early events, 1 dropped event, and 2 duplicates | Only a validated session can start a turn. Cancellation blocks late results. The model assumes ordered stdio, correct message parsing, stable tool configuration, and eventual local I/O. It abstracts each batch as one output. | 32/32 | 12/12 | 6,623 | 22/22 |
 | [RuntimeQueue](../tla/RuntimeQueue.tla) · up to 5 runs, 2 crashes, 2 retries and 2 local slots | One GPT slot. A committed reply is reused. Uncertain delivery requires a new confirmation. One dependent sample follows each request. | 41/41 | 13/13 | 43,146 | 19/19 |
+| [PreflightPause](../tla/PreflightPause.tla) · 1 GPT slot and up to 2 independent runs | Local ticket failures and explicit busy refusals let independent work proceed. Unknown outcomes pause GPT dispatch. The bridge, timers and scheduler eventually make progress. | 21/21 | 8/8 | 498 | 14/14 |
 | [ResultAttach](../tla/ResultAttach.tla) · 1 node, up to 5 runs, 3 tabs and 2 crashes | Only the owner with matching inputs attaches a result. Stale saves replay changes or fail. The model excludes undo and edits that restore identical input values. | 34/34 | 9/9 | 41,094 | 20/20 |
 | [DataTransfer](../tla/DataTransfer.tla) · 0 to 5 files, up to 2 interruptions | One migration process, stopped writers and atomic local links and renames. An interrupted copy remains private or has fully published. | 36/36 | 6/6 | 1,178 | 18/18 |
 
-Across the latest checks for each model, all 404 runs and 157 reach checks passed. The runs explored 115,855 states in total and detected all 279 deliberate protocol defects. Progress checks assume that pending operations settle and runnable callbacks eventually run. SQLite has one writer and successful commits survive process exit. The models abstract away actual browser rendering, provider execution and billing, abrupt power loss and storage corruption.
+Across the latest checks for each model, all 462 runs and 184 reach checks passed. The runs explored 116,927 states in total and detected all 324 deliberate protocol defects. Progress checks assume that pending operations settle and runnable callbacks eventually run. SQLite has one writer and successful commits survive process exit. The models abstract away actual browser rendering, provider execution and billing, abrupt power loss and storage corruption.
 
 ## Upscaler boundaries
 
@@ -91,6 +99,8 @@ The kernel replayed the proof and checked a concrete witness for its hypotheses.
 
 The arithmetic assumes uncompressed UTF-8 JSON, disjoint byte counts, an accurate or absent Content-Length, and sizes within the JavaScript safe integer range. It excludes field selection, conflicts and storage failures. The kernel rechecked 61 declarations and two witnesses. All 15 mutations were detected. The [HTTP tests](../tests/api/runtime.test.ts) exercise the byte boundary, a local merge, a prior cursor and a document without a cursor.
 
+[VersionBudget](../lean/Model/VersionBudget.lean) checks that saving a named version uses the same input and output budgets as an edit. It assumes the same byte constraints and a separate envelope of up to 8 KiB for the validated version name, IDs and JSON syntax. The kernel checked 48 declarations and two witnesses. The checks detected all ten mutations. The [vector test](../tests/api/version-vectors.test.mjs) compares the budget calculation on 13 boundaries and 1,000 fixed-seed inputs. The [HTTP tests](../tests/api/runtime.test.ts) also save and restore a large canvas with real merge output.
+
 ## Reproduce the formal checks
 
 Set `F` to the installation directory of the `formal-verify` skill. Start in the repository root.
@@ -109,6 +119,8 @@ bash "$F/scripts/lean-check.sh" "$PWD/lean"
 python3 "$F/scripts/mutate.py" "$PWD/lean/Model/TileCrop.mutations"
 npm run tiles
 python3 "$F/scripts/mutate.py" "$PWD/lean/Model/WorkspaceBudget.mutations"
+python3 "$F/scripts/mutate.py" "$PWD/lean/Model/VersionBudget.mutations"
+elan run "$(cat lean/lean-toolchain)" lake --dir "$PWD/lean" env lean --run tests/api/PrintVersions.lean | node --import tsx tests/api/version-vectors.test.mjs
 python3 "$F/scripts/mutate.py" "$PWD/lean/Model/ProductPlacement.mutations"
 elan run "$(cat lean/lean-toolchain)" lake --dir "$PWD/lean" env lean --run tests/campaign/PrintVectors.lean | node --import tsx tests/campaign/placement-vectors.test.mjs
 bash "$F/scripts/setup.sh" rust

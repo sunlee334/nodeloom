@@ -1,0 +1,266 @@
+{
+  "format": 2,
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "module": "Model.VersionBudget",
+  "declarations": [
+    {
+      "name": "VersionBudget.Allowed",
+      "kind": "definition",
+      "type": "VersionBudget.Request → Prop",
+      "typeHash": "1bd7888d6e1c88868e3d82831ecf66123abee562e950f7927c18ff80065d9636",
+      "valueHash": "6e6f865957877e6918e436192db07aaea273586d625f832fe27b9c948f66ed99"
+    },
+    {
+      "name": "VersionBudget.Request",
+      "kind": "inductive",
+      "type": "Type",
+      "typeHash": "7051ab654d793c216d744f7920d98d672357a0efa67248ee75d146d668f60997",
+      "valueHash": "c5931cfcd7666886100af597e781c7baf50d851396fcc7d8798367619f1d4f5b"
+    },
+    {
+      "name": "VersionBudget.Request.body",
+      "kind": "definition",
+      "type": "VersionBudget.Request → Nat",
+      "typeHash": "4bb4d248881c7b91ce147e1f958db9b2db31befefea1f97f8b87f5d7951e516b",
+      "valueHash": "6043f1800505e1948bac2b0f19553335656579e74ae9faace4bcd1cdc333723c"
+    },
+    {
+      "name": "VersionBudget.Request.casesOn",
+      "kind": "definition",
+      "type": "{motive : VersionBudget.Request → Sort u} → (t : VersionBudget.Request) → ((knownLength : Bool) → (body metadata outputs stored : Nat) → motive { knownLength := knownLength, body := body, metadata := metadata, outputs := outputs, stored := stored }) → motive t",
+      "typeHash": "147171cc5bd15717dc432c68413d92730d613632cf402951f4bcc543bfab01e4",
+      "valueHash": "90cdbeb079fd49ccf0bef171c22b3716377c024e7e0bb6820d702574753b66e3"
+    },
+    {
+      "name": "VersionBudget.Request.ctorIdx",
+      "kind": "definition",
+      "type": "VersionBudget.Request → Nat",
+      "typeHash": "691a458fdada1a26fd9a3d88e558f132fead36a7e1074599eb6352857428cd56",
+      "valueHash": "61997a74b8e2b1f94e47459afacc7d1b6a268d4621f6bd667020a498954e2f89"
+    },
+    {
+      "name": "VersionBudget.Request.knownLength",
+      "kind": "definition",
+      "type": "VersionBudget.Request → Bool",
+      "typeHash": "2f99cbe13ca241db84be7a99bff9b4b1f20ec16effe7e337cdaaf790b40fa37f",
+      "valueHash": "0a50b84e8238caa479ba356b2d743dc7c0f1a4158600a2f58c3cb0bc3dc74e07"
+    },
+    {
+      "name": "VersionBudget.Request.metadata",
+      "kind": "definition",
+      "type": "VersionBudget.Request → Nat",
+      "typeHash": "4bb4d248881c7b91ce147e1f958db9b2db31befefea1f97f8b87f5d7951e516b",
+      "valueHash": "0400d7a6d5122a04aca8274c6cc495a0f01b62d2b6284e8875c0d0c04fc5974a"
+    },
+    {
+      "name": "VersionBudget.Request.mk",
+      "kind": "constructor",
+      "type": "Bool → Nat → Nat → Nat → Nat → VersionBudget.Request",
+      "typeHash": "b1bf78f657d07da0e1517173c66292f3b3caf4819fbc168adae68174d3cc5102",
+      "valueHash": null
+    },
+    {
+      "name": "VersionBudget.Request.mk.inj",
+      "kind": "theorem",
+      "type": "∀ {knownLength : Bool} {body metadata outputs stored : Nat} {knownLength_1 : Bool} {body_1 metadata_1 outputs_1 stored_1 : Nat}, { knownLength := knownLength, body := body, metadata := metadata, outputs := outputs, stored := stored } = { knownLength := knownLength_1, body := body_1, metadata := metadata_1, outputs := outputs_1, stored := stored_1 } → knownLength = knownLength_1 ∧ body = body_1 ∧ metadata = metadata_1 ∧ outputs = outputs_1 ∧ stored = stored_1",
+      "typeHash": "3e3babcda3b70a468012e42f327ed0ab5f7bfd5a4a40872331061f80662e3d25",
+      "valueHash": null
+    },
+    {
+      "name": "VersionBudget.Request.mk.injEq",
+      "kind": "theorem",
+      "type": "∀ (knownLength : Bool) (body metadata outputs stored : Nat) (knownLength_1 : Bool) (body_1 metadata_1 outputs_1 stored_1 : Nat), ({ knownLength := knownLength, body := body, metadata := metadata, outputs := outputs, stored := stored } = { knownLength := knownLength_1, body := body_1, metadata := metadata_1, outputs := outputs_1, stored := stored_1 }) = (knownLength = knownLength_1 ∧ body = body_1 ∧ metadata = metadata_1 ∧ outputs = outputs_1 ∧ stored = stored_1)",
+      "typeHash": "eff360c7a52eb0453f59bed390a34d57b7e0b1ce5489b26a72d8839f81322347",
+      "valueHash": null
+    },
+    {
+      "name": "VersionBudget.Request.mk.noConfusion",
+      "kind": "definition",
+      "type": "{P : Sort u} → {knownLength : Bool} → {body metadata outputs stored : Nat} → {knownLength' : Bool} → {body' metadata' outputs' stored' : Nat} → { knownLength := knownLength, body := body, metadata := metadata, outputs := outputs, stored := stored } = { knownLength := knownLength', body := body', metadata := metadata', outputs := outputs', stored := stored' } → (knownLength = knownLength' → body = body' → metadata = metadata' → outputs = outputs' → stored = stored' → P) → P",
+      "typeHash": "5632efb1437ebcf46ee953660046b8eb11146b4297faa6b358605848f66a4360",
+      "valueHash": "81d109b07b6b1aa4e88d6037d72cf80a77a7b7753e48e7c4e4638551103cb080"
+    },
+    {
+      "name": "VersionBudget.Request.mk.sizeOf_spec",
+      "kind": "theorem",
+      "type": "∀ (knownLength : Bool) (body metadata outputs stored : Nat), sizeOf { knownLength := knownLength, body := body, metadata := metadata, outputs := outputs, stored := stored } = 1 + sizeOf knownLength + sizeOf body + sizeOf metadata + sizeOf outputs + sizeOf stored",
+      "typeHash": "3a1fe86e074de8993c02a28dcccbd616cdca98766f301fc6216a138bbdc428b0",
+      "valueHash": null
+    },
+    {
+      "name": "VersionBudget.Request.noConfusion",
+      "kind": "definition",
+      "type": "{P : Sort u} → {t t' : VersionBudget.Request} → t = t' → VersionBudget.Request.noConfusionType P t t'",
+      "typeHash": "cb86f1a5f19749cd38988584eee76e506d1c97af77fa84b2fb5b19daca15a521",
+      "valueHash": "6183ef7d8b163e3ca9bae853b8f65387b1fa614b4619c9c9544c1e77415ec11e"
+    },
+    {
+      "name": "VersionBudget.Request.noConfusionType",
+      "kind": "definition",
+      "type": "Sort u → VersionBudget.Request → VersionBudget.Request → Sort u",
+      "typeHash": "053978e809a26a007fc75fdabe5007cd3b3c06bdd17beedf358f285e0cbd8ae0",
+      "valueHash": "52fad935c1d034179da1ee5bc5cffe9c3ece11bf1a3f3b6c7349399e58f5c41f"
+    },
+    {
+      "name": "VersionBudget.Request.outputs",
+      "kind": "definition",
+      "type": "VersionBudget.Request → Nat",
+      "typeHash": "4bb4d248881c7b91ce147e1f958db9b2db31befefea1f97f8b87f5d7951e516b",
+      "valueHash": "cf0f2c7e24289be386dec7cec5b2cd21cd9c5e27fa09c5d189ea028efdbf204c"
+    },
+    {
+      "name": "VersionBudget.Request.rec",
+      "kind": "recursor",
+      "type": "{motive : VersionBudget.Request → Sort u} → ((knownLength : Bool) → (body metadata outputs stored : Nat) → motive { knownLength := knownLength, body := body, metadata := metadata, outputs := outputs, stored := stored }) → (t : VersionBudget.Request) → motive t",
+      "typeHash": "c000e48aeb33be7605dc353205504fed074599f8f3dcc559b56c75c16b2f6003",
+      "valueHash": null
+    },
+    {
+      "name": "VersionBudget.Request.recOn",
+      "kind": "definition",
+      "type": "{motive : VersionBudget.Request → Sort u} → (t : VersionBudget.Request) → ((knownLength : Bool) → (body metadata outputs stored : Nat) → motive { knownLength := knownLength, body := body, metadata := metadata, outputs := outputs, stored := stored }) → motive t",
+      "typeHash": "147171cc5bd15717dc432c68413d92730d613632cf402951f4bcc543bfab01e4",
+      "valueHash": "a182917b51d94642a5e1fc204d47f6def8d6b11aaf74d898bdedc29d872b4ca4"
+    },
+    {
+      "name": "VersionBudget.Request.stored",
+      "kind": "definition",
+      "type": "VersionBudget.Request → Nat",
+      "typeHash": "4bb4d248881c7b91ce147e1f958db9b2db31befefea1f97f8b87f5d7951e516b",
+      "valueHash": "5ba3a41f46a8b3f02ceaf93eb7b0099cd5c9d7bd6238d64dec42f0b558661834"
+    },
+    {
+      "name": "VersionBudget.accepts",
+      "kind": "definition",
+      "type": "VersionBudget.Request → Bool",
+      "typeHash": "dd16adf7760c08e2e7c251eb07791eabaa3ebe3fca2590ec764cd99f6eaa8dc4",
+      "valueHash": "8133fe198fdca5721e5cb8284ed98a4e988b97c142761f68793a561887c5207c"
+    },
+    {
+      "name": "VersionBudget.badInputs",
+      "kind": "definition",
+      "type": "List VersionBudget.Request",
+      "typeHash": "53bf8c246f3d065d676d09775f028507629284b102b89d39c6da7f60abb231d1",
+      "valueHash": "f411b3820def618cf74382b393d50f868dc88d321acc86b81468de371d4967c3"
+    },
+    {
+      "name": "VersionBudget.bounded",
+      "kind": "definition",
+      "type": "List VersionBudget.Request",
+      "typeHash": "53bf8c246f3d065d676d09775f028507629284b102b89d39c6da7f60abb231d1",
+      "valueHash": "6281c4950262bf1105f75cb3c9cddead8848a8867a59c8e3d654ef77f9731dd0"
+    },
+    {
+      "name": "VersionBudget.expectedCap",
+      "kind": "definition",
+      "type": "VersionBudget.Request → Nat",
+      "typeHash": "cab1c8c4ea4127fa93ed3e0a562eba0fe6b38fe0487adb877e76fdd49d9af752",
+      "valueHash": "c3d8a0c213253c3122bddb3b7a324c0aac468c5062b19f8d5d0d4c65b9835af8"
+    },
+    {
+      "name": "VersionBudget.extended",
+      "kind": "definition",
+      "type": "VersionBudget.Request → Bool",
+      "typeHash": "dd16adf7760c08e2e7c251eb07791eabaa3ebe3fca2590ec764cd99f6eaa8dc4",
+      "valueHash": "8e8ba415b6f5ec70c184ea24c80135da00c817024e41b63ea9c62568c3e85a6b"
+    },
+    {
+      "name": "VersionBudget.fits",
+      "kind": "definition",
+      "type": "VersionBudget.Request → Bool",
+      "typeHash": "dd16adf7760c08e2e7c251eb07791eabaa3ebe3fca2590ec764cd99f6eaa8dc4",
+      "valueHash": "5ac755de17731352784659f59739cae195ba255c3186de81e447fe9223d01ba7"
+    },
+    {
+      "name": "VersionBudget.generated",
+      "kind": "definition",
+      "type": "List VersionBudget.Request",
+      "typeHash": "53bf8c246f3d065d676d09775f028507629284b102b89d39c6da7f60abb231d1",
+      "valueHash": "85c70dd5415b8a0b3fcc89267ffe162f1c8ad3697ab9eeb197b1cb3aac52a5fa"
+    },
+    {
+      "name": "VersionBudget.instDecidableAllowed",
+      "kind": "definition",
+      "type": "(r : VersionBudget.Request) → Decidable (VersionBudget.Allowed r)",
+      "typeHash": "6fa3f0d86319c51faebb6289ea0ae4b8c3e45a6e21be9fda7d3eb5e1286eb124",
+      "valueHash": "e1d2bc727bd146f7ea9cbe0aa9bec8da9751806d6a359a86afde464977dadcae"
+    },
+    {
+      "name": "VersionBudget.instDecidableEqRequest",
+      "kind": "definition",
+      "type": "DecidableEq VersionBudget.Request",
+      "typeHash": "05f14afdce05d9f1ecab0c27b289cf59f52dfd659c5aaf2e659c478160fdf9cf",
+      "valueHash": "8ef0efeef58b79e8ebc513b4b699d3f047f09a99822ec82f523c9c4da930d237"
+    },
+    {
+      "name": "VersionBudget.instDecidableEqRequest.decEq",
+      "kind": "definition",
+      "type": "(x x_1 : VersionBudget.Request) → Decidable (x = x_1)",
+      "typeHash": "644913b8d6173f29b5159dd04c513e860dc748d4707374a5f415848e23293189",
+      "valueHash": "c71d53f39d82980c23ef57c441bdb983e998a7a1b5537c5cd9019c4194bc3968"
+    },
+    {
+      "name": "VersionBudget.instReprRequest",
+      "kind": "definition",
+      "type": "Repr VersionBudget.Request",
+      "typeHash": "1288597ebd6f3b7f1dd2acf3efdc713992a478634c8b630f7587eb644389d07f",
+      "valueHash": "b41cb6954ca6073e501ad4217c19f4760234329a965d428eb7596668c1a97723"
+    },
+    {
+      "name": "VersionBudget.instReprRequest.repr",
+      "kind": "definition",
+      "type": "VersionBudget.Request → Nat → Format",
+      "typeHash": "6bb83fdfbfefa6c920237c5ff08c3979899d90bead7b2866b86fbfa9a8004794",
+      "valueHash": "22e3374d0ddfa87268ea9ce4d619dd2dd0ad04428b5e0903f8a156f81bed6219"
+    },
+    {
+      "name": "VersionBudget.outputLimit",
+      "kind": "definition",
+      "type": "VersionBudget.Request → Nat",
+      "typeHash": "cab1c8c4ea4127fa93ed3e0a562eba0fe6b38fe0487adb877e76fdd49d9af752",
+      "valueHash": "309be6e407a1963e3c0938b3b7d824b0128356dce529f30562db3735859bca4e"
+    },
+    {
+      "name": "VersionBudget.parserLimit",
+      "kind": "definition",
+      "type": "VersionBudget.Request → Nat",
+      "typeHash": "cab1c8c4ea4127fa93ed3e0a562eba0fe6b38fe0487adb877e76fdd49d9af752",
+      "valueHash": "72803b4673181e09939f6c1029da4e61a08e0576c2d180123ceee57bfe48fd65"
+    },
+    {
+      "name": "VersionBudget.parser_exact",
+      "kind": "theorem",
+      "type": "∀ (r : VersionBudget.Request), r.stored ≤ 2 ^ 53 - 1 - 16785408 → VersionBudget.parserLimit r = VersionBudget.expectedCap r ∧ VersionBudget.parserLimit r ≤ 2 ^ 53 - 1",
+      "typeHash": "ed0d599d59a9480825f49e525181a1302ad0fc803119c8ee83399c4b19c49604",
+      "valueHash": null
+    },
+    {
+      "name": "VersionBudget.post_exact",
+      "kind": "theorem",
+      "type": "∀ (r : VersionBudget.Request), r.metadata ≤ 8192 → r.metadata + r.outputs ≤ r.body → (VersionBudget.accepts r = true ↔ VersionBudget.Allowed r)",
+      "typeHash": "10d3e950160b42629316417c4f44691923e6b0aa662609777b8b262c91c1bfc2",
+      "valueHash": null
+    },
+    {
+      "name": "VersionBudget.printVectors",
+      "kind": "definition",
+      "type": "List VersionBudget.Request → IO Unit",
+      "typeHash": "160039d46665076af09904e9d73dee1d36f427c019e853465b4ff06370c893a3",
+      "valueHash": "db57558c2f0d497d187400e405d47ae758147890b3b51d3779bc8bad58315391"
+    },
+    {
+      "name": "VersionBudget.vectors",
+      "kind": "definition",
+      "type": "List VersionBudget.Request",
+      "typeHash": "53bf8c246f3d065d676d09775f028507629284b102b89d39c6da7f60abb231d1",
+      "valueHash": "76b53843ea6f27d517c018b4d89b7a83dfe943f018dce3141ff9d5608bc22159"
+    },
+    {
+      "name": "VersionBudget.versionMetadataLimit",
+      "kind": "definition",
+      "type": "Nat",
+      "typeHash": "d38ea4c0b755428100ea00487f1413e32d3d5dd05a51e0e78c9de5d27dd99e38",
+      "valueHash": "51140f843cf375324485664e1143c53526c99f75fd94a833170886d72ed10ed6"
+    }
+  ]
+}

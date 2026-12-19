@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, byId, msg } from '../api'
+import { api, ApiError, byId, msg } from '../api'
 import { t } from '../../shared/i18n'
 import { applyChange, mergeFeed, type RunFeed } from '../../shared/runtime'
 import { example } from '../canvas/graph'
@@ -52,34 +52,56 @@ export type Initial = {
   status: Status
 }
 export const active = (w: Workspace) => w.canvases.find((c) => c.id === w.active)!
+type SaveError = { kind: 'conflict' | 'invalid' | 'failed'; message: string }
+
+export function downloadDraft(draft: Workspace) {
+  const link = document.createElement('a')
+  link.download = 'nodeloom-draft.json'
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(draft)], { type: 'application/json' }))
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+}
+
 export function useWorkspace(initial: Workspace) {
   const [value, setValue] = useState(initial)
   const latest = useRef(value)
-  const [state, setSave] = useState<'saved' | 'saving' | 'failed'>('saved')
+  const [state, setSave] = useState<'saved' | 'saving' | SaveError>('saved')
+  const saveError = typeof state === 'object' ? state : undefined
+  const blocked = useRef<'conflict' | 'invalid'>(undefined)
   const save = {
     saved: t('저장됨', 'Saved'),
     saving: t('저장 중', 'Saving'),
     failed: t('저장 실패 · 다시 시도', 'Save failed · Retry'),
-  }[state]
+    conflict: t('저장 충돌', 'Save conflict'),
+    invalid: t('저장 실패 · 수정 필요', 'Save failed · Edit required'),
+  }[typeof state === 'string' ? state : state.kind]
   const dirty = useRef<Workspace | null>(null)
   const sending = useRef<Promise<boolean> | null>(null)
   const timer = useRef(0)
   const flush = useCallback((): Promise<boolean> => {
+    if (blocked.current) return Promise.resolve(false)
     if (sending.current) return sending.current
     if (!dirty.current) return Promise.resolve(true)
     const send = async () => {
       try {
         while (dirty.current) {
           const snapshot: Workspace = dirty.current
-          await api.save(snapshot)
+          try {
+            await api.save(snapshot)
+          } catch (e) {
+            const status = e instanceof ApiError ? e.status : undefined
+            if (status === 409) blocked.current = 'conflict'
+            if (status === 400 || status === 413) {
+              if (dirty.current !== snapshot) continue
+              blocked.current = 'invalid'
+            }
+            setSave({ kind: blocked.current ?? 'failed', message: msg(e) })
+            return false
+          }
           if (snapshot === dirty.current) dirty.current = null
         }
         setSave('saved')
         return true
-      } catch (e) {
-        setSave('failed')
-        console.error(msg(e))
-        return false
       } finally {
         sending.current = null
       }
@@ -106,6 +128,8 @@ export function useWorkspace(initial: Workspace) {
     setValue(w)
     if (!persist) return
     dirty.current = w
+    if (blocked.current === 'conflict') return
+    blocked.current = undefined
     setSave('saving')
     clearTimeout(timer.current)
     timer.current = window.setTimeout(flush, 180)
@@ -146,5 +170,20 @@ export function useWorkspace(initial: Workspace) {
     const w = latest.current
     change({ ...w, active: id, canvases: add ? [...w.canvases, add] : w.canvases })
   }
-  return { value, latest, save, flush, receive, change, edit, now, checkpoint, history, switchTo, undo, redo }
+  return {
+    value,
+    latest,
+    save,
+    saveError,
+    flush,
+    receive,
+    change,
+    edit,
+    now,
+    checkpoint,
+    history,
+    switchTo,
+    undo,
+    redo,
+  }
 }

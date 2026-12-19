@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import express, { type ErrorRequestHandler } from 'express'
+import express, { type ErrorRequestHandler, type RequestHandler } from 'express'
 import multer from 'multer'
 import { z } from 'zod'
 import type { Graph, Reply, Status, Workspace } from '../shared/model.ts'
@@ -12,7 +12,7 @@ import { documents } from './storage/documents.ts'
 import { fitsWorkspace, outputBytes, workspaceLimit } from './storage/workspaceSize.ts'
 import { installRuntime } from './runtime/routes.ts'
 import { library } from './storage/assets.ts'
-import { canvas, gptChoice, historyStore, readSnapshot, template } from './storage/history.ts'
+import { canvas, gptChoice, historyStore, readSnapshot, template, versionInput } from './storage/history.ts'
 import { execute, id, imageModel, parseJob, Problem, safeError, textModel } from './jobs.ts'
 import type { Subscription } from './subscription.ts'
 
@@ -54,6 +54,8 @@ const upload = multer({
   limits: { fileSize: 32 * 1024 ** 2, files: 1, fields: 1, fieldSize: 16 },
 }).single('file')
 const planLimit = 32 * 1024 ** 2
+// Two 256-character IDs and a 512-character name fit even with six-byte JSON escapes.
+const versionMetadataLimit = 8 * 1024
 const tooLarge = '작업 데이터는 16MB까지 보낼 수 있습니다. 캔버스 크기를 줄이세요.'
 
 export function createApp(dataDir: string, subscription?: Subscription) {
@@ -96,19 +98,22 @@ export function createApp(dataDir: string, subscription?: Subscription) {
     next()
   })
   if (subscription) app.post('/api/plans', express.json({ limit: planLimit }))
-  app.put('/api/workspace', (req, res, next) => {
-    if (!req.get('X-Workspace-Revision')) return next()
+  const readDocument: RequestHandler = (req, res, next) => {
+    const version = req.method === 'POST'
+    if (!version && !req.get('X-Workspace-Revision')) return next()
     if (!req.get('Content-Encoding') && Number(req.get('Content-Length')) <= workspaceLimit) return next()
     const current = docs.get()
-    if (!current) return next()
-    const outputLimit = Math.max(workspaceLimit, outputBytes(current))
+    if (!current && !version) return next()
+    const outputLimit = current ? Math.max(workspaceLimit, outputBytes(current)) : workspaceLimit
     return express.json({
-      limit: workspaceLimit + outputLimit,
+      limit: workspaceLimit + outputLimit + (version ? versionMetadataLimit : 0),
       verify(_req, _res, body) {
         res.locals.workspaceSize = { bytes: body.length, outputLimit }
       },
     })(req, res, next)
-  })
+  }
+  app.put('/api/workspace', readDocument)
+  app.post('/api/versions', readDocument)
   app.use('/api', express.json({ limit: workspaceLimit }))
 
   app.get('/api/workspace', (_req, res) => {
@@ -242,7 +247,17 @@ export function createApp(dataDir: string, subscription?: Subscription) {
   app.get('/api/history', (_req, res) => res.json(history.list()))
   app.get('/api/recipes/:id', (req, res) => res.type('json').send(history.recipe(req.params.id)))
   app.get('/api/versions/:id', (req, res) => res.type('json').send(history.version(req.params.id)))
-  app.post('/api/versions', (req, res) => res.json(history.saveVersion(req.body)))
+  app.post('/api/versions', (req, res) => {
+    const version = versionInput.parse(req.body)
+    const size = res.locals.workspaceSize
+    if (size) {
+      const { canvas, ...metadata } = version
+      const bytes = size.bytes - Buffer.byteLength(JSON.stringify(metadata) + ',"canvas":')
+      if (!fitsWorkspace(bytes, outputBytes({ canvases: [canvas] }), size.outputLimit))
+        throw new Problem(413, tooLarge)
+    }
+    res.json(history.saveVersion(version))
+  })
 
   async function dispatch(input: unknown, signal: AbortSignal, queued = false): Promise<Reply> {
     const job = parseJob(input, !!subscription)

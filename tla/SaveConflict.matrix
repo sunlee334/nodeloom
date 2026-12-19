@@ -1,0 +1,28 @@
+spec SaveConflict.tla
+check INVARIANTS TypeOK NoMoreWrites KeepDraft WaitForEdit SendLatest
+reach TimerLeft | armed
+reach AfterConflict | draft
+reach Retry | retry
+reach Saved | accepted
+reach InvalidHeld | current
+reach TimerElapsed | elapsed
+reach NewerSent | corrected
+run empty | Edits=0 ConflictAt={} FailAt={} InvalidAt={}
+run armed | Edits=1 ConflictAt={1} FailAt={} InvalidAt={}
+run draft | Edits=2 ConflictAt={1} FailAt={} InvalidAt={}
+run retry | Edits=1 ConflictAt={} FailAt={1} InvalidAt={}
+run accepted | Edits=1 ConflictAt={} FailAt={} InvalidAt={}
+run current | Edits=1 ConflictAt={} FailAt={} InvalidAt={1}
+run elapsed | Edits=2 ConflictAt={} FailAt={} InvalidAt={1}
+run corrected | Edits=2 ConflictAt={} FailAt={} InvalidAt={1}
+run invalid-stale | Edits=2 ConflictAt={1,2} FailAt={} InvalidAt={1,2}
+run invalid-transient | Edits=2 ConflictAt={} FailAt={1,2} InvalidAt={1,2}
+run overlap | Edits=3 ConflictAt={1,2,3} FailAt={1,2,3} InvalidAt={}
+run burst | Edits=5 ConflictAt={1,2,3,4,5} FailAt={1,2,3,4,5} InvalidAt={}
+
+spec SaveConflict.tla
+check PROPERTY Settles
+run ordinary | Edits=3 ConflictAt={} FailAt={} InvalidAt={}
+run stale | Edits=2 ConflictAt={1,2} FailAt={} InvalidAt={}
+run transient | Edits=2 ConflictAt={} FailAt={1,2} InvalidAt={}
+run invalid | Edits=3 ConflictAt={} FailAt={} InvalidAt={1,2,3}

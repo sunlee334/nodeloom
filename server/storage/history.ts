@@ -8,7 +8,7 @@ import { id, Problem } from '../jobs.ts'
 
 const point = z.object({ x: z.number(), y: z.number() })
 export const gptChoice = z.object({ model: id.optional(), effort: id.optional() })
-const graph = z.object({
+const graphFields = z.object({
   nodes: z.array(z.looseObject({
     id, position: point, parentId: id.optional(),
     data: z.looseObject({
@@ -29,23 +29,43 @@ const graph = z.object({
   })),
   edges: z.array(z.looseObject({ id, source: id, target: id })),
 })
-export const template = graph.extend({ id, name: z.string() })
-export const canvas = template.extend({
+const graph = graphFields.refine(validLinks)
+export const template = graph.safeExtend({ id, name: z.string() })
+export const canvas = template.safeExtend({
   project: z.string(), viewport: point.extend({ zoom: z.number().positive() }).optional(), versionId: id.optional(),
 })
 
-export function validLinks({ nodes, edges }: z.infer<typeof graph>) {
-  const byId = new Map(nodes.map(node => [node.id, node]))
-  return byId.size === nodes.length && new Set(edges.map(edge => edge.id)).size === edges.length
-    && nodes.every(node => !node.parentId || (node.data.kind !== 'group' && byId.get(node.parentId)?.data.kind === 'group'))
-    && edges.every(({ source, target }) => source !== target && byId.has(source) && byId.has(target))
+function validLinks({ nodes, edges }: z.infer<typeof graphFields>) {
+  const byId = new Map(
+    nodes.map(({ id, data }) => [id, { kind: data.kind, incoming: 0, next: [] as string[] }]),
+  )
+  if (byId.size !== nodes.length || new Set(edges.map((edge) => edge.id)).size !== edges.length)
+    return false
+  for (const { parentId, data } of nodes) {
+    if (parentId && (data.kind === 'group' || byId.get(parentId)?.kind !== 'group')) return false
+  }
+  for (const { source, target } of edges) {
+    const from = byId.get(source)
+    const to = byId.get(target)
+    if (!from || !to) return false
+    from.next.push(target)
+    to.incoming++
+  }
+  const ready = [...byId.values()].filter((node) => !node.incoming)
+  for (const node of ready) {
+    for (const id of node.next) {
+      const child = byId.get(id)!
+      if (--child.incoming === 0) ready.push(child)
+    }
+  }
+  return ready.length === nodes.length
 }
 
-const versionInput = z.object({
-  id, name: z.string().trim().min(1).max(512), canvas: canvas.refine(validLinks), parentId: id.optional(),
+export const versionInput = z.object({
+  id, name: z.string().trim().min(1).max(512), canvas, parentId: id.optional(),
 })
 const runSnapshot = z.object({
-  project: z.string(), canvasName: z.string(), graph: graph.refine(validLinks),
+  project: z.string(), canvasName: z.string(), graph,
   lane: z.object({ node: id, asset: id }).optional(),
 })
 type Snapshot = z.infer<typeof runSnapshot>
@@ -123,8 +143,8 @@ export function historyStore(db: DatabaseSync) {
     return { recipes, versions }
   }
 
-  function saveVersion(input: unknown): CanvasVersion {
-    const { id, name, canvas, parentId = canvas.versionId } = versionInput.parse(input)
+  function saveVersion(input: z.infer<typeof versionInput>): CanvasVersion {
+    const { id, name, canvas, parentId = canvas.versionId } = input
     if (id === parentId || (canvas.versionId && parentId !== canvas.versionId))
       throw new Problem(400, '분기한 버전을 확인하세요.')
     const prior = db.prepare('SELECT metadata, canvas FROM canvas_versions WHERE id = ?').get(id)

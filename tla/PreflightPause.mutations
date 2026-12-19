@@ -1,0 +1,81 @@
+mutation bridge sends an invalid HTTP status
+detects TypeOK
+only unsupported-http
+- [] mode = "unsupported" -> 422
++ [] mode = "unsupported" -> 4220
+
+mutation worker forgets to release its slot
+detects Owned
+only single
+- /\ pc' = "pump" /\ owner' = 0
++ /\ pc' = "pump" /\ owner' = owner
+
+mutation scheduler skips the pause check and starts another GPT run
+detects Ordered
+only remote-error
+- /\ pc = "pump" /\ ~Paused /\ step[i] = "waiting"
++ /\ pc = "pump" /\ step[i] = "waiting"
+
+mutation a4ce2b4 map unsupported model refusal back to 503
+detects KnownFails
+only unsupported-http
+- [] OTHER -> IF http = 422 THEN 422 ELSE 503
++ [] OTHER -> 503
+
+mutation trust every transport failure as a refusal
+detects UncertaintyPauses
+only loss-response
+- [] evidence[owner] = "lost" -> 503
++ [] evidence[owner] = "lost" -> 409
+
+mutation report timeout as safe to resend
+detects UncertaintyPauses
+only timer
+- [] evidence[owner] = "timeout" -> 504
++ [] evidence[owner] = "timeout" -> 409
+
+mutation ignore a 503 after possible dispatch
+detects UncertaintyPauses
+only remote-error
+- status >= 500 \/ status = 429
++ status = 504 \/ status = 429
+
+mutation lose a successful response
+detects ReplySucceeds
+only single
+- [] http = 200 -> 200
++ [] http = 200 -> 503
+
+mutation worker returns without waking the queue
+detects IndependentProgress
+only after-unsupported
+- /\ pc' = "pump" /\ owner' = 0
++ /\ pc' = "idle" /\ owner' = 0
+
+mutation issue fetch despite missing ticket
+detects reach:MissingTicket
+- /\ pc' = IF m = "missing" THEN "map" ELSE "send"
++ /\ pc' = "send"
+
+mutation collapse explicit busy response at bridge
+detects reach:BusyReply
+- CASE mode = "busy" -> 409
++ CASE mode = "busy" -> 503
+
+mutation drop ticket failure evidence
+detects KnownFails
+only ticket-local
+- (evidence[owner] = "missing" \/ (evidence[owner] = "busy" /\ http = 409))
++ (evidence[owner] = "busy" /\ http = 409)
+
+mutation drop bridge busy evidence
+detects KnownFails
+only busy-http
+- (evidence[owner] = "missing" \/ (evidence[owner] = "busy" /\ http = 409))
++ (evidence[owner] = "missing")
+
+mutation scheduler ignores definite refusal and again relies only on status
+detects KnownFails
+only ticket-local
+- ~definitelyUnsent /\ (status >= 500 \/ status = 429)
++ (status >= 500 \/ status = 429)

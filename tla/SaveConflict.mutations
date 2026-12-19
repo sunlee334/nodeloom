@@ -1,0 +1,69 @@
+mutation show an unsupported conflict state
+detects TypeOK
+only armed
+- IF blocked' = "conflict" THEN "conflict" ELSE "failed"
++ IF blocked' = "conflict" THEN "stale" ELSE "failed"
+
+mutation allow a pending timer or manual flush to retry a known conflict
+detects NoMoreWrites
+only armed
+- IF blocked # "none" \/ pending # 0 THEN pending ELSE dirty
++ IF pending # 0 THEN pending ELSE dirty
+
+mutation discard HTTP status as in a4ce2b4
+detects KeepDraft
+only armed
+- /\ blocked' = IF status = 409 THEN "conflict" ELSE "none"
++ /\ blocked' = "none"
+
+mutation replace the conflict alert on the next edit
+detects KeepDraft
+only draft
+- IF blocked = "conflict" THEN UNCHANGED <<timer, notice, blocked>>
++ IF FALSE THEN UNCHANGED <<timer, notice, blocked>>
+
+mutation skip updating the dirty snapshot once blocked
+detects KeepDraft
+only draft
+- dirty' = latest'
++ dirty' = IF blocked = "conflict" THEN dirty ELSE latest'
+
+mutation freeze the downloadable copy on the first conflict
+detects KeepDraft
+only draft
+- latest' = edits'
++ latest' = IF blocked = "conflict" THEN latest ELSE edits'
+
+mutation do not arm debounce on an ordinary edit
+detects Settles
+only ordinary
+- timer' = TRUE
++ timer' = FALSE
+
+mutation block a transient failure as if the revision were stale
+detects reach:Retry
+- /\ blocked' = IF status = 409 THEN "conflict" ELSE "none"
++ /\ blocked' = "conflict"
+
+mutation fail to acknowledge a successful save
+detects reach:Saved
+- IF pending' = 0 THEN "saved" ELSE notice
++ IF pending' = 0 THEN "failed" ELSE notice
+
+mutation reject the latest edit when the first 413 arrives after its debounce
+detects SendLatest
+only corrected
+- /\ IF dirty # pending
++ /\ IF dirty # pending /\ timer
+
+mutation automatically resend a rejected document without an edit
+detects WaitForEdit
+only current
+- ELSE /\ pending' = 0 /\ blocked' = "invalid" /\ notice' = "invalid"
++ ELSE /\ pending' = 0 /\ blocked' = "none" /\ notice' = "invalid"
+
+mutation keep the size error latched after a corrective edit
+detects Settles
+only invalid
+- ELSE /\ timer' = TRUE /\ notice' = "saving" /\ blocked' = "none"
++ ELSE /\ timer' = TRUE /\ notice' = "saving" /\ UNCHANGED blocked

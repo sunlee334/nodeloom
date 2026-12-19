@@ -10,6 +10,12 @@ export type Subscription = {
   generate: (request: SubscriptionRequest, signal?: AbortSignal) => Promise<SubscriptionReply>
 }
 
+export class UnsentJob extends Problem {
+  constructor(message: string) {
+    super(503, message)
+  }
+}
+
 const connection = z.object({ port: z.number().int().min(1).max(65535), token: z.uuid() })
 const catalog = z
   .array(
@@ -35,10 +41,17 @@ export function chatGPT(directory: string): Subscription {
       ? 'Docker의 ChatGPT 연결 서비스를 확인하고 모델을 새로고침하세요.'
       : 'Mac에서 codex login 후 npm run chatgpt를 실행하고 모델을 새로고침하세요.'
 
+  async function readTicket() {
+    try {
+      return connection.parse(JSON.parse(await readFile(ticket, 'utf8')))
+    } catch {
+      throw new UnsentJob(offline)
+    }
+  }
+
   async function request(job?: SubscriptionRequest, signal?: AbortSignal) {
     try {
-      const raw = await readFile(ticket, 'utf8')
-      const { port, token } = connection.parse(JSON.parse(raw))
+      const { port, token } = await readTicket()
       const timeout = AbortSignal.timeout(job ? 900000 : 10000)
       const response = await fetch(`http://${host}:${port}/${job ? 'run' : 'models'}`, {
         method: job ? 'POST' : 'GET',
@@ -48,11 +61,11 @@ export function chatGPT(directory: string): Subscription {
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       })
       const data = await response.json()
-      if (!response.ok)
-        throw new Problem(
-          response.status === 422 ? 422 : 503,
-          typeof data?.error === 'string' ? data.error : offline,
-        )
+      if (!response.ok) {
+        const message = typeof data?.error === 'string' ? data.error : offline
+        if (response.status === 409) throw new UnsentJob(message)
+        throw new Problem(response.status === 422 ? 422 : 503, message)
+      }
       return data
     } catch (e) {
       if (e instanceof Problem) throw e

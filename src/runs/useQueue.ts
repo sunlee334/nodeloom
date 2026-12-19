@@ -19,7 +19,7 @@ export type QueueHooks = {
 export function pending(run: RunView) {
   return ['waiting', 'running', 'uncertain', 'choosing'].includes(run.state)
 }
-type Submission = { id?: string; stopped: boolean }
+type Submission = { id?: string; stopped: boolean; accepted?: boolean }
 
 export function useQueue(hooks: QueueHooks) {
   const { runtime, now, defaults, flush, toast } = hooks
@@ -38,22 +38,42 @@ export function useQueue(hooks: QueueHooks) {
     submissions.current.delete(canvas)
     syncSubmitting()
   }
-  function stopRun(canvas: string, id: string) {
+  function track(canvas: string, id: string) {
     setStopTargets((targets) => new Map(targets).set(canvas, id))
+  }
+  useEffect(() => {
+    for (const [canvas, request] of submissions.current) {
+      if (!request.accepted) continue
+      const run = runs.find((r) => r.id === request.id)
+      if (!run) continue
+      if (pending(run)) track(canvas, run.id)
+      release(canvas, request)
+    }
+  }, [runs, submitting])
+  function stopRun(canvas: string, id: string) {
+    track(canvas, id)
     return action(id, 'cancel')
   }
   function cancelSubmitted(canvas: string, request: Submission) {
     if (!request.id) return
     const id = request.id
+    if (request.accepted) {
+      request.stopped = false
+      return stopRun(canvas, id)
+    }
     request.id = undefined
     return stopRun(canvas, id).finally(() => release(canvas, request))
   }
   const refresh = useEffectEvent(async (valid: () => boolean) => {
+    const acceptedBeforeFetch = [...submissions.current].filter(([, request]) => request.accepted)
     const feed = await api.runs(hooks.cursor())
     if (!valid()) return
     if (feed.assets.length) hooks.addAssets(feed.assets)
     hooks.receive(feed)
     setRuns(feed.runs)
+    for (const [canvas, request] of acceptedBeforeFetch) {
+      if (!feed.runs.some((r) => r.id === request.id)) release(canvas, request)
+    }
     setStopTargets(
       (targets) =>
         new Map(
@@ -139,12 +159,16 @@ export function useQueue(hooks: QueueHooks) {
         if (request.stopped || !(error instanceof TypeError)) throw error
         await api.enqueue(key, id)
       }
+      if (request.id) {
+        request.accepted = true
+        syncSubmitting()
+      }
       reload.current()
     } catch (error) {
       if (!request.stopped) toast(msg(error))
     } finally {
       if (request.stopped && request.id) await cancelSubmitted(canvas.id, request)
-      else release(canvas.id, request)
+      else if (!request.accepted) release(canvas.id, request)
     }
   }
   async function action(run: string, verb: 'choose' | 'retry' | 'cancel', data: object = {}) {
@@ -163,8 +187,9 @@ export function useQueue(hooks: QueueHooks) {
   }
   const canvasId = now().id
   const target = submitting.get(canvasId) ?? stopTargets.get(canvasId)
-  const current = runs.find((r) => r.id === target && pending(r)) ?? runs.find((r) => r.canvas === canvasId)
-  const active = current && pending(current) ? current : undefined
+  const active =
+    runs.find((r) => r.id === target && pending(r)) ?? runs.find((r) => r.canvas === canvasId && pending(r))
+  const current = active ?? runs.find((r) => r.canvas === canvasId)
   const phase: Record<string, Phase> = {}
   for (const step of current?.steps ?? []) phase[step.id] = step.state === 'uncertain' ? 'failed' : step.state
   const choice = active?.steps.find((s) => s.state === 'choosing')
@@ -187,7 +212,8 @@ export function useQueue(hooks: QueueHooks) {
       if (request.stopped) return
       request.stopped = true
       if (!request.id) release(canvasId, request)
-      else if (runs.some((run) => run.id === request.id)) void cancelSubmitted(canvasId, request)
+      else if (request.accepted || runs.some((run) => run.id === request.id))
+        void cancelSubmitted(canvasId, request)
     },
     resume: (node: string, asset: string) => {
       const step = active?.steps.find((s) => s.id === node)

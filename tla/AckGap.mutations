@@ -1,0 +1,62 @@
+mutation release on 202 as in a4ce2b4 and lose Stop
+detects StopShown
+only toolbar
+- /\ UNCHANGED owner
++ /\ owner' = FALSE
+
+mutation release on setRuns before committing the visible target
+detects StopTarget
+only routing
+- /\ ack /\ owner /\ view.run # "absent"
++ /\ ack /\ owner /\ feed # "absent"
+
+mutation release on 202 as in a4ce2b4 and allow resubmission
+detects SecondBlocked
+only admission
+- /\ UNCHANGED owner
++ /\ owner' = FALSE
+
+mutation forget cleanup when a terminal view is the first visible result
+detects Released
+only all interleavings
+- /\ ack /\ owner /\ view.run # "absent"
++ /\ ack /\ owner /\ view.run = "pending"
+
+mutation unexpected response state reaches the feed
+detects TypeOK
+only all interleavings
+- /\ feed' = "pending"
++ /\ feed' = "unknown"
+
+mutation skip refresh on completion
+detects Released
+only all interleavings
+- /\ feed' = "complete"
++ /\ UNCHANGED feed
+
+mutation always wait for feed before handling a reply
+detects reach:ReceiptAhead
+- /\ ~ack /\ (First # "feed" \/ feed # "absent")
++ /\ ~ack /\ feed # "absent"
+
+mutation ignore early events
+detects reach:FeedAhead
+- /\ feed = "absent" /\ (First # "post" \/ ack)
++ /\ feed = "absent" /\ ack
+
+mutation block the toolbar even when the run is done
+detects reach:ReadyAgain
+- /\ review = "idle" /\ ~Busy
++ /\ review = "idle" /\ ~Busy /\ view.run # "complete"
+
+mutation mistake a GET started before the receipt for a fresh list
+detects StopShown
+only stale list
+- /\ owner' = owner
++ /\ owner' = FALSE
+
+mutation keep the lock on a terminal run outside the recent window
+detects Released
+only past recent window
+- /\ First = "expired" /\ ~running /\ owner
++ /\ FALSE

@@ -358,3 +358,51 @@ test('다른 캔버스에서 제출 대기 중에도 현재 캔버스만 중단�
   }
   await expect(p.locator('.nl-phase.nl-choosing')).toBeVisible()
 })
+
+test('접수 직후 목록 조회가 실패해도 재승인을 막고 같은 실행을 다시 중단한다', async ({ ui: p }) => {
+  await expect(p.locator('.gpt-connection[data-connected=true]')).toBeVisible()
+  const ack = pause()
+  const feed = pause()
+  await p.route('**/runs?after=*', async (route) => {
+    await feed.wait
+    await route.continue()
+  })
+  await p.route(
+    '**/runs?after=*',
+    async (route) => {
+      await ack.wait
+      await route.abort('failed')
+    },
+    { times: 1 },
+  )
+  const cancels: string[] = []
+  await p.route('**/runs/*/cancel', (route) => {
+    cancels.push(route.request().url())
+    return cancels.length === 1 ? route.abort('failed') : route.continue()
+  })
+  try {
+    const runs = endpoint(p, 'runs')
+    const accepted = p.waitForResponse(runs)
+    const run = p.getByRole('button', { name: '이미지 생성', exact: true })
+    await p.getByText('Select', { exact: true }).click()
+    await run.click()
+    await approve(p)
+    const response = await accepted
+    expect(response.status()).toBe(202)
+    const cancel = runs + '/' + (await response.json()).id + '/cancel'
+    ack.release()
+    await expect(p.locator('.queue-toggle')).toContainText('!')
+    await expect(run).toBeDisabled()
+    await p.locator('.stop').click()
+    await expect(p.locator('.toast')).toBeVisible()
+    expect(cancels).toEqual([cancel])
+    const retried = p.waitForResponse(cancel)
+    await p.locator('.stop').click()
+    expect((await retried).ok()).toBe(true)
+    expect(cancels).toEqual([cancel, cancel])
+  } finally {
+    ack.release()
+    feed.release()
+  }
+  await expect(p.getByRole('button', { name: '전체 실행', exact: true })).toBeVisible()
+})

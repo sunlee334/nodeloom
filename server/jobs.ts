@@ -182,9 +182,10 @@ export async function execute(
         toFile(await readFile(path), `ref-${index + 1}.${format}`, { type: 'image/' + format }),
       ),
     )
+    signal?.throwIfAborted()
     const { data, usage } = files.length
-      ? await client.images.edit({ ...params, image: files })
-      : await client.images.generate(params)
+      ? await client.images.edit({ ...params, image: files }, { signal })
+      : await client.images.generate(params, { signal })
     const detail = usage?.input_tokens_details
     const cost =
       usage &&
@@ -204,12 +205,16 @@ export async function execute(
     detail: 'high' as const,
     image_url,
   }))
-  const response = await client.responses.create({
-    model,
-    store: false,
-    max_output_tokens: 2048,
-    input: [{ role: 'user', content: [{ type: 'input_text', text: prompt }, ...images] }],
-  })
+  signal?.throwIfAborted()
+  const response = await client.responses.create(
+    {
+      model,
+      store: false,
+      max_output_tokens: 2048,
+      input: [{ role: 'user', content: [{ type: 'input_text', text: prompt }, ...images] }],
+    },
+    { signal },
+  )
   const { usage } = response
   const cached = usage?.input_tokens_details?.cached_tokens ?? 0
   const cost =

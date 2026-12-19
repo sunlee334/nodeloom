@@ -6,6 +6,7 @@ export type BodyProps = Pick<Block, 'id' | 'data'>
 
 type Controls = {
   graph: Graph
+  nodesById: ReadonlyMap<string, Block>
   assets: Record<string, Asset>
   phase: Record<string, Phase>
   status: Status

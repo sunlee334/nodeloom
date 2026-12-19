@@ -1,7 +1,8 @@
 import { expect, type Page } from '@playwright/test'
 import sharp from 'sharp'
 import { setTimeout as wait } from 'node:timers/promises'
-import { test } from './fixture'
+import { test, workspaceDraft } from './fixture'
+import { block } from '../../src/canvas/graph'
 import { Problem } from '../../server/jobs'
 
 const model = {
@@ -100,4 +101,52 @@ test('계정 조회가 끝나기 전에도 기록과 로컬 편집을 사용할 
   } finally {
     release()
   }
+})
+
+test.describe('이전 실행 재시도', () => {
+  let finish: () => void
+  test.use({
+    subscription: {
+      catalog: async () => ({ models: [model] }),
+      generate: async () => {
+        if (++calls === 1) throw new Problem(422, '첫 요청 거절')
+        if (calls === 3)
+          await new Promise<void>((resolve) => {
+            finish = resolve
+          })
+        return { images: [], text: '답변 ' + calls }
+      },
+    },
+  })
+  test('나중 실행이 완료되어도 앞선 작업의 중단 버튼과 이력은 유지된다', async ({ ui: p }) => {
+    const { workspace, save } = await workspaceDraft(p)
+    const a = block('assistant', 0, 0, { text: '예시' })
+    Object.assign(workspace.canvases[0], { nodes: [a], edges: [] })
+    await save()
+    await p.reload()
+    await expect(p.locator('.gpt-connection[data-connected=true]')).toBeVisible()
+    const node = p.locator('.nl-assistant')
+    for (const state of ['failed', 'success']) {
+      await node.locator('.nl-action').click()
+      await p.getByRole('dialog').getByRole('button', { name: '실행', exact: true }).click()
+      await expect(node.locator('.nl-phase.nl-' + state)).toBeVisible()
+    }
+    await node.getByTitle('상세 설정', { exact: true }).click()
+    const rows = p.locator('.inspector details')
+    await expect(rows).toHaveCount(1)
+    await p.getByRole('button', { name: '실행 대기열' }).click()
+    p.once('dialog', (d) => d.accept())
+    await p.getByRole('button', { name: '확인 후 재시도' }).click()
+    await expect.poll(() => calls).toBe(3)
+    try {
+      await p.getByRole('dialog').getByRole('button', { name: '닫기', exact: true }).click()
+      await expect(rows).toHaveCount(1)
+      await expect(p.locator('.stop')).toBeVisible()
+      await expect(node.locator('.nl-action')).toBeDisabled()
+    } finally {
+      finish()
+    }
+    await expect(rows).toHaveCount(2)
+    await expect(p.locator('.stop')).toHaveCount(0)
+  })
 })

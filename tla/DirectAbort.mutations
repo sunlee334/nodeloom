@@ -1,0 +1,46 @@
+mutation use an unrecognized status for cancellation
+detects TypeOK
+only subscription-race
+- /\ stage' = IF aborted THEN "cancelled" ELSE "dispatched"
++ /\ stage' = IF aborted THEN "abort" ELSE "dispatched"
+
+mutation a11467e remove the subscription guard after preparing references
+detects NoDispatchAfterAbort
+only subscription-race
+- /\ stage' = IF aborted THEN "cancelled" ELSE "dispatched"
++ /\ stage' = "dispatched"
+
+mutation leave the abort controller disconnected from response close
+detects reach:AbortedPending
+- /\ aborted' = TRUE
++ /\ aborted' = FALSE
+
+mutation suppress open image edits
+detects DispatchWhenOpen
+only edit-live
+- /\ stage' = IF aborted THEN "cancelled" ELSE "dispatched"
++ /\ stage' = IF Mode = "edit" \/ aborted THEN "cancelled" ELSE "dispatched"
+
+mutation send an empty request after file preparation failed
+detects NoDispatchOnError
+only edit-fault-close
+- /\ stage' = "failed"
++ /\ stage' = "dispatched"
+
+mutation discard completion of a cancelled read without settling the wait
+detects ReadReturns
+only completion-subscription
+- /\ 1 \notin FailAt
++ /\ 1 \notin FailAt /\ ~aborted
+
+mutation restore the original direct dispatch behavior for image edits
+detects NoDispatchAfterAbort
+only edit-race
+- /\ stage' = IF aborted THEN "cancelled" ELSE "dispatched"
++ /\ stage' = IF Mode # "edit" /\ aborted THEN "cancelled" ELSE "dispatched"
+
+mutation omit the direct response guard for image analysis
+detects NoDispatchAfterAbort
+only analyze-race
+- /\ stage' = IF aborted THEN "cancelled" ELSE "dispatched"
++ /\ stage' = IF Mode # "analyze" /\ aborted THEN "cancelled" ELSE "dispatched"

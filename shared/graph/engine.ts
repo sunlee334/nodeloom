@@ -64,7 +64,9 @@ export function invalidate(graph: Graph, ids: string[]): Graph {
   return { ...graph, nodes }
 }
 
-export class InputError extends Error {
+export class GraphError extends Error {}
+
+export class InputError extends GraphError {
   readonly node: Block
   constructor(node: Block, reason: string) {
     super(`「${node.data.title}」 ${reason}`)
@@ -114,7 +116,7 @@ function order(options: RunOptions, { graph, nodes, parents }: Index) {
   for (const { source, target } of graph.edges) {
     const a = nodes.get(source)
     const b = nodes.get(target)
-    if (!a || !b) throw new Error(t('삭제된 노드의 연결선을 확인해 주세요.', 'Check for connections to deleted nodes.'))
+    if (!a || !b) throw new GraphError(t('삭제된 노드의 연결선을 확인해 주세요.', 'Check for connections to deleted nodes.'))
     if (!compatible(a.data.kind, b.data.kind)) throw new InputError(b, t('연결할 수 없는 입력입니다.', 'This input is incompatible.'))
   }
   const visiting = new Set<string>()
@@ -130,7 +132,7 @@ function order(options: RunOptions, { graph, nodes, parents }: Index) {
     if (wanted.has(node.id) && !['group', 'note'].includes(node.data.kind)) result.push(node)
   }
   for (const node of nodes.values()) visit(node)
-  if (!result.length) throw new Error(t('실행할 노드를 선택해 주세요.', 'Select nodes to run.'))
+  if (!result.length) throw new GraphError(t('실행할 노드를 선택해 주세요.', 'Select nodes to run.'))
   return result
 }
 

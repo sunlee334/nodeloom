@@ -3,21 +3,20 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import type { Canvas } from '../../shared/model.ts'
 import { inputsKey } from '../../shared/runtime.ts'
-import { dependencies, estimate, InputError } from '../../shared/graph/engine.ts'
+import { dependencies, estimate, GraphError } from '../../shared/graph/engine.ts'
 import { id, Problem } from '../jobs.ts'
 import type { Documents } from '../storage/documents.ts'
-import { canvas, gptChoice, validLinks } from '../storage/history.ts'
+import { canvas, gptChoice } from '../storage/history.ts'
 import type { Plan } from '../storage/runs.ts'
 
-const graph = canvas.refine(validLinks).transform((c) => c as Canvas)
+const graph = canvas.transform((c) => c as Canvas)
 // Older clients put the unavailable-model marker in a second, resolved canvas.
 const effort = z.union([id, z.literal('')])
 const node = canvas.shape.nodes.element
 const resolved = canvas
-  .extend({
+  .safeExtend({
     nodes: z.array(node.extend({ data: node.shape.data.extend({ effort: effort.optional() }) })),
   })
-  .refine(validLinks)
   .transform((c) => c as Canvas)
 const review = z.object({
   canvas: resolved.optional(),
@@ -66,12 +65,12 @@ export function planner(docs: Documents) {
     const input = review.parse(body)
     const { source, options, defaults } = input
     const execution = executionCanvas(input)
-    const steps = dependencies(execution, options)
-    let count
+    let steps, count
     try {
+      steps = dependencies(execution, options)
       count = estimate(execution, options)
     } catch (error) {
-      if (error instanceof InputError) throw new Problem(400, error.message)
+      if (error instanceof GraphError) throw new Problem(400, error.message)
       throw error
     }
     const plan = {

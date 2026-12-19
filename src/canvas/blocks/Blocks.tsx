@@ -72,8 +72,8 @@ const phaseLabel: Record<Phase, [string, string]> = {
 }
 
 export function BlockView({ id, data: nodeData, selected, isConnectable }: NodeProps<Block>) {
-  const { graph, patch, inspect, phase, assets } = useBlocks()
-  const data = graph.nodes.find((n) => n.id === id)?.data ?? nodeData
+  const { nodesById, patch, inspect, phase, assets } = useBlocks()
+  const data = nodesById.get(id)?.data ?? nodeData
   const [renaming, setRenaming] = useState(false)
   const { title, input, output } = nodeCatalog[data.kind]
   const { icon: Icon, width, body: Body } = layouts[data.kind]

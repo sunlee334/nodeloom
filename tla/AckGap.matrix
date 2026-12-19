@@ -1,0 +1,27 @@
+spec AckGap.tla
+check INVARIANTS TypeOK
+check PROPERTY Released
+run all interleavings | First="either"
+run receipt boundary | First="post"
+run notification boundary | First="feed"
+run completion boundary | First="quick"
+run past recent window | First="expired"
+reach ExpiredReleased | past recent window
+reach ReceiptAhead | receipt boundary
+reach FeedAhead | notification boundary
+reach ReadyAgain | completion boundary
+
+# Keep independent checks so a missing target cannot hide the rendered UI.
+spec AckGap.tla
+check INVARIANT StopShown
+run toolbar | First="either"
+run stale list | First="stale"
+reach StaleIgnored | stale list
+
+spec AckGap.tla
+check INVARIANT StopTarget
+run routing | First="either"
+
+spec AckGap.tla
+check INVARIANT SecondBlocked
+run admission | First="either"

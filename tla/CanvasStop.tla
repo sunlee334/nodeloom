@@ -1,11 +1,11 @@
 ---- MODULE CanvasStop ----
-(* Source read at bbb0971b849869d7acc1f48441c8b1b89e333927 plus local changes.
-   src/runs/useQueue.ts:28-41,115-121,145-148 admission, release, stale owner check.
-   src/runs/useQueue.ts:164-171,180-190 selected canvas, busy state, Stop.
-   src/app/App.tsx:444-449,770-775 select canvas and stop.
+(* Source read at a4ce2b476964926f773bad827c32ba7b156fae83 plus local changes.
+   src/runs/useQueue.ts:28-52,135-140,168-173 admission, release, stale owner check.
+   src/runs/useQueue.ts:188-196,205-216 selected canvas, busy state, Stop.
+   src/app/App.tsx:460-465,792-798 select canvas and stop.
    One current canvas, one tab and one JS callback per transition. Each
    submission owns its own canvas until ack. Acceptance combines receipt and
-   a feed with that key. QueueStop separately checks the HTTP and feed paths.
+   a feed with that key. AckGap checks that handoff. QueueStop checks cancellation.
    Stop here is either before POST or after acceptance with a visible run.
    Cancellation of an active run assumes eventual delivery, combined with the
    click. No clock, storage, crash, second tab or overlapping server runs

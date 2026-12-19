@@ -144,9 +144,9 @@ Open **Run queue** to follow work across canvases. **Needs attention** groups im
 
 ChatGPT and native API mode share one workspace when you use the same data directory. If the directory contains a document from the previous format, open **Manage canvases** and choose **Show previous canvases** to open a copy. **Download previous document** saves the original JSON.
 
-After upgrading the server, copy any unsaved edits from older tabs before reloading them. When a save conflicts with changes in another tab, reopen the current workspace and reapply your edits. The server rejects writes to an existing workspace that omit its revision.
+After upgrading the server, copy any unsaved edits from older tabs before reloading them. If another tab saved first, automatic saving stops in this tab. Choose **Download draft** before reloading. The JSON file preserves your local edits and image references so you can reapply the edits to the latest workspace. The server rejects writes to an existing workspace that omit its revision.
 
-The initial workspace must fit within 16 MiB. Later saves allow 16 MiB of editable data and a separate 16 MiB for run results. If stored results already exceed that allowance, you can keep them while editing.
+The initial workspace must fit within 16 MiB. Later workspace saves and named canvas versions allow 16 MiB of editable data and a separate 16 MiB for run results. If stored results already exceed that allowance, you can keep them while editing.
 
 ## Find and reuse results
 
@@ -196,7 +196,7 @@ Hold Space and drag to pan. Pinch or scroll to zoom. Use **Auto arrange** in the
 
 ## Storage and limits
 
-Use one server per data directory and one browser tab for editing. Check the save indicator before closing the tab. Click it to retry a failed save. If another tab saved first, preserve your edits before reloading. Nodeloom rejects conflicting saves.
+Use one server per data directory and one browser tab for editing. Check the save indicator before closing the tab. Click **Retry** after a temporary failure. If the document exceeds the size limit, reduce it and edit again to resume saving.
 
 | [Local setting](.env.example) | Default | Purpose |
 | --- | --- | --- |
@@ -204,6 +204,8 @@ Use one server per data directory and one browser tab for editing. Check the sav
 | `NODELOOM_DATA` | `~/Library/Application Support/Nodeloom` | Library path on the Mac. Use an absolute path for overrides. Docker mounts it at `/data`. |
 | `COMPOSE_FILE` | `compose.yaml` | Add `:compose.chatgpt.yaml` to run the Docker helper. |
 | `TZ` | `Asia/Seoul` | App container time zone |
+
+New runs store one canvas and the settings that changed for execution. This server can resume older runs. Before downgrading, finish pending work and restore a backup compatible with the older server. Older servers cannot resume runs saved in the new format.
 
 Stop the server and Mac helper before copying the data directory. Include `nodeloom.sqlite`, its companion files, `originals/`, and `thumbnails/`. Exclude any leftover `.nodeloom-chatgpt.json` ticket. Results and versions refer to stored images. Identical image bytes share a file.
 

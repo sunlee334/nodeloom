@@ -1,9 +1,9 @@
 ---- MODULE LostSaveAck ----
 (*
-  Source read at bbb0971b849869d7acc1f48441c8b1b89e333927 plus local changes.
-  src/api.ts:11-15,140-156 observe, save, writer, sequence
-  src/app/workspace.ts:64-89,104-112 change, flush, dirty, sending, timer
-  server/app.ts:125-153 PUT /api/workspace
+  Source read at a4ce2b476964926f773bad827c32ba7b156fae83 plus local changes.
+  src/api.ts:11-15,148-164 observe, save, writer, sequence
+  src/app/workspace.ts:78-111,126-136 change, flush, dirty, sending, timer
+  server/app.ts:130-158 PUT /api/workspace
   server/storage/documents.ts:49-89 save, write, last, followsLostReply
   server/storage/transaction.ts:3-13 atomic
 
@@ -17,7 +17,7 @@
   At most one successful response can be lost. A rejection is delivered.
   User actions are optional. Runnable timers, PUTs and replies settle.
   An edit may trigger a send in the drain loop and have a pending timer.
-  After a conflict the timer can retry the dirty snapshot, hence 2 * Edits.
+  Allow legacy clients to retry after conflict. SaveConflict checks the current UI.
 *)
 EXTENDS Naturals
 CONSTANTS Edits, Clicks, LoseAt, Rival

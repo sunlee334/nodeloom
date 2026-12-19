@@ -173,6 +173,24 @@ input[type='checkbox'] {
 .saved svg {
   width: 16px;
 }
+.saved:disabled,
+.save-error {
+  color: #ffd397;
+  opacity: 1;
+}
+.save-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 12px;
+  gap: 12px;
+  background: #372b1d;
+  font-size: 13px;
+}
+.save-error button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .push {
   flex: 1;
 }

@@ -5,6 +5,7 @@ import type { Asset, Data, Reply } from '../../shared/model.ts'
 import { outputOf } from '../../shared/runtime.ts'
 import { run } from '../../shared/graph/engine.ts'
 import { Problem } from '../jobs.ts'
+import { UnsentJob } from '../subscription.ts'
 import { stateOf, type runStore, type Execution, type Step } from '../storage/runs.ts'
 import { conflict } from './plans.ts'
 
@@ -75,7 +76,9 @@ export function scheduler(
               return reply
             } catch (error) {
               uncertain =
-                external && (!(error instanceof Problem) || error.status >= 500 || error.status === 429)
+                external &&
+                !(error instanceof UnsentJob) &&
+                (!(error instanceof Problem) || error.status >= 500 || error.status === 429)
               throw error
             }
           },

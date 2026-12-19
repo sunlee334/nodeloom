@@ -356,6 +356,47 @@ test('a lost workspace response only permits newer edits from the same writer', 
   assert.equal((await api.json('workspace')).canvases[0].name, 'other tab')
 })
 
+test('workspaces, templates, versions and plans reject the same broken graphs', async (t) => {
+  const api = await setup(t, async () => assert.fail('no dispatch'))
+  const a = block('a', 'assistant')
+  const b = block('b', 'assistant')
+  const c = scene([a, b], [['a', 'b']])
+  await api.save(c)
+  const response = await api.request('workspace')
+  const saved: Workspace = await response.json()
+  const headers = { 'X-Workspace-Revision': response.headers.get('X-Workspace-Revision')! }
+  const options = { scope: 'all', ids: [] }
+  const [edge] = c.edges
+  for (const graph of [
+    { ...c, nodes: [a, b, a] },
+    { ...c, edges: [edge, edge] },
+    { ...c, edges: [{ ...edge, source: 'missing' }] },
+    { ...c, edges: [edge, { id: 'back', source: b.id, target: a.id }] },
+  ]) {
+    for (const body of [
+      { ...saved, canvases: [graph] },
+      { ...saved, templates: [graph] },
+    ])
+      assert.equal((await api.request('workspace', body, 'PUT', headers)).status, 400)
+    assert.equal((await api.request('versions', { id: uuid(), name: 'v', canvas: graph })).status, 400)
+    assert.equal((await api.request('plans', { source: graph, effective: [], options })).status, 400)
+    assert.equal((await api.request('plans', { canvas: graph, options })).status, 400)
+  }
+  assert.deepEqual(await api.json('workspace'), saved)
+  assert.deepEqual((await api.json('history')).versions, [])
+  assert.equal((await api.request('plans', { canvas: c, options })).status, 200)
+})
+
+test('invalid execution selections and incompatible inputs are client errors', async (t) => {
+  const api = await setup(t, async () => assert.fail('no dispatch'))
+  const canvas = scene([block('a', 'assistant')])
+  const options = { scope: 'node', ids: ['absent'] }
+  assert.equal((await api.request('plans', { canvas, options })).status, 400)
+  const invalid = scene([block('i', 'image'), block('a', 'assistant')], [['i', 'a']])
+  const review = await api.request('plans', { canvas: invalid, options: { scope: 'all', ids: [] } })
+  assert.equal(review.status, 400)
+})
+
 test('direct saves allow a local merge at the edit limit but reject one extra input byte', async (t) => {
   const api = await setup(t, async () => assert.fail('local merge'))
   api.close()
@@ -388,15 +429,26 @@ test('direct saves allow a local merge at the edit limit but reject one extra in
   const edited = await put(initial)
   assert.equal(edited.status, 200)
   await edited.body?.cancel()
+  const version = { id: uuid(), name: '병합'.repeat(256), canvas: c }
+  const created = await api.request('versions', version)
+  assert.equal(created.status, 200)
+  const restored: Canvas = await api.json('versions/' + version.id)
+  assert.equal(restored.nodes[1].data.resultText, text)
+  assert.equal(restored.nodes[2].data.text?.length, note.data.text.length)
   c.name += '!'
   assert.equal((await put(edited)).status, 413)
   c.name = 'Done'
   note.data.signature = 'not a run result'
   assert.equal((await put(edited)).status, 413)
+  note.data.signature = 'x'.repeat(2048)
+  const nextVersion = () => api.request('versions', { ...version, id: uuid() })
+  assert.equal((await nextVersion()).status, 413)
   note.data.text = ''
   delete note.data.signature
   c.nodes[1].data.resultText = 'x'.repeat(16 * 1024 ** 2)
   assert.equal((await put(edited)).status, 413)
+  assert.equal((await nextVersion()).status, 413)
+  assert.equal((await api.json('history')).versions.length, 1)
   const saved = (await api.json('workspace')).canvases[0]
   assert.equal(saved.name, 'Done')
   assert.equal(saved.nodes[1].data.resultText, text)

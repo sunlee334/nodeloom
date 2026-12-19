@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
-import type { Canvas, GPTDefaults } from '../../shared/model.ts'
+import { isDeepStrictEqual } from 'node:util'
+import type { Canvas, Data, GPTDefaults } from '../../shared/model.ts'
 import type { Change, RunView, StepState } from '../../shared/runtime.ts'
 import { applyChange, inputsKey, outputOf } from '../../shared/runtime.ts'
 import type { dependencies, RunOptions } from '../../shared/graph/engine.ts'
@@ -30,6 +31,35 @@ export type Execution = {
   plan: Plan
   steps: Step[]
   cancelled: boolean
+}
+
+const executionFields = ['model', 'effort', 'history'] as const
+type Field = (typeof executionFields)[number]
+type Override = { index: number; field: Field; value?: Data[Field] }
+type StoredPlan = Omit<Plan, 'canvas'> & { overrides: Override[] }
+
+function encodePlan({ canvas, ...plan }: Plan) {
+  const overrides: Override[] = []
+  for (const [index, { data }] of canvas.nodes.entries()) {
+    const source = plan.source.nodes[index].data
+    for (const field of executionFields) {
+      if (!isDeepStrictEqual(data[field], source[field])) overrides.push({ index, field, value: data[field] })
+    }
+  }
+  return JSON.stringify({ ...plan, overrides })
+}
+
+function decodePlan(document: string): Plan {
+  const saved: Plan | StoredPlan = JSON.parse(document)
+  if ('canvas' in saved) return saved
+  const { overrides, ...plan } = saved
+  const canvas = structuredClone(plan.source)
+  for (const { index, field, value } of overrides) {
+    const data = canvas.nodes[index].data
+    if (value === undefined) delete data[field]
+    else Object.assign(data, { [field]: value })
+  }
+  return { ...plan, canvas }
 }
 
 export function stateOf(r: Execution): StepState {
@@ -120,7 +150,7 @@ export function runStore(db: DatabaseSync, docs: Documents) {
         id,
         plan.id,
         r.created,
-        JSON.stringify(plan),
+        encodePlan(plan),
         'waiting',
         JSON.stringify(summary(r)),
       )
@@ -137,7 +167,7 @@ export function runStore(db: DatabaseSync, docs: Documents) {
   function restore(id: string): Execution {
     const row = db.prepare('SELECT * FROM executions WHERE id=?').get(id)
     if (!row) throw new Problem(404, '작업을 찾을 수 없습니다.')
-    const plan: Plan = JSON.parse(String(row.document))
+    const plan = decodePlan(String(row.document))
     const steps: Step[] = db
       .prepare('SELECT value FROM run_steps WHERE run=? ORDER BY rowid')
       .all(id)

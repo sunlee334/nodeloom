@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent as MouseEv } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent as MouseEv } from 'react'
 import {
   Background,
   ReactFlow,
@@ -28,6 +28,7 @@ import {
   Settings2,
   HelpCircle,
   CloudCheck,
+  CloudAlert,
   Copy,
   Trash2,
   Ungroup,
@@ -61,7 +62,7 @@ import {
 } from '../canvas/graph'
 import type { Block, Asset, Kind, Graph, Data, Scope } from '../../shared/model'
 import { useExecution } from '../runs/useExecution'
-import { active, type Initial, useWorkspace, referencedAssets } from './workspace'
+import { active, downloadDraft, type Initial, useWorkspace, referencedAssets } from './workspace'
 import { Dialog, Settings } from './Dialogs'
 import { Canvases, SaveTemplate } from './Canvases'
 import { Director } from '../campaign/Director'
@@ -120,6 +121,7 @@ export function App(initial: Initial) {
     value: w,
     latest,
     save,
+    saveError,
     flush,
     receive,
     edit,
@@ -151,8 +153,9 @@ export function App(initial: Initial) {
   const clipboard = useRef<Graph>(undefined)
   const dragCopy = useRef<Graph>(undefined)
   const [dropState, setDropState] = useState(false)
-  const focus = canvas.nodes.find((n) => n.id === inspector)
-  const focusMenu = popup?.mode === 'actions' && canvas.nodes.find((n) => n.id === popup.id)
+  const nodesById = useMemo(() => new Map(canvas.nodes.map((node) => [node.id, node])), [canvas.nodes])
+  const focus = inspector ? nodesById.get(inspector) : undefined
+  const focusMenu = popup?.mode === 'actions' && nodesById.get(popup.id)
   const asset = photo ? assets[photo] : undefined
   function toast(s: string) {
     clearTimeout(noticeTimer.current)
@@ -197,20 +200,33 @@ export function App(initial: Initial) {
   function fit() {
     requestAnimationFrame(() => requestAnimationFrame(() => flow.fitView({ ...fitOptions, duration: 270 })))
   }
-  const { queue, phase, busy, choosing, proposal, status, ask, confirm, resume, stop, modified, refresh } =
-    useExecution(initial.status, {
-      receive,
-      flush,
-      runtime: initial.runtime,
-      cursor: () => latest.current.cursor ?? 0,
-      now,
-      toast,
-      patch,
-      open,
-      close,
-      addAssets,
-      defaults: () => latest.current.gpt,
-    })
+  const {
+    queue,
+    phase,
+    busy,
+    choosing,
+    proposal,
+    status,
+    ask,
+    confirm,
+    resume,
+    stop,
+    modified,
+    refresh,
+    historyKey,
+  } = useExecution(initial.status, {
+    receive,
+    flush,
+    runtime: initial.runtime,
+    cursor: () => latest.current.cursor ?? 0,
+    now,
+    toast,
+    patch,
+    open,
+    close,
+    addAssets,
+    defaults: () => latest.current.gpt,
+  })
   function openSettings() {
     refresh()
     open('settings')
@@ -669,8 +685,14 @@ export function App(initial: Initial) {
           <strong>{canvas.name}</strong>
           <ChevronDown />
         </button>
-        <button className="saved" onClick={() => void flush()} title={save} aria-label={save}>
-          <CloudCheck />
+        <button
+          className="saved"
+          onClick={() => void flush()}
+          title={save}
+          aria-label={save}
+          disabled={saveError && saveError.kind !== 'failed'}
+        >
+          {saveError ? <CloudAlert /> : <CloudCheck />}
           <span>{save}</span>
         </button>
         <div className="push" />
@@ -788,6 +810,14 @@ export function App(initial: Initial) {
           </div>
         )}
       </header>
+      {saveError && (
+        <div className="save-error" role="alert">
+          <span>{saveError.message}</span>
+          <button onClick={() => downloadDraft(latest.current)}>
+            {t('편집본 다운로드', 'Download draft')}
+          </button>
+        </div>
+      )}
       <main
         className="editor"
         onWheelCapture={(event) => {
@@ -844,6 +874,7 @@ export function App(initial: Initial) {
         <BlockContext.Provider
           value={{
             graph: canvas,
+            nodesById,
             assets,
             phase,
             status,
@@ -1076,9 +1107,10 @@ export function App(initial: Initial) {
       )}
       {focus && (
         <Inspector
-          key={focus.id}
+          key={JSON.stringify([canvas.id, focus.id])}
           canvas={canvas}
           node={focus}
+          historyKey={historyKey(canvas.id, focus.id)}
           assets={assets}
           preview={setPhoto}
           toast={toast}
@@ -1205,7 +1237,7 @@ export function App(initial: Initial) {
           files={(l) => void files(l, target)}
           preview={setPhoto}
           update={(a) => addAssets([a])}
-          target={canvas.nodes.find((node) => node.id === target)?.data}
+          target={target ? nodesById.get(target)?.data : undefined}
           toast={toast}
           close={close}
         />

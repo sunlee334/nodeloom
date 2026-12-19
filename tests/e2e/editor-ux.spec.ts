@@ -179,3 +179,19 @@ test.describe('구독 도구가 있는 헤더', () => {
     }
   })
 })
+
+test('노드 문장 중간에서 연속으로 입력해도 커서가 끝으로 이동하지 않는다', async ({ ui: p }) => {
+  await p.getByLabel('노드 추가', { exact: true }).click()
+  await p.getByPlaceholder('노드 검색').fill('AI Assistant')
+  await p.keyboard.press('Enter')
+  const text = p.getByLabel('작업 지시')
+  await text.fill('아침 풍경')
+  await text.press('End')
+  await text.press('ArrowLeft')
+  await text.press('ArrowLeft')
+  await text.pressSequentially('blue ')
+  await expect(text).toHaveValue('아침 blue 풍경')
+  await saved(p)
+  await p.reload()
+  await expect(text).toHaveValue('아침 blue 풍경')
+})

@@ -1,0 +1,34 @@
+spec PreflightPause.tla
+check INVARIANTS TypeOK Owned Ordered KnownFails UncertaintyPauses ReplySucceeds
+run single | Items=1 FailAt={} Kinds={}
+run ordered-pair | Items=2 FailAt={} Kinds={}
+run ticket-local | Items=1 FailAt={1} Kinds={"missing"}
+reach MissingTicket | ticket-local
+run busy-http | Items=1 FailAt={1} Kinds={"busy"}
+reach BusyReply | busy-http
+run unsupported-http | Items=1 FailAt={1} Kinds={"unsupported"}
+reach UnsupportedReply | unsupported-http
+run remote-error | Items=2 FailAt={1} Kinds={"remote"}
+reach PausedWithWaiting | remote-error
+run loss-send | Items=1 FailAt={1} Kinds={"lost"}
+reach DroppedRequest | loss-send
+run loss-response | Items=1 FailAt={1} Kinds={"lost"}
+reach DroppedReply | loss-response
+run timer | Items=1 FailAt={1} Kinds={"timeout"}
+reach LateResponse | timer
+run refusal-then-success | Items=2 FailAt={1} Kinds={"unsupported"}
+reach IndependentDone | refusal-then-success
+run refusal-on-either | Items=2 FailAt={1,2} Kinds={"unsupported","ok"}
+run loss-or-expiry | Items=2 FailAt={1,2} Kinds={"lost","timeout"}
+run refusal-or-remote | Items=2 FailAt={1,2} Kinds={"unsupported","remote"}
+run ticket-second | Items=2 FailAt={2} Kinds={"missing"}
+
+spec PreflightPause.tla
+check PROPERTY IndependentProgress
+run complete | Items=2 FailAt={} Kinds={}
+run after-missing | Items=2 FailAt={1} Kinds={"missing"}
+run after-busy | Items=2 FailAt={1} Kinds={"busy"}
+run after-unsupported | Items=2 FailAt={1} Kinds={"unsupported"}
+run after-lost | Items=2 FailAt={1,2} Kinds={"lost"}
+run after-timeout | Items=2 FailAt={1,2} Kinds={"timeout"}
+run after-remote | Items=2 FailAt={1} Kinds={"remote"}

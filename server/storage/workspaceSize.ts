@@ -1,9 +1,9 @@
-import type { Workspace } from '../../shared/model.ts'
+import type { Data } from '../../shared/model.ts'
 import { outputOf } from '../../shared/runtime.ts'
 
 export const workspaceLimit = 16 * 1024 ** 2
 
-export function outputBytes(value: Workspace) {
+export function outputBytes(value: { canvases: { nodes: { data: Data }[] }[] }) {
   let bytes = 0
   for (const canvas of value.canvases) {
     for (const { data } of canvas.nodes) {

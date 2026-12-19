@@ -1,0 +1,39 @@
+mutation a4ce2b4 use the fixed 16 MiB parser for every version
+- if extended r then workspaceLimit + outputLimit r + versionMetadataLimit else workspaceLimit
++ workspaceLimit + 0 * r.stored
+
+mutation reserve one byte too little for the envelope
+- def versionMetadataLimit : Nat := 8 * 1024
++ def versionMetadataLimit : Nat := 8 * 1024 - 1
+
+mutation forget the floor when the workspace is empty
+- max workspaceLimit r.stored
++ r.stored
+
+mutation ignore existing output above 16 MiB
+- max workspaceLimit r.stored
++ workspaceLimit + 0 * r.stored
+
+mutation change the known content length boundary
+- !(r.knownLength && r.body ≤ workspaceLimit)
++ !(r.knownLength && r.body < workspaceLimit)
+
+mutation route missing content length through the small parser
+- !(r.knownLength && r.body ≤ workspaceLimit)
++ r.knownLength && r.body > workspaceLimit
+
+mutation count the envelope as canvas input
+- fitsWorkspace (r.body - r.metadata) r.outputs (outputLimit r)
++ fitsWorkspace r.body r.outputs (outputLimit r)
+
+mutation allow the entire metadata reservation to offset input
+- fitsWorkspace (r.body - r.metadata) r.outputs (outputLimit r)
++ fitsWorkspace (r.body - versionMetadataLimit) r.outputs (outputLimit r)
+
+mutation reject a body exactly at parser capacity
+- if r.body > parserLimit r then false
++ if r.body ≥ parserLimit r then false
+
+mutation accept oversized inputs and outputs that fit in aggregate
+- else if extended r then fits r else true
++ else true
