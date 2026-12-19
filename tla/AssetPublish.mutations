@@ -1,0 +1,64 @@
+mutation accept an unknown result from the filesystem as a terminal status
+detects TypeOK
+only denied
+- IF w \in failed THEN "error" ELSE "ok"
++ IF w \in failed THEN "unknown" ELSE "ok"
+
+mutation replace a concurrent winner as rename did before the local fix
+detects NoReplacement
+only collision
+- /\ pc[w] = "link" /\ path = "absent"
++ /\ pc[w] = "link"
+
+mutation write directly to the public path
+detects NoPartial
+only single
+- /\ temp' = [temp EXCEPT ![w] = "partial"]
+-   /\ UNCHANGED <<published, failed>>
++ /\ temp' = [temp EXCEPT ![w] = "partial"]
++   /\ path' = "partial" /\ UNCHANGED <<first, failed>>
+
+mutation treat a cache miss as a hit
+detects SuccessPublished
+only single
+- IF path = "absent" THEN "open" ELSE "ok"
++ IF path # "absent" THEN "open" ELSE "ok"
+
+mutation treat EEXIST as a failed save
+detects Result
+only collision
+- /\ pc[w] = "link" /\ path # "absent"
+-   /\ pc' = [pc EXCEPT ![w] = "remove"]
++ /\ pc[w] = "link" /\ path # "absent"
++   /\ pc' = [pc EXCEPT ![w] = "error"]
+
+mutation swallow a link error when another writer succeeds
+detects Result
+only concurrent-link
+- IF w \in failed THEN "error" ELSE "ok"
++ IF w \in failed /\ path = "absent" THEN "error" ELSE "ok"
+
+mutation remove all temporary files for the hash
+detects Owned
+only collision
+- /\ temp' = [temp EXCEPT ![w] = "absent"]
++ /\ temp' = [v \in Writers |-> "absent"]
+
+mutation skip cleanup on a failed write
+detects Owned
+only interrupted
+- /\ temp' = [temp EXCEPT ![w] = "absent"]
++ /\ temp' = IF w \in failed THEN temp ELSE [temp EXCEPT ![w] = "absent"]
+
+mutation omit cleanup when a duplicate wins the race
+detects reach:LostRace
+- /\ pc[w] = "link" /\ path # "absent"
+-   /\ pc' = [pc EXCEPT ![w] = "remove"]
++ /\ pc[w] = "link" /\ path # "absent"
++   /\ pc' = [pc EXCEPT ![w] = "ok"]
+
+mutation keep removing the temp after a failed write
+detects Settles
+only settle-write
+- IF w \in failed THEN "error" ELSE "ok"
++ IF w \in failed THEN "remove" ELSE "ok"

@@ -3,12 +3,12 @@
   "version": "1.0.0",
   "description": "Mac 로컬 이미지 생성과 비교를 위한 노드 편집기",
   "scripts": {
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --test tests/*/*.test.ts",
     "dev": "tsx --env-file-if-exists=.env server/index.ts --dev",
     "start": "tsx --env-file-if-exists=.env server/index.ts",
     "build": "tsc --noEmit && vite build",
     "e2e": "npm run build && playwright test",
-    "tiles": "elan run \"$(cat lean/lean-toolchain)\" lake --dir \"$PWD/lean\" env lean --run tests/PrintVectors.lean | node tests/tile-vectors.test.mjs"
+    "tiles": "elan run \"$(cat lean/lean-toolchain)\" lake --dir \"$PWD/lean\" env lean --run tests/tiles/PrintVectors.lean | node tests/tiles/tile-vectors.test.mjs"
   },
   "type": "module",
   "dependencies": {

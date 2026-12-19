@@ -1,12 +1,12 @@
 ---- MODULE WorkspaceInit ----
 (*
-   Source read at uncommitted initial tree, with these source blobs.
-   src/api.ts:3-38,49-52 request, hasGraph, getWorkspace, create and save
-     8c698dee32ec8b9e7e44bfb672b3d6da4ea1715a
-   src/workspace.ts:6-16 load, remote and workspace
-     1d9a3a04df21fb8616621ca3a826c040ad3daa25
-   server/app.ts:37-40,68-80 createApp, workspace row id=1 and changes
-     053c1336913e43b66f1015448fa8e83827f7ae47
+   Source read at 7e39e31bb2d74743512195d30161feb01bebe45f plus local changes.
+   src/api.ts:4-39,50-57 request, hasGraph, getWorkspace, create and save
+     5bfee795b208837376be20286f9577bf8f347cd3
+   src/app/workspace.ts:6-16 load, remote and workspace
+     8866127968b82302034963503546f788a429440b
+   server/app.ts:25-32,61-73 createApp, workspace row id=1 and changes
+     96b193f1132786e9c052eb9dbd69885a723cc650
 
    One load per tab. Tab names stand for distinct examples. A GET takes
    a snapshot. An absent row ("null") and an existing SQL NULL ("nullRow")

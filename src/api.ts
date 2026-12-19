@@ -1,5 +1,6 @@
-import type { Asset, Status, Workspace, Reply, Job, Template } from './model'
-import { kinds } from './model'
+import type { HistoryIndex, CanvasVersion, RunJob, RunSnapshot, VersionInput } from '../shared/history'
+import type { Asset, Canvas, Status, Workspace, Reply, Template } from '../shared/model'
+import { kinds } from '../shared/model'
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch('/api/' + path, init)
   const data = await response.json().catch(() => {
@@ -47,13 +48,18 @@ export type Usage = {
   assets: string[]
 }
 export const api = {
+  history: () => request<HistoryIndex>('history'),
+  recipe: (id: string) => request<RunSnapshot>('recipes/' + encodeURIComponent(id)),
+  saveVersion: (input: VersionInput) => request<CanvasVersion>('versions', json('POST', input)),
+  version: (id: string) => request<Canvas>('versions/' + encodeURIComponent(id)),
   get: getWorkspace,
   create: (w: Workspace) => request('workspace', json('PUT', w, { 'If-None-Match': '*' })),
   save: (w: Workspace) => request('workspace', json('PUT', w)),
   list: () => request<Asset[]>('assets'),
   status: () => request<Status>('status'),
   usage: (canvas: string, node: string) => request<Usage[]>('usage?' + new URLSearchParams({ canvas, node })),
-  job: (job: Job, signal: AbortSignal) => request<Reply>('job', { ...json('POST', job), signal }),
+  job: (job: RunJob, signal: AbortSignal) =>
+    request<Reply>('job', { ...json('POST', job), signal }),
   edit: (id: string, change: Partial<Asset>) => request<Asset>('assets/' + id, json('PATCH', change)),
   upload: (file: File, sample = false) => {
     const body = new FormData()

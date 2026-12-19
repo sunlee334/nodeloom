@@ -1,0 +1,121 @@
+mutation accept a GET without its canvas
+detects TypeOK
+only older-snapshot
+- /\ body' = rows[key].canvas /\ UNCHANGED store
++ /\ UNCHANGED <<body, store>>
+
+mutation let a second click start another fetch before finally
+detects Exclusive
+only retry-save
+- /\ Open /\ ~locked /\ started < Calls
++ /\ Open /\ started < Calls
+
+mutation omit the canvas comparison for an existing ID
+detects Confirmed
+only changed-canvas
+- IF rows[k] = Input(k) THEN "replay" ELSE "conflict"
++ IF rows[k].name = k /\ rows[k].parent = Parent THEN "replay" ELSE "conflict"
+
+mutation omit the name comparison for an existing ID
+detects Confirmed
+only changed-name
+- IF rows[k] = Input(k) THEN "replay" ELSE "conflict"
++ IF rows[k].canvas = "now" /\ rows[k].parent = Parent THEN "replay" ELSE "conflict"
+
+mutation omit the parent comparison for an existing ID
+detects Confirmed
+only changed-parent
+- IF rows[k] = Input(k) THEN "replay" ELSE "conflict"
++ IF rows[k].name = k /\ rows[k].canvas = "now" THEN "replay" ELSE "conflict"
+
+mutation save without checking that the parent exists
+detects Immutable
+only no-parent
+- ELSE IF Parent # 0 /\ rows[Parent] = Empty THEN "missing" ELSE "saved"
++ ELSE "saved"
+
+mutation send success before persisting the version
+detects Confirmed
+only initial-save
+- THEN /\ Save(key) /\ reply' = Answer(key) /\ UNCHANGED body
++ THEN /\ UNCHANGED store /\ reply' = Answer(key) /\ UNCHANGED body
+
+mutation commit metadata separately before the canvas
+detects Immutable
+only initial-save
+- THEN /\ rows' = [rows EXCEPT ![k] = Input(k)]
++ THEN /\ rows' = [rows EXCEPT ![k] = [Input(k) EXCEPT !.canvas = "none"]]
+
+mutation insert or replace on repeated delivery
+detects Immutable
+only late-copy
+- IF Answer(k) = "saved"
++ IF Answer(k) \in {"saved", "replay"}
+
+mutation lose the committed row on restart
+detects Immutable
+only interrupted-save
+- /\ server = "down" /\ server' = "restarted"
+-   /\ UNCHANGED <<request, dialog, workspace, network, store, counts>>
++ /\ server = "down" /\ server' = "restarted"
++   /\ rows' = [k \in Keys |-> Initial(k)]
++   /\ UNCHANGED <<request, dialog, workspace, network, writes, counts>>
+
+mutation generate a new ID on every submission despite keeping the draft
+detects RetryKey
+only retry-save
+- /\ key' = IF k = 0 THEN draft ELSE k
++ /\ key' = IF k = 0 THEN 2 + started ELSE k
+
+mutation reset the draft ID after a dropped reply
+detects RetryKey
+only retry-save
+- ELSE UNCHANGED <<shown, draft>>
++ ELSE /\ UNCHANGED shown /\ draft' = IF reply = "lost" THEN draft + 1 ELSE draft
+
+mutation reuse a previously confirmed draft ID
+detects RetryKey
+only initial-save
+- THEN /\ shown' = shown \cup {key} /\ draft' = draft + 1
++ THEN /\ shown' = shown \cup {key} /\ UNCHANGED draft
+
+mutation reject an identical retry as a permanent conflict
+detects reach:Replayed
+- IF rows[k] = Input(k) THEN "replay" ELSE "conflict"
++ "conflict"
+
+mutation suppress errors while the dialog is open
+detects Confirmed
+only no-parent
+- /\ error' = (Open /\ reply \in Failures)
++ /\ error' = FALSE
+
+mutation restore after the dialog has closed
+detects FreshBranch
+only dismissed-read
+- /\ IF Open /\ reply = "loaded"
++ /\ IF reply = "loaded"
+
+mutation replace the original canvas when opening a version
+detects FreshBranch
+only older-snapshot
+- THEN /\ canvases' = Append(canvases, [id |-> "new", content |-> body, versionId |-> key])
++ THEN /\ canvases' = <<[id |-> "new", content |-> body, versionId |-> key]>>
+
+mutation fork the live canvas instead of the selected snapshot
+detects FreshBranch
+only older-snapshot
+- THEN /\ canvases' = Append(canvases, [id |-> "new", content |-> body, versionId |-> key])
++ THEN /\ canvases' = Append(canvases, [id |-> "new", content |-> "now", versionId |-> key])
+
+mutation drop the source version link in the branch
+detects FreshBranch
+only older-snapshot
+- THEN /\ canvases' = Append(canvases, [id |-> "new", content |-> body, versionId |-> key])
++ THEN /\ canvases' = Append(canvases, [id |-> "new", content |-> body, versionId |-> 0])
+
+mutation never complete a rejected fetch
+detects Returns
+only fetch-rejected
+- /\ pc = "ready" /\ pc' = "idle"
++ /\ pc = "ready" /\ reply # "lost" /\ pc' = "idle"

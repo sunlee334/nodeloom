@@ -4,21 +4,13 @@ import { DatabaseSync } from 'node:sqlite'
 import express, { type ErrorRequestHandler } from 'express'
 import multer from 'multer'
 import { z } from 'zod'
-import { kinds, type Reply, type Status } from '../src/model.ts'
-import { rates } from '../src/price.ts'
-import { library } from './assets.ts'
+import type { Reply, Status } from '../shared/model.ts'
+import { rates } from '../shared/price.ts'
+import { library } from './storage/assets.ts'
+import { canvas, historyStore, readSnapshot, template } from './storage/history.ts'
 import { execute, id, imageModel, jobSchema, Problem, safeError, textModel } from './jobs.ts'
 
-const point = z.object({ x: z.number(), y: z.number() })
-const graph = z.object({
-  id, name: z.string(),
-  nodes: z.array(z.object({ id, position: point, data: z.object({ kind: z.enum(kinds), title: z.string() }) })),
-  edges: z.array(z.object({ id, source: id, target: id })),
-})
-const workspace = z.object({
-  active: z.string(), templates: z.array(graph),
-  canvases: z.array(graph.extend({ project: z.string(), viewport: point.extend({ zoom: z.number().positive() }).optional() })),
-})
+const workspace = z.object({ active: z.string(), templates: z.array(template), canvases: z.array(canvas) })
 const edits = z.object({
   name: z.string().trim().min(1).max(512),
   favorite: z.boolean(),
@@ -45,6 +37,7 @@ export function createApp(dataDir: string) {
     CREATE INDEX IF NOT EXISTS node_usage ON jobs(canvas, node);
   `)
   const assets = library(db, resolve(dataDir))
+  const history = historyStore(db)
   let busy = false
 
   app.use((req, res, next) => {
@@ -119,12 +112,16 @@ export function createApp(dataDir: string) {
     }))
   })
 
+  app.get('/api/history', (_req, res) => res.json(history.list()))
+  app.get('/api/recipes/:id', (req, res) => res.type('json').send(history.recipe(req.params.id)))
+  app.get('/api/versions/:id', (req, res) => res.type('json').send(history.version(req.params.id)))
+  app.post('/api/versions', (req, res) => res.json(history.saveVersion(req.body)))
+
   app.post('/api/job', async (req, res) => {
     const job = jobSchema.parse(req.body)
-    const request = JSON.stringify(job)
-    const prior = db.prepare('SELECT request, reply, error, status FROM jobs WHERE id = ?').get(job.id)
+    const snapshot = readSnapshot(job, req.body.snapshot)
+    const prior = history.previous(job, snapshot)
     if (prior) {
-      if (prior.request !== request) throw new Problem(409, '이미 사용한 작업 ID입니다.')
       if (prior.error) throw new Problem(Number(prior.status), String(prior.error))
       if (!prior.reply) throw new Problem(409, '이미 요청한 작업입니다. 처리 또는 과금 여부를 확인하세요.')
       res.type('json').send(prior.reply)
@@ -134,8 +131,7 @@ export function createApp(dataDir: string) {
     const sources = job.images.map(assets.get)
     const prices = job.kind === 'upscale' ? null : job.kind === 'generate' ? rates.image : rates.text
     // Reserve before sending. An unanswered request after a crash must never be replayed automatically.
-    db.prepare('INSERT INTO jobs(id, created, canvas, node, request, rates) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(job.id, Date.now(), job.canvas, job.node, request, JSON.stringify(prices))
+    history.reserve(job, prices, snapshot)
     busy = true
     try {
       const { buffers, usage, cost, text } = await execute(job, sources)
@@ -145,7 +141,10 @@ export function createApp(dataDir: string) {
       const reply: Reply = { assets: [], text, cost }
       for (const [i, bytes] of buffers.entries()) {
         const name = job.kind === 'upscale' ? sources[0].asset.name + ' 2×' : '시안 ' + (i + 1)
-        reply.assets.push(await assets.save(bytes, name, { model: job.model, prompt: job.prompt, cost, settings: job.kind === 'generate' ? { ratio: job.ratio, quality: job.quality, count: job.count } : undefined }))
+        reply.assets.push(await assets.save(bytes, name, {
+          jobId: job.id, model: job.model, prompt: job.prompt, cost,
+          settings: job.kind === 'generate' ? { ratio: job.ratio, quality: job.quality, count: job.count } : undefined,
+        }))
       }
       db.prepare('UPDATE jobs SET reply = ? WHERE id = ?').run(JSON.stringify(reply), job.id)
       res.json(reply)

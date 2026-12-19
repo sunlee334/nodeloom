@@ -1,0 +1,32 @@
+spec VersionHistory.tla
+check INVARIANTS TypeOK Exclusive Immutable Confirmed RetryKey FreshBranch
+reach Replayed | retry-save
+reach Conflicted | changed-canvas
+reach Orphan | no-parent
+reach LateRead | dismissed-read
+reach Branched | older-snapshot
+reach AfterCommit | interrupted-save
+reach Delayed | late-copy
+run no-actions | Calls=0 Seed="empty" Faults={}
+run initial-save | Calls=1 Seed="empty" Faults={}
+run changed-canvas | Calls=1 Seed="canvas" Faults={}
+run changed-name | Calls=1 Seed="name" Faults={}
+run changed-parent | Calls=1 Seed="parent" Faults={}
+run no-parent | Calls=1 Seed="orphan" Faults={}
+run older-snapshot | Calls=1 Seed="child" Faults={}
+run dismissed-read | Calls=1 Seed="child" Faults={}
+run retry-save | Calls=2 Seed="empty" Faults={"loss"}
+run interrupted-save | Calls=1 Seed="empty" Faults={"crash"}
+run late-copy | Calls=2 Seed="empty" Faults={"duplicate"}
+run repeated-saves | Calls=5 Seed="child" Faults={}
+run retry-after-restart | Calls=3 Seed="child" Faults={"loss","crash"}
+run retry-with-copy | Calls=3 Seed="empty" Faults={"loss","duplicate"}
+run replay-after-restart | Calls=2 Seed="child" Faults={"crash","duplicate"}
+
+spec VersionHistory.tla
+check PROPERTY Returns
+run read-or-save | Calls=2 Seed="child" Faults={}
+run fetch-rejected | Calls=2 Seed="child" Faults={"loss"}
+run conflict-return | Calls=1 Seed="canvas" Faults={}
+run restart-return | Calls=2 Seed="child" Faults={"crash"}
+run repeated-return | Calls=2 Seed="child" Faults={"duplicate"}

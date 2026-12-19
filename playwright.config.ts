@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test'
 
 const macChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 export default defineConfig({
-  testDir: './tests',
+  testDir: './tests/e2e',
   testMatch: '**/*.spec.ts',
   workers: 1,
   reporter: 'line',

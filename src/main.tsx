@@ -1,9 +1,9 @@
 import { createRoot } from 'react-dom/client'
 import { ReactFlowProvider } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import './style.css'
-import { load } from './workspace'
-import { App } from './App'
+import './app/style.css'
+import { load } from './app/workspace'
+import { App } from './app/App'
 import { msg } from './api'
 
 const root = createRoot(document.getElementById('root')!)

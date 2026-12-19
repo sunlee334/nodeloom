@@ -1,5 +1,6 @@
 ---- MODULE WorkspaceSave ----
-(* Source read at uncommitted src/workspace.ts, blob 1d9a3a04df21fb8616621ca3a826c040ad3daa25.
+(* Source read at 7e39e31bb2d74743512195d30161feb01bebe45f plus local changes.
+   src/app/workspace.ts, blob 8866127968b82302034963503546f788a429440b.
    useWorkspace, lines 19-61. One live tab, initially saved. Each persistent
    change has a distinct immutable identity. latest counts only those edits.
    0 means no dirty object or the initial acknowledged document.

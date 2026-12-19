@@ -1,0 +1,36 @@
+spec AssetPublish.tla
+check INVARIANTS TypeOK NoReplacement NoPartial SuccessPublished Result Owned
+symmetry Perms
+run empty | Writers={} Initial="absent" FailAt={}
+run single | Writers={a} Initial="absent" FailAt={}
+reach Reused | cache-hit
+run cache-hit | Writers={a} Initial="prior" FailAt={}
+reach LostRace | collision
+run collision | Writers={a,b} Initial="absent" FailAt={}
+run triple | Writers={a,b,c} Initial="absent" FailAt={}
+run burst | Writers={a,b,c,d,e} Initial="absent" FailAt={}
+
+run no-temp | Writers={a} Initial="absent" FailAt={"open"}
+reach PartialWrite | interrupted
+run interrupted | Writers={a} Initial="absent" FailAt={"write"}
+reach LinkFailed | denied
+run denied | Writers={a} Initial="absent" FailAt={"link"}
+reach RemoveFailed | leftover
+run leftover | Writers={a} Initial="absent" FailAt={"remove"}
+
+run concurrent-open | Writers={a,b} Initial="absent" FailAt={"open"}
+run concurrent-write | Writers={a,b} Initial="absent" FailAt={"write"}
+run concurrent-link | Writers={a,b} Initial="absent" FailAt={"link"}
+run concurrent-remove | Writers={a,b} Initial="absent" FailAt={"remove"}
+run open-remove | Writers={a} Initial="absent" FailAt={"open","remove"}
+run write-remove | Writers={a} Initial="absent" FailAt={"write","remove"}
+run link-remove | Writers={a} Initial="absent" FailAt={"link","remove"}
+
+spec AssetPublish.tla
+check PROPERTY Settles
+run settle-race | Writers={a,b} Initial="absent" FailAt={}
+run settle-hit | Writers={a} Initial="prior" FailAt={}
+run settle-open | Writers={a} Initial="absent" FailAt={"open"}
+run settle-write | Writers={a} Initial="absent" FailAt={"write"}
+run settle-link | Writers={a} Initial="absent" FailAt={"link"}
+run settle-remove | Writers={a} Initial="absent" FailAt={"remove"}

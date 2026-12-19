@@ -1,10 +1,14 @@
 ---- MODULE LocalJobs ----
 (*
-   Source read at uncommitted tree, server/app.ts blob 053c1336913e43b66f1015448fa8e83827f7ae47.
-   server/app.ts:33-48,122-159, createApp, POST /api/job, busy and jobs.
+   Source read at 7e39e31bb2d74743512195d30161feb01bebe45f plus local changes.
+   server/app.ts blob 96b193f1132786e9c052eb9dbd69885a723cc650.
+   server/app.ts:25-41,120-158, createApp, POST /api/job, busy and jobs.
+   server/storage/history.ts:58-90, previous and reserve, blob 83adbbc423a13c6dd2da2a0fd91526a269802c6b.
    One Node process and one synchronous SQLite connection. No competing
    writers. The SELECT, decision and primary-key INSERT have no intervening
-   await. Each statement commits atomically and survives process restart.
+   await. The job and optional snapshot commit as one transaction.
+   Committed rows survive process restart. A different request includes
+   a conflicting snapshot. Failed reservations stop before dispatch.
    A reserved or committed handler still owns the JS turn. A crash may
    intervene before execute or the HTTP response. Other handlers wait.
 
