@@ -41,6 +41,23 @@ test('새 예제에서 참조와 생성 노드가 보이고 API 키 안내와 �
   await p.keyboard.press('Meta+Shift+z')
   await expect(p.locator('.nl-image')).toHaveCount(3)
 })
+test('캔버스 미리보기에 가로와 세로 이미지가 잘리지 않고 표시된다', async ({ ui: p }) => {
+  const node = p.locator('.nl-image').first()
+  for (const [width, height] of [
+    [960, 540],
+    [540, 960],
+  ]) {
+    const name = `${width}x${height}`
+    const buffer = await sharp({ create: { width, height, channels: 3, background: 'blue' } })
+      .png()
+      .toBuffer()
+    await node
+      .getByLabel('이미지 업로드')
+      .setInputFiles({ name: `${name}.png`, mimeType: 'image/png', buffer })
+    await expect(node.getByRole('img', { name })).toHaveCSS('object-fit', 'contain')
+  }
+  await expect(p.locator('.nl-generate .nl-preview img')).toHaveCSS('object-fit', 'contain')
+})
 test('포트에서 확대 및 Output 연결, 로컬 2배 실행과 실제 원본 다운로드', async ({ ui: p }) => {
   await connect(p, 'generate', 'Upscaler')
   await expect(p.locator('.nl-upscale')).toHaveCount(1)
