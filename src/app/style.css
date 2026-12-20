@@ -751,6 +751,32 @@ input[type='checkbox'] {
 .canvas-form {
   grid-template-columns: minmax(0, 1fr);
 }
+.canvas-file {
+  margin-top: 12px;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+}
+.canvas-file .row {
+  flex-wrap: wrap;
+}
+.canvas-file button {
+  flex: 1;
+  background: #ffffff08;
+}
+.canvas-file button svg {
+  color: var(--accent);
+}
+.canvas-file p {
+  margin: 7px 0 0;
+  text-wrap: balance;
+  word-break: keep-all;
+}
+.canvas-file [role='alert'] {
+  color: #ffb5b9;
+}
+.canvas-file [role='status'] {
+  color: var(--accent);
+}
 .canvas-search {
   margin-top: 18px;
 }

@@ -1,12 +1,13 @@
 ---- MODULE LostSaveAck ----
 (*
-  Source read at a4ce2b476964926f773bad827c32ba7b156fae83 plus local changes.
-  src/api.ts:11-15,148-164 observe, save, writer, sequence
-  src/app/workspace.ts:78-111,126-136 change, flush, dirty, sending, timer
-  server/app.ts:130-158 PUT /api/workspace
-  server/storage/documents.ts:49-89 save, write, last, followsLostReply
+  Source read at 3f069295a1a8b186b5e30b3f5d2dde70f2d59f1a plus local changes.
+  src/api.ts:11-16,212-228 observe, save, writer, sequence
+  src/app/workspace.ts:66-95,111-121 change, flush, dirty, sending, timer
+  server/app.ts:132-174 PUT /api/workspace
+  server/storage/documents.ts:49-92 save, write, last, followsLostReply
   server/storage/transaction.ts:3-13 atomic
 
+  Ordinary saves only. Imports have no writer receipt and use CanvasCommit.
   One tab starts with a valid document at revision 1. Distinct edits are
   immutable. One PUT at a time, with increasing sequence numbers. A second
   tab may commit once against the current revision. It never shares the

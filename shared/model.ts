@@ -80,7 +80,7 @@ export type Data = {
   partial?: { signature: string; outputs: string[][] }
   stale?: boolean
 }
-export type Block = Node<Data, 'block'>
+export type Block = Node<Data, 'block'> & { previewAssetId?: string }
 export type Graph = { nodes: Block[]; edges: Edge[] }
 export type Canvas = Graph & {
   id: string

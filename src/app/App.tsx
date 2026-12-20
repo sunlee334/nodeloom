@@ -41,6 +41,7 @@ import {
   UserRoundPen,
   Hand,
 } from 'lucide-react'
+import { availableCanvasName, referencedAssets } from '../../shared/canvas'
 import { language, setLanguage, t } from '../../shared/i18n'
 import { BlockView } from '../canvas/blocks/Blocks'
 import { BlockContext } from '../canvas/blocks/context'
@@ -50,7 +51,6 @@ import { NodePalette, NodeToolbar, type AddPoint, type NodeMenu } from './NodePa
 import {
   block,
   empty,
-  availableCanvasName,
   arrange,
   wire,
   selection,
@@ -62,11 +62,12 @@ import {
   example,
 } from '../canvas/graph'
 import type { Block, Asset, Kind, Graph, Data, Scope } from '../../shared/model'
+import { patchBlock } from '../../shared/runtime'
 import type { Identity } from '../character/graph'
 import { useExecution } from '../runs/useExecution'
-import { active, downloadDraft, type Initial, useWorkspace, referencedAssets } from './workspace'
+import { active, downloadDraft, type Initial, useWorkspace } from './workspace'
 import { Dialog, Settings } from './Dialogs'
-import { Canvases, SaveTemplate } from './Canvases'
+import { Canvases, SaveTemplate, type CanvasFileState } from './Canvases'
 import { Director } from '../campaign/Director'
 import { AdReview } from '../campaign/AdReview'
 import { Library } from './Library'
@@ -109,6 +110,7 @@ type Panel =
   | 'review'
 type Popup = NodeMenu | { mode: 'actions'; id: string; at: XYPosition }
 const title = (a: Asset) => a.name.replace(/\.[a-z0-9]+$/i, '')
+const isCanvasFile = (file: File) => /\.nodeloom$/i.test(file.name)
 const point = (event: MouseEvent | MouseEv | TouchEvent) => {
   const e = 'changedTouches' in event ? event.changedTouches[0] : event
   return { x: e.clientX, y: e.clientY }
@@ -137,6 +139,7 @@ export function App(initial: Initial) {
     checkpoint,
     history,
     switchTo,
+    saveCopy,
     undo,
     redo,
   } = useWorkspace(initial.workspace)
@@ -161,6 +164,8 @@ export function App(initial: Initial) {
   const clipboard = useRef<Graph>(undefined)
   const dragCopy = useRef<Graph>(undefined)
   const [dropState, setDropState] = useState(false)
+  const [fileState, setFileState] = useState<CanvasFileState>()
+  const fileRequest = useRef<{ controller: AbortController; committing: boolean } | null>(null)
   const nodesById = useMemo(() => new Map(canvas.nodes.map((node) => [node.id, node])), [canvas.nodes])
   const focus = inspector ? nodesById.get(inspector) : undefined
   const focusMenu = popup?.mode === 'actions' && nodesById.get(popup.id)
@@ -171,6 +176,10 @@ export function App(initial: Initial) {
     noticeTimer.current = window.setTimeout(() => setNotice(''), 4500)
   }
   function close() {
+    if (fileRequest.current?.committing) return
+    fileRequest.current?.controller.abort()
+    fileRequest.current = null
+    setFileState(undefined)
     setPanel(undefined)
     setIdentity(undefined)
     setTarget(undefined)
@@ -252,7 +261,7 @@ export function App(initial: Initial) {
     const setting = Object.keys(part).some((k) => !['collapsed', 'selected', 'mode'].includes(k))
     if (part.mode === 'select' && node.data.mode !== 'select') part = { ...part, selected: undefined }
     let g: Graph = {
-      nodes: scene.nodes.map((n) => (n.id === id ? { ...n, data: { ...n.data, ...part } } : n)),
+      nodes: scene.nodes.map((n) => (n.id === id ? patchBlock(n, part) : n)),
       edges: scene.edges,
     }
     if (!execution && (setting || part.selected || part.mode)) {
@@ -467,11 +476,65 @@ export function App(initial: Initial) {
     setPopup(menu)
   }
   function selectCanvas(id: string, add?: typeof canvas) {
+    if (fileRequest.current?.committing) return
     modified()
     switchTo(id, add)
     close()
     setInspector(undefined)
     setZoom(add?.viewport?.zoom ?? 1)
+  }
+  async function transferCanvas(file?: File) {
+    if (fileRequest.current) return
+    if (file && !isCanvasFile(file)) {
+      setFileState({ error: t('.nodeloom 파일을 선택하세요.', 'Choose a .nodeloom file.') })
+      return
+    }
+    if (file && busy && !initial.runtime) {
+      setFileState({
+        error: t('실행이 끝난 뒤 파일을 열어 주세요.', 'Wait for the run to finish before opening a file.'),
+      })
+      return
+    }
+    const source = now()
+    const request = { controller: new AbortController(), committing: false }
+    const { signal } = request.controller
+    fileRequest.current = request
+    setFileState(file ? 'opening' : 'downloading')
+    try {
+      if (!file) {
+        await api.downloadCanvas({ ...source, viewport: flow.getViewport() }, signal)
+        if (!signal.aborted) setFileState(undefined)
+        return
+      }
+      const imported = await api.prepareCanvas(file, signal)
+      try {
+        const assets = await saveCopy(imported, signal, () => {
+          if (now().id !== source.id)
+            throw new Error(t('캔버스가 변경되었습니다.', 'The active canvas changed.'))
+          request.committing = true
+          setFileState('saving')
+        })
+        request.committing = false
+        addAssets(assets)
+        modified()
+        close()
+        setInspector(undefined)
+        setZoom(imported.viewport?.zoom ?? 1)
+      } catch (e) {
+        request.committing = false
+        void api.discardCanvas(imported.id).catch(() => {})
+        throw e
+      }
+    } catch (e) {
+      if (signal.aborted) return
+      const error =
+        e instanceof TypeError
+          ? t('로컬 서버에 연결할 수 없습니다.', 'Could not reach the local server.')
+          : msg(e)
+      setFileState({ error })
+    } finally {
+      if (fileRequest.current === request) fileRequest.current = null
+    }
   }
   function restore(request: RestoreRequest) {
     if (busy || now().id !== canvas.id)
@@ -873,18 +936,23 @@ export function App(initial: Initial) {
         onDrop={(e) => {
           e.preventDefault()
           setDropState(false)
+          const dropped = Array.from(e.dataTransfer.files)
+          if (dropped.some(isCanvasFile)) {
+            if (dropped.length !== 1) {
+              toast(t('.nodeloom 파일은 하나씩 따로 놓으세요.', 'Drop a single .nodeloom file on its own.'))
+              return
+            }
+            open('canvases')
+            void transferCanvas(dropped[0])
+            return
+          }
           const id = e.dataTransfer.getData('application/nodeloom-asset')
           const pos = flow.screenToFlowPosition(point(e))
           const hovered =
             (e.target as Element).closest('.react-flow__node:has(.nl-image)')?.getAttribute('data-id') ??
             undefined
           if (assets[id]) addImage(assets[id], hovered, pos)
-          else
-            void files(
-              Array.from(e.dataTransfer.files),
-              e.dataTransfer.files.length === 1 ? hovered : undefined,
-              pos,
-            )
+          else void files(dropped, dropped.length === 1 ? hovered : undefined, pos)
         }}
         onDoubleClick={(e) => {
           if ((e.target as Element).classList.contains('react-flow__pane')) pop({ mode: 'add', at: point(e) })
@@ -899,6 +967,10 @@ export function App(initial: Initial) {
             status,
             defaults: w.gpt,
             patch,
+            previewChoice: (id, previewAssetId) => {
+              const nodes = now().nodes.map((n) => (n.id === id ? { ...n, previewAssetId } : n))
+              edit({ nodes }, false)
+            },
             run: (id, force) => ask('node', [id], force),
             link,
             inspect: (id) => setInspector(inspector === id ? undefined : id),
@@ -1028,7 +1100,11 @@ export function App(initial: Initial) {
             </div>
           </div>
         )}
-        {dropState && <div className="drop">{t('이미지를 여기에 놓으세요', 'Drop images here')}</div>}
+        {dropState && (
+          <div className="drop">
+            {t('이미지 또는 .nodeloom 파일을 놓으세요', 'Drop images or a .nodeloom file here')}
+          </div>
+        )}
       </main>
       <div className="canvas-tools">
         <div className="dock tools-left">
@@ -1260,6 +1336,8 @@ export function App(initial: Initial) {
         <Canvases
           feedback={feedback}
           workspace={w}
+          transfer={transferCanvas}
+          fileState={fileState}
           open={(c, add) => selectCanvas(c.id, add ? c : undefined)}
           rename={(name) => {
             edit({ name }, false)

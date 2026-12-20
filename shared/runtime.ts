@@ -1,4 +1,4 @@
-import type { Asset, Canvas, Data, GPTDefaults, Phase, Workspace } from './model.ts'
+import type { Asset, Block, Canvas, Data, GPTDefaults, Phase, Workspace } from './model.ts'
 
 export type StepState = Phase | 'uncertain'
 export type RunView = {
@@ -72,6 +72,17 @@ export function outputOf(data: Change['output']): Change['output'] {
   return { batch, selected, signature, partial, history, resultText, sample, stale }
 }
 
+export function patchBlock(node: Block, part: Partial<Data>): Block {
+  const data = { ...node.data, ...part }
+  const next = { ...node, data }
+  if (
+    node.previewAssetId &&
+    (data.mode !== 'select' || data.selected || (part.batch && !part.batch.includes(node.previewAssetId)))
+  )
+    delete next.previewAssetId
+  return next
+}
+
 export function applyChange(canvas: Canvas, change: Change, defaults?: GPTDefaults): Canvas {
   if (
     canvas.id !== change.canvas ||
@@ -86,7 +97,7 @@ export function applyChange(canvas: Canvas, change: Change, defaults?: GPTDefaul
       for (const edge of canvas.edges) if (edge.source === id) downstream.add(edge.target)
   }
   const nodes = canvas.nodes.map((node) => {
-    if (node.id === change.node) return { ...node, data: { ...node.data, ...outputOf(change.output) } }
+    if (node.id === change.node) return patchBlock(node, outputOf(change.output))
     if (downstream.has(node.id)) return { ...node, data: { ...node.data, stale: true } }
     return node
   })

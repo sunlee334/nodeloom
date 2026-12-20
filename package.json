@@ -18,6 +18,7 @@
     "@tensorflow/tfjs-backend-wasm": "~4.11.0",
     "@upscalerjs/esrgan-slim": "^1.0.0",
     "@xyflow/react": "^13.1.0",
+    "@zip.js/zip.js": "^2.28.0",
     "express": "^5.3.0",
     "lucide-react": "^1.94.0",
     "multer": "^2.5.0",

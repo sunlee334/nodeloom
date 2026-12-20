@@ -1,6 +1,7 @@
 ---- MODULE WorkspaceSave ----
-(* Source read at c95a60f674f97413bca40c142aded17a47f2e066.
-   src/app/workspace.ts:65-147, useWorkspace, change, flush and the save timer.
+(* Source read at 3f069295a1a8b186b5e30b3f5d2dde70f2d59f1a plus local changes.
+   src/app/workspace.ts:50-131, useWorkspace, change, flush and the save timer.
+   CanvasCommit covers the separate file import that waits for this drain.
    SaveConflict checks rejected revisions separately. One live tab, initially saved. Each persistent
    change has a distinct immutable identity. latest counts only those edits.
    0 means no dirty object or the initial acknowledged document.

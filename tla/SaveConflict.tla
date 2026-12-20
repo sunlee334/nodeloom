@@ -1,9 +1,9 @@
 ---- MODULE SaveConflict ----
-(* Source read at c95a60f674f97413bca40c142aded17a47f2e066.
-   src/api.ts:16-45,148-164 request, ApiError and save.
-   src/app/workspace.ts:55-112,127-147 downloadDraft and useWorkspace.
-   src/app/App.tsx:620-622,697-705,832-839 manual save and downloadDraft(latest.current).
-   One live tab before reload. Only persistent edits with distinct immutable
+(* Source read at 3f069295a1a8b186b5e30b3f5d2dde70f2d59f1a plus local changes.
+   src/api.ts:17-49,212-228 request, ApiError and save.
+   src/app/workspace.ts:41-120,122-131 downloadDraft and useWorkspace.
+   src/app/App.tsx:682-685,759-765,895-901 manual save and downloadDraft(latest.current).
+   Ordinary autosaves. CanvasCommit covers file imports. One live tab before reload. Only persistent edits with distinct immutable
    identities. edits counts user changes and seen records the edit number
    when the catch received a 409, independently of the blocked ref.
    Invalid models both 400 and 413. rejected records the rejected

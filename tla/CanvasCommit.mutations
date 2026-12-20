@@ -1,0 +1,168 @@
+mutation count the manifest as one more asset
+detects TypeOK
+only prepared
+- saved' = Doc(submitted, TRUE) /\ rows' = Images
++ saved' = Doc(submitted, TRUE) /\ rows' = Images + 1
+
+mutation publish new assets on prepare even when the workspace later fails its size check
+detects AtomicImport
+only size-on-merge
+- /\ stage' = IF post' = "ready" THEN "pending" ELSE "discard"
+-   /\ UNCHANGED <<dialog, local, discard, expired, claims, files, server, request, db>>
++ /\ stage' = IF post' = "ready" THEN "pending" ELSE "discard"
++   /\ rows' = IF post' = "ready" THEN Images ELSE rows
++   /\ UNCHANGED <<dialog, local, discard, expired, claims, files, server, request, version, receipt, saved, commits, rival>>
+
+mutation switch and clear undo on prepare before a conflicting workspace save
+detects SavedFirst
+only competing-save
+- /\ UNCHANGED <<owner, stopped, replaced, lost, undo, local, ticket, inputs, db>>
++ /\ latest' = Doc(latest.edit, TRUE) /\ undo' = FALSE
++   /\ UNCHANGED <<owner, stopped, replaced, lost, dirty, edits, ack, known, auto, snapshot, ticket, inputs, db>>
+
+mutation leave inserted assets behind on COMMIT failure
+detects AtomicImport
+only rollback
+- THEN /\ Move(i, "reject") /\ UNCHANGED <<saved, rows, commits, version, receipt>>
++ THEN /\ Move(i, "reject") /\ rows' = Images /\ UNCHANGED <<saved, commits, version, receipt>>
+
+mutation acknowledge the import after linking but before committing the transaction
+detects SavedFirst
+only prepared
+- /\ Move(i, IF linked' = Files THEN "commit" ELSE "link")
++ /\ Move(i, IF linked' = Files THEN "reply" ELSE "link")
+
+mutation reuse a revision checked before a rival wrote the document
+detects Authorized
+only competing-save
+- IF base # version THEN "stale"
++ IF base # checked THEN "stale"
+
+mutation ignore the actual size of the merged document
+detects Authorized
+only size-on-merge
+- ELSE IF fault = "merged" THEN "oversize"
+
+mutation consume an unrelated ticket
+detects Authorized
+only edits-and-fault
+- IF fault = "body" \/ fault = "ticket" \/ stage # "pending"
++ IF fault = "body" \/ stage # "pending"
+
+mutation accept the wrong active canvas for the right ticket
+detects Authorized
+only copy-mismatch
+- ELSE IF fault = "copy" THEN "reject"
+
+mutation look up a ticket without taking it out of pending
+detects OneOwner
+only duplicate-first
+- ELSE /\ stage' = "claimed" /\ claims' = claims + 1
++ ELSE /\ stage' = "pending" /\ claims' = claims + 1
+
+mutation let expiry reclaim an in-flight batch
+detects OneOwner
+only expired-ticket
+- stage = "pending" /\ ("expiry" \in flags \/ ~Waiting)
++ stage \in {"pending", "claimed"} /\ ("expiry" \in flags \/ ~Waiting)
+
+mutation let DELETE release the same directory as the PUT
+detects OneOwner
+only delete-race
+- stage' = IF stage = "pending" THEN "discard" ELSE stage
++ stage' = IF stage \in {"pending", "claimed"} THEN "discard" ELSE stage
+
+mutation treat an existing original as a file created by this import
+detects PreserveFiles
+only partial-links
+- created' = IF linked' \in disk THEN created ELSE created \cup {linked'}
++ created' = created \cup {linked'}
+
+mutation leave previously linked originals behind when a later link fails
+detects PreserveFiles
+only partial-links
+- disk' = disk \ {path} /\ created' = created \ {path}
++ disk' = disk /\ created' = created \ {path}
+
+mutation let an ordinary save overwrite an import whose reply was lost
+detects AtomicImport
+only lost-then-save
+- commits' = commits + 1 /\ version' = version + 1 /\ receipt' = 0
++ commits' = commits + 1 /\ version' = version + 1 /\ receipt' = base
+
+mutation observe a malformed success before validating the saved flag and assets
+detects AtomicImport
+only edits-and-fault
+- /\ UNCHANGED <<undo, known, latest, dirty>>
++ /\ known' = (IF Success THEN base + 1 ELSE known) /\ UNCHANGED <<undo, latest, dirty>>
+
+mutation let a cancelled request send its PUT after flush returns
+detects Current
+only cancel-during-flush
+- /\ BeforePut /\ post = "ready" /\ ~Aborted
++ /\ BeforePut /\ post = "ready" /\ (~Aborted \/ phase = "flush")
+
+mutation fail to protect the modal during the final PUT
+detects Current
+only cancel-during-flush
+- /\ "close" \in flags /\ Waiting /\ ~locked /\ ~Aborted
++ /\ "close" \in flags /\ Waiting /\ ~Aborted
+
+mutation clear the replacement request in the old finally block
+detects Current
+only cancel-during-flush
+- owner' = IF owner = "mine" THEN "none" ELSE owner
++ owner' = "none"
+
+mutation skip the source check when starting the final PUT
+detects Current
+only edits-and-fault
+- /\ auto = "idle" /\ dirty = Empty /\ fault # "source"
++ /\ auto = "idle" /\ dirty = Empty
+
+mutation start the import PUT without waiting for autosave
+detects Serialized
+only drain-loop
+- /\ auto = "idle" /\ dirty = Empty /\ fault # "source"
++ /\ fault # "source"
+
+mutation let an autosave overlap the import PUT
+detects Serialized
+only dirty-after-save
+- /\ auto = "idle" /\ dirty # Empty /\ ~locked
++ /\ auto = "idle" /\ dirty # Empty
+
+mutation append the copy to the sent document instead of the latest one
+detects KeepEdits
+only dirty-after-save
+- latest' = Doc(latest.edit, TRUE)
++ latest' = Doc(submitted, TRUE)
+
+mutation discard a dirty edit while switching to the copy
+detects KeepEdits
+only dirty-after-save
+- dirty' = IF dirty = Empty THEN Empty ELSE latest'
++ dirty' = Empty
+
+mutation let a failed import reset the undo stack
+detects SavedFirst
+only size-before-take
+- /\ UNCHANGED <<undo, known, latest, dirty>>
++ /\ undo' = FALSE /\ UNCHANGED <<known, latest, dirty>>
+
+mutation fail to expire a ticket after its prepare reply is lost
+detects Settles
+only eventual-events
+- /\ stage = "pending" /\ ("expiry" \in flags \/ ~Waiting)
++ /\ stage = "pending" /\ "expiry" \in flags
+
+mutation report a valid committed response as an error
+detects Opens
+only normal
+- IF Success /\ fault # "ack"
++ IF FALSE
+
+mutation remove best-effort discard on precommit cancellation
+detects reach:Superseded
+- End(IF Aborted THEN "cancelled" ELSE "error", post = "ready")
++ End(IF Aborted THEN "cancelled" ELSE "error", FALSE)

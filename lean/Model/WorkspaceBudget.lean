@@ -1,24 +1,25 @@
 -- Copyright (c) 2026 Michael Denyer
 -- SPDX-License-Identifier: GPL-3.0-only
 /-!
-Source read at a4ce2b476964926f773bad827c32ba7b156fae83 plus local workspace changes.
-PUT /api/workspace, server/app.ts:101-115,130-135 and server/storage/workspaceSize.ts:4-29.
+Source read at 3f069295a1a8b186b5e30b3f5d2dde70f2d59f1a plus local changes.
+PUT /api/workspace, server/app.ts:103-117,132-137 and server/storage/workspaceSize.ts:4-29.
+server/storage/portableCanvas.ts:179-201 also uses fitsWorkspace on the projected canonical JSON.
 The model checks the byte limits only. It assumes well-formed uncompressed UTF-8 JSON,
 an accurate or absent Content-Length and disjoint output fields measured as serialized.
 Each body, output count and parser limit fits a JavaScript safe integer (0 through 2^53-1).
 
 ## Approximations
 
-- over `Request` server/app.ts:101-115: natural byte counts also allow synthetic sizes beyond the safe integer range and requests with more output bytes than body bytes.
+- over `Request` server/app.ts:103-117: natural byte counts also allow synthetic sizes beyond the safe integer range and requests with more output bytes than body bytes.
 - under `outputBytes` server/storage/workspaceSize.ts:6-25: input is a list of byte lengths between braces after outputOf and the kind and type checks. The proof does not verify field selection, JSON encoding or storage reads.
-- exact `extended` server/app.ts:101-107: for uncompressed requests the larger parser requires a revision header and a stored workspace. A missing Content-Length fails the JavaScript comparison.
+- exact `extended` server/app.ts:103-109: for uncompressed requests the larger parser requires a revision header and either a stored workspace or an import ticket. The existing flag represents this disjunction. A new workspace has zero stored output bytes. A missing Content-Length fails the JavaScript comparison.
 - exact `workspaceLimit` server/storage/workspaceSize.ts:4: 16 MiB in bytes.
 - exact `fitsWorkspace` server/storage/workspaceSize.ts:27-29: signed subtraction and both inclusive comparisons are exact on safe integer counts.
-- exact `outputLimit` server/app.ts:101-115: the larger of the default allowance and stored output bytes.
-- under `parserLimit` server/app.ts:101-115: excludes compressed bodies, incorrect transport headers, parser errors and sums beyond 2^53-1.
-- under `parser_exact` server/app.ts:101-115: assumes stored output size leaves 16 MiB below the largest safe integer.
-- under `accepts` server/app.ts:130-135: checks size alone, excluding malformed input, revision conflicts and write failures.
-- under `put_exact` server/app.ts:130-135: output bytes must fit inside the body, as for JSON.stringify. Noncanonical encodings with a shorter wire representation are excluded.
+- exact `outputLimit` server/app.ts:103-117: the larger of the default allowance and stored output bytes.
+- under `parserLimit` server/app.ts:103-117: excludes compressed bodies, incorrect transport headers, parser errors and sums beyond 2^53-1.
+- under `parser_exact` server/app.ts:103-117: assumes stored output size leaves 16 MiB below the largest safe integer.
+- under `accepts` server/app.ts:132-137: checks size alone, excluding malformed input, revision conflicts and write failures.
+- under `put_exact` server/app.ts:132-137: output bytes must fit inside the body, as for JSON.stringify. Noncanonical encodings with a shorter wire representation are excluded.
 -/
 namespace WorkspaceBudget
 
@@ -43,20 +44,20 @@ def outputBytes : List Nat → Nat
 def fitsWorkspace (bytes outputs limit : Nat) : Bool :=
   decide ((bytes : Int) - outputs ≤ (workspaceLimit : Int) ∧ outputs ≤ limit)
 
-/-- server/app.ts:101-115 -/
+/-- server/app.ts:103-117 -/
 def outputLimit (r : Request) : Nat := max workspaceLimit r.stored
 
-/-- A missing Content-Length fails the JavaScript comparison. server/app.ts:101-115 -/
+/-- A missing Content-Length fails the JavaScript comparison. server/app.ts:103-117 -/
 def extended (r : Request) : Bool :=
   if !r.versioned then false
   else if r.knownLength && r.bytes ≤ workspaceLimit then false
   else r.existing
 
-/-- server/app.ts:108-115 -/
+/-- server/app.ts:110-117 -/
 def parserLimit (r : Request) : Nat :=
   if extended r then workspaceLimit + outputLimit r else workspaceLimit
 
-/-- Both parser and route must allow the size. server/app.ts:130-135 -/
+/-- Both parser and route must allow the size. server/app.ts:132-137 -/
 def accepts (r : Request) : Bool :=
   if r.bytes > parserLimit r then false
   else if extended r then fitsWorkspace r.bytes r.outputs (outputLimit r)

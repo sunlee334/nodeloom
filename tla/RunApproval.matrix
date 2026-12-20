@@ -1,5 +1,6 @@
 spec RunApproval.tla
 check INVARIANTS TypeOK ApprovedInputs OwnsResolver PreviewIsLocal ExplicitChoice
+check INVARIANT PreviewChoice
 
 run no-proposal | Attempts=0 Images=0 AllowEdit=0 AllowStop=0 FailAt={}
 reach ChangedRejected | changed-setting
@@ -14,6 +15,12 @@ reach RestartWaiting | restart-preview
 run restart-preview | Attempts=2 Images=2 AllowEdit=0 AllowStop=1 FailAt={}
 reach BadCandidate | unknown-asset
 run unknown-asset | Attempts=1 Images=1 AllowEdit=0 AllowStop=0 FailAt={1}
+reach SavedConfirmed | saved-continue
+run saved-continue | Attempts=1 Images=2 AllowEdit=0 AllowStop=0 FailAt={}
+reach RetryConfirmed | retry-continue
+run retry-continue | Attempts=2 Images=2 AllowEdit=0 AllowStop=1 FailAt={}
+reach HistoryIgnored | earlier-batch
+run earlier-batch | Attempts=1 Images=1 AllowEdit=0 AllowStop=0 FailAt={}
 
 run edit-stop | Attempts=2 Images=3 AllowEdit=1 AllowStop=1 FailAt={}
 run edit-invalid | Attempts=2 Images=5 AllowEdit=1 AllowStop=0 FailAt={1,2}

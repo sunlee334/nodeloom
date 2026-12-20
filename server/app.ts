@@ -12,6 +12,7 @@ import { documents } from './storage/documents.ts'
 import { fitsWorkspace, outputBytes, workspaceLimit } from './storage/workspaceSize.ts'
 import { installRuntime } from './runtime/routes.ts'
 import { library } from './storage/assets.ts'
+import { installCanvasFiles } from './storage/portableCanvas.ts'
 import { canvas, gptChoice, historyStore, readSnapshot, template, versionInput } from './storage/history.ts'
 import { execute, id, imageModel, parseJob, Problem, safeError, textModel } from './jobs.ts'
 import type { Subscription } from './subscription.ts'
@@ -97,13 +98,14 @@ export function createApp(dataDir: string, subscription?: Subscription) {
     res.set('Cache-Control', 'no-store')
     next()
   })
+  const takeImport = installCanvasFiles(app, resolve(dataDir), assets, docs)
   if (subscription) app.post('/api/plans', express.json({ limit: planLimit }))
   const readDocument: RequestHandler = (req, res, next) => {
     const version = req.method === 'POST'
     if (!version && !req.get('X-Workspace-Revision')) return next()
     if (!req.get('Content-Encoding') && Number(req.get('Content-Length')) <= workspaceLimit) return next()
     const current = docs.get()
-    if (!current && !version) return next()
+    if (!current && !version && !req.get('X-Canvas-Import')) return next()
     const outputLimit = current ? Math.max(workspaceLimit, outputBytes(current)) : workspaceLimit
     return express.json({
       limit: workspaceLimit + outputLimit + (version ? versionMetadataLimit : 0),
@@ -127,7 +129,7 @@ export function createApp(dataDir: string, subscription?: Subscription) {
     if (!docs.previous) throw new Problem(404, '이전 작업공간이 없습니다.')
     res.attachment('nodeloom-previous.json').type('json').send(docs.previous)
   })
-  app.put('/api/workspace', (req, res) => {
+  app.put('/api/workspace', async (req, res) => {
     workspace.parse(req.body)
     z.number().int().nonnegative().optional().parse(req.body.cursor)
     const size = res.locals.workspaceSize
@@ -152,9 +154,22 @@ export function createApp(dataDir: string, subscription?: Subscription) {
       value.cursor = position
     }
     if (!subscription) value.cursor ??= 0
-    const revision = docs.save(value, req.get('If-None-Match') === '*', expected, stamp)
-    runtime?.editing()
-    res.set('X-Workspace-Revision', String(revision)).json(subscription ? { saved: true } : req.body)
+    const ticket = req.get('X-Canvas-Import')
+    const staged = ticket ? takeImport(ticket) : undefined
+    try {
+      const { revision, assets: imported } = docs.save(
+        value,
+        req.get('If-None-Match') === '*',
+        expected,
+        staged ? undefined : stamp,
+        staged,
+      )
+      runtime?.editing()
+      res.set('X-Workspace-Revision', String(revision))
+      res.json(imported ? { saved: true, assets: imported } : subscription ? { saved: true } : req.body)
+    } finally {
+      await staged?.release()
+    }
   })
   app.get('/api/library', (req, res) => {
     const input = z

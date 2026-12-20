@@ -1,0 +1,224 @@
+{
+  "format": 2,
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "module": "Model.ArchiveBudget",
+  "declarations": [
+    {
+      "name": "ArchiveBudget.Allowed",
+      "kind": "definition",
+      "type": "ArchiveBudget.Entry → Prop",
+      "typeHash": "645eae7f5a15615d63b5c4896dc0028ade4b3a68b586436953df19acadd0e7c4",
+      "valueHash": "7ffee06034a741c7fd5f7e43d6abbff89140a609ce6b94287d8e3d3d2e78c954"
+    },
+    {
+      "name": "ArchiveBudget.Entry",
+      "kind": "inductive",
+      "type": "Type",
+      "typeHash": "7051ab654d793c216d744f7920d98d672357a0efa67248ee75d146d668f60997",
+      "valueHash": "9d337db6a6d921b2dfcf25def32930ebd9bd937f0774c95d5026d417651e515d"
+    },
+    {
+      "name": "ArchiveBudget.Entry.bytes",
+      "kind": "definition",
+      "type": "ArchiveBudget.Entry → Int",
+      "typeHash": "83c02f3f1c510d0ce29027f0825a452f4cc1e2f2a9dad6ddd0a0626e89a0c2fd",
+      "valueHash": "379174652a5d61d1bf6ebb17e857a061def92abe64d70e4c631f0fdd9334681c"
+    },
+    {
+      "name": "ArchiveBudget.Entry.casesOn",
+      "kind": "definition",
+      "type": "{motive : ArchiveBudget.Entry → Sort u} → (t : ArchiveBudget.Entry) → ((entries total bytes : Int) → (manifest : Bool) → motive { entries := entries, total := total, bytes := bytes, manifest := manifest }) → motive t",
+      "typeHash": "e7e31dc35d921918fb4c5b30ef33fb92e8fb2c9f4212ddc9d155e657ad885d44",
+      "valueHash": "c37fb6e4703bf04c35856f7b7ef00740a9970e785732b38f41f53a5808d89ab9"
+    },
+    {
+      "name": "ArchiveBudget.Entry.ctorIdx",
+      "kind": "definition",
+      "type": "ArchiveBudget.Entry → Nat",
+      "typeHash": "40677f53fd872e6555e631aa5e7f4108228672bfd82398285272524265c57e30",
+      "valueHash": "2410e0bdfb0a8bbb5268369ba9c63f6055acc43fe6c2f737e0dfcdfb66e2c0e5"
+    },
+    {
+      "name": "ArchiveBudget.Entry.entries",
+      "kind": "definition",
+      "type": "ArchiveBudget.Entry → Int",
+      "typeHash": "83c02f3f1c510d0ce29027f0825a452f4cc1e2f2a9dad6ddd0a0626e89a0c2fd",
+      "valueHash": "5693635388bcd6877a057e9d0dbfb8e790f46ad4d5d0283c5013ea3b6d999c3e"
+    },
+    {
+      "name": "ArchiveBudget.Entry.manifest",
+      "kind": "definition",
+      "type": "ArchiveBudget.Entry → Bool",
+      "typeHash": "694b94bbfa85a0e41bd525870bc8a2b864c15b19689a72191d9b7bdb1880083f",
+      "valueHash": "4675fb59e49170d00fd083bbf0dfae2e9eeedeef6fc86ed29593ac34cba3ba7f"
+    },
+    {
+      "name": "ArchiveBudget.Entry.mk",
+      "kind": "constructor",
+      "type": "Int → Int → Int → Bool → ArchiveBudget.Entry",
+      "typeHash": "b044fc03e04b6263d2eff1c8d67d7f78b1b7d4e3eadb06d0c2ffdf424e200e0e",
+      "valueHash": null
+    },
+    {
+      "name": "ArchiveBudget.Entry.mk.inj",
+      "kind": "theorem",
+      "type": "∀ {entries total bytes : Int} {manifest : Bool} {entries_1 total_1 bytes_1 : Int} {manifest_1 : Bool}, { entries := entries, total := total, bytes := bytes, manifest := manifest } = { entries := entries_1, total := total_1, bytes := bytes_1, manifest := manifest_1 } → entries = entries_1 ∧ total = total_1 ∧ bytes = bytes_1 ∧ manifest = manifest_1",
+      "typeHash": "85ee2dee75a6df4366d3c3f500cb4f5711bfedfaca3116fb738d3c9fc5425803",
+      "valueHash": null
+    },
+    {
+      "name": "ArchiveBudget.Entry.mk.injEq",
+      "kind": "theorem",
+      "type": "∀ (entries total bytes : Int) (manifest : Bool) (entries_1 total_1 bytes_1 : Int) (manifest_1 : Bool), ({ entries := entries, total := total, bytes := bytes, manifest := manifest } = { entries := entries_1, total := total_1, bytes := bytes_1, manifest := manifest_1 }) = (entries = entries_1 ∧ total = total_1 ∧ bytes = bytes_1 ∧ manifest = manifest_1)",
+      "typeHash": "b57b94cc1dbb9836a85a1fa112dcb543f558ced5a162331188daa6e2e13215e7",
+      "valueHash": null
+    },
+    {
+      "name": "ArchiveBudget.Entry.mk.noConfusion",
+      "kind": "definition",
+      "type": "{P : Sort u} → {entries total bytes : Int} → {manifest : Bool} → {entries' total' bytes' : Int} → {manifest' : Bool} → { entries := entries, total := total, bytes := bytes, manifest := manifest } = { entries := entries', total := total', bytes := bytes', manifest := manifest' } → (entries = entries' → total = total' → bytes = bytes' → manifest = manifest' → P) → P",
+      "typeHash": "324b6925ec1a20621a090620446c094add9cbeeb499cd24aeb2793aab825bffe",
+      "valueHash": "8d2f527ba0b9462c5f8c64273deb85ac0db2b1885b09c08dbf2f52e0aebc165a"
+    },
+    {
+      "name": "ArchiveBudget.Entry.mk.sizeOf_spec",
+      "kind": "theorem",
+      "type": "∀ (entries total bytes : Int) (manifest : Bool), sizeOf { entries := entries, total := total, bytes := bytes, manifest := manifest } = 1 + sizeOf entries + sizeOf total + sizeOf bytes + sizeOf manifest",
+      "typeHash": "181831eec356cc547a16efbe8a8ef77ab6d3f5ff1a7c7e714829375678c202ec",
+      "valueHash": null
+    },
+    {
+      "name": "ArchiveBudget.Entry.noConfusion",
+      "kind": "definition",
+      "type": "{P : Sort u} → {t t' : ArchiveBudget.Entry} → t = t' → ArchiveBudget.Entry.noConfusionType P t t'",
+      "typeHash": "43c242e7cbeead83c6d6e00c7542c67c618acfe5e4149ae1f3e99dfad07dfca2",
+      "valueHash": "54331fcced3588f7f18bfd46384a1e5a2ec4763524dea2976d58689aae1bc5ec"
+    },
+    {
+      "name": "ArchiveBudget.Entry.noConfusionType",
+      "kind": "definition",
+      "type": "Sort u → ArchiveBudget.Entry → ArchiveBudget.Entry → Sort u",
+      "typeHash": "7aca38ecefe7303a2ab11278b5fa71e79d65eab14f364a82fa6c994e63532326",
+      "valueHash": "a94187867378a852a9938d55e88244b88252805b37079f6047797c4449198e9a"
+    },
+    {
+      "name": "ArchiveBudget.Entry.rec",
+      "kind": "recursor",
+      "type": "{motive : ArchiveBudget.Entry → Sort u} → ((entries total bytes : Int) → (manifest : Bool) → motive { entries := entries, total := total, bytes := bytes, manifest := manifest }) → (t : ArchiveBudget.Entry) → motive t",
+      "typeHash": "1c939856916e102f701c11684a6b21ff268cbf1d722ee3a58b8f082a5883ab31",
+      "valueHash": null
+    },
+    {
+      "name": "ArchiveBudget.Entry.recOn",
+      "kind": "definition",
+      "type": "{motive : ArchiveBudget.Entry → Sort u} → (t : ArchiveBudget.Entry) → ((entries total bytes : Int) → (manifest : Bool) → motive { entries := entries, total := total, bytes := bytes, manifest := manifest }) → motive t",
+      "typeHash": "e7e31dc35d921918fb4c5b30ef33fb92e8fb2c9f4212ddc9d155e657ad885d44",
+      "valueHash": "582c79d22f2c1f328415218995d560f936884316589ea6438d49e99ba645b45d"
+    },
+    {
+      "name": "ArchiveBudget.Entry.total",
+      "kind": "definition",
+      "type": "ArchiveBudget.Entry → Int",
+      "typeHash": "83c02f3f1c510d0ce29027f0825a452f4cc1e2f2a9dad6ddd0a0626e89a0c2fd",
+      "valueHash": "024c3d2f37dd6561d06363994c0e915dff86a01100fdec78edf9c3448c42ba6c"
+    },
+    {
+      "name": "ArchiveBudget.badInputs",
+      "kind": "definition",
+      "type": "List ArchiveBudget.Entry",
+      "typeHash": "0deea2f950c70e145b576c5675b012ea5ec6bce47b57dbf05a76bace73fe1928",
+      "valueHash": "e90b76be2af5573b50b9553ead7b4bad008eddd6d132754abd21fab3e3252bc4"
+    },
+    {
+      "name": "ArchiveBudget.bounded",
+      "kind": "definition",
+      "type": "List ArchiveBudget.Entry",
+      "typeHash": "0deea2f950c70e145b576c5675b012ea5ec6bce47b57dbf05a76bace73fe1928",
+      "valueHash": "c39a855ae2ecfd12595497a71ff09a4700412c1f257dd92fabf006ca101dbafd"
+    },
+    {
+      "name": "ArchiveBudget.budget_exact",
+      "kind": "theorem",
+      "type": "∀ (r : ArchiveBudget.Entry), ArchiveBudget.inArchiveBudget r = true ↔ ArchiveBudget.Allowed r",
+      "typeHash": "466dbe83209c8ce7e2d1a7becd17f1890c124b7fee8f97f237c7172df7e7df39",
+      "valueHash": null
+    },
+    {
+      "name": "ArchiveBudget.generated",
+      "kind": "definition",
+      "type": "List ArchiveBudget.Entry",
+      "typeHash": "0deea2f950c70e145b576c5675b012ea5ec6bce47b57dbf05a76bace73fe1928",
+      "valueHash": "9c4c8ad561c0b8fcadd9b83ea199a9d9097b43c1df7d9366f11b6c45b066d80a"
+    },
+    {
+      "name": "ArchiveBudget.inArchiveBudget",
+      "kind": "definition",
+      "type": "ArchiveBudget.Entry → Bool",
+      "typeHash": "ebe29216aa194b67bc12d46ecebd1ec9d85b398c52e3769e0f630b19aeade68e",
+      "valueHash": "44ab9158d08485e22fb3b354a200d74696374816bf3c7393b11e1762ee786dce"
+    },
+    {
+      "name": "ArchiveBudget.instDecidableAllowed",
+      "kind": "definition",
+      "type": "(r : ArchiveBudget.Entry) → Decidable (ArchiveBudget.Allowed r)",
+      "typeHash": "a0ae5c59bda1a0b5c0117c1c4f71cba3da0c982d2e48b0dc4fba85da475e7a1a",
+      "valueHash": "3b21a14f8e260631916eafe5b24dffa8894178fa98d8e0c5e3ff1968a9e3f768"
+    },
+    {
+      "name": "ArchiveBudget.instDecidableEqEntry",
+      "kind": "definition",
+      "type": "DecidableEq ArchiveBudget.Entry",
+      "typeHash": "44bb7e71b50d4c5b97e53ae4f81a731ce64c1badf0f6606adaaf4d282c3aeeda",
+      "valueHash": "2cc2e9ca1146a394f77db81db338628f5f21efd42923fe50fb0f845c103d8395"
+    },
+    {
+      "name": "ArchiveBudget.instDecidableEqEntry.decEq",
+      "kind": "definition",
+      "type": "(x x_1 : ArchiveBudget.Entry) → Decidable (x = x_1)",
+      "typeHash": "773817a5ea38700a96d48b6f0202eb8a456f21bca0b3bb828605a27b81c60b2d",
+      "valueHash": "4c739aec1532c85f17536fc664dc4cfb27b298ac7d54bffca0b04dc372c6f96d"
+    },
+    {
+      "name": "ArchiveBudget.instReprEntry",
+      "kind": "definition",
+      "type": "Repr ArchiveBudget.Entry",
+      "typeHash": "31ec3bbe0a5a8b8572bf80b4ea33693c8a3ec094c472467b2d6ab1c51fd5bb8c",
+      "valueHash": "3783c0e89d7679496ddea2e138f6bf9221cede4d3bc8e3ebde48e277347a2486"
+    },
+    {
+      "name": "ArchiveBudget.instReprEntry.repr",
+      "kind": "definition",
+      "type": "ArchiveBudget.Entry → Nat → Format",
+      "typeHash": "4c975ad26aa85b94ac5e01ffb7648f3f8466abb255cf4c15fb5a7fed2a194f55",
+      "valueHash": "53fd663b9050d5c1b7c7947319586450fab35fde6f3812875d49ba904f46d4a3"
+    },
+    {
+      "name": "ArchiveBudget.isSafeInteger",
+      "kind": "definition",
+      "type": "Int → Bool",
+      "typeHash": "6f7708db5ef8adc218dce9415df2e408cd882e4149e09912ff2d5f34cfbc6ab7",
+      "valueHash": "1c95d04832ad88c38b82885e1cb1d533a9135f1910e1c1a668ba0ed78c6e9d07"
+    },
+    {
+      "name": "ArchiveBudget.printVectors",
+      "kind": "definition",
+      "type": "List ArchiveBudget.Entry → IO Unit",
+      "typeHash": "94c5832614831ec4a54c53c470d1f41d637f6246fcbd6eb420421a9c3784b353",
+      "valueHash": "d717009890cb263464c3912610b4c340acf75c39c55a5b69c4936d54fda74e63"
+    },
+    {
+      "name": "ArchiveBudget.signedDraw",
+      "kind": "definition",
+      "type": "Nat → Int",
+      "typeHash": "b59121b90c1d0cdc5e37506971b0da1417f8dec5768c0a3cf978c3e414387e0f",
+      "valueHash": "ca417acf36895d22483a7c94b10e8b125119750344ed508fb924865534338fa9"
+    },
+    {
+      "name": "ArchiveBudget.vectors",
+      "kind": "definition",
+      "type": "List ArchiveBudget.Entry",
+      "typeHash": "0deea2f950c70e145b576c5675b012ea5ec6bce47b57dbf05a76bace73fe1928",
+      "valueHash": "b9c5e6b942b6fab19ed6347b24cf671d6f95304e9d3c19fcca3f2719e8378d76"
+    }
+  ]
+}

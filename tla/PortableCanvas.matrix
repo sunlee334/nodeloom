@@ -1,0 +1,39 @@
+spec PortableCanvas.tla
+check INVARIANTS TypeOK AtomicBatch NoCollision OriginalsReady CurrentDialog Preserved
+run empty | Images=0 Flags={}
+run single | Images=1 Flags={}
+run three | Images=3 Flags={}
+run five | Images=5 Flags={}
+reach Opened | late-edits
+run late-edits | Images=1 Flags={"edit"}
+reach Rejected | bad-original
+run bad-original | Images=2 Flags={"bad"}
+reach RolledBack | rollback
+run rollback | Images=2 Flags={"fault"}
+reach Conflict | late-rival
+run late-rival | Images=2 Flags={"race"}
+reach Obsolete | superseded
+run superseded | Images=1 Flags={"close"}
+reach Unacknowledged | lost-reply
+run lost-reply | Images=1 Flags={"loss"}
+run malformed-and-fault | Images=2 Flags={"bad","fault"}
+run malformed-and-rival | Images=2 Flags={"bad","race"}
+run malformed-and-close | Images=1 Flags={"bad","close"}
+run malformed-and-loss | Images=1 Flags={"bad","loss"}
+run rollback-and-rival | Images=2 Flags={"fault","race"}
+run rollback-and-loss | Images=1 Flags={"fault","loss"}
+run rollback-and-close | Images=1 Flags={"fault","close"}
+run rival-and-loss | Images=1 Flags={"race","loss"}
+run rival-and-close | Images=1 Flags={"race","close"}
+run close-and-loss | Images=1 Flags={"close","loss"}
+run edit-and-close | Images=1 Flags={"edit","close"}
+run edit-and-loss | Images=1 Flags={"edit","loss"}
+
+spec PortableCanvas.tla
+check PROPERTIES Settles Opens
+run complete | Images=2 Flags={}
+run reject | Images=2 Flags={"bad"}
+run cancel | Images=1 Flags={"close"}
+run transport | Images=1 Flags={"loss"}
+run exception | Images=1 Flags={"fault"}
+run concurrent | Images=1 Flags={"race"}

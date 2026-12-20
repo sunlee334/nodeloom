@@ -1,26 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError, byId, msg } from '../api'
 import { t } from '../../shared/i18n'
+import { availableCanvasName, referencedAssets } from '../../shared/canvas'
 import { applyChange, mergeFeed, type RunFeed } from '../../shared/runtime'
 import { example } from '../canvas/graph'
 import type { Workspace, Asset, Canvas, Graph, Status } from '../../shared/model'
-
-export function referencedAssets(graphs: Graph[]) {
-  const ids = new Set<string>()
-  for (const graph of graphs) {
-    for (const { data } of graph.nodes) {
-      for (const id of [
-        data.assetId,
-        data.selected,
-        data.pinnedInput,
-        ...(data.batch ?? []),
-        ...(data.history ?? []),
-      ])
-        if (id) ids.add(id)
-    }
-  }
-  return [...ids]
-}
 
 export async function load() {
   let workspace = await api.get()
@@ -171,6 +155,38 @@ export function useWorkspace(initial: Workspace) {
     const w = latest.current
     change({ ...w, active: id, canvases: add ? [...w.canvases, add] : w.canvases })
   }
+  async function saveCopy(imported: Canvas, signal: AbortSignal, onSaving: () => void) {
+    while (sending.current || dirty.current || blocked.current) {
+      signal.throwIfAborted()
+      if (!(await flush()))
+        throw new Error(t('현재 작업을 먼저 저장해 주세요.', 'Save the current workspace first.'))
+    }
+    signal.throwIfAborted()
+    const copy = { ...imported, name: availableCanvasName(latest.current.canvases, imported.name) }
+    const append = (w: Workspace) => ({ ...w, active: copy.id, canvases: [...w.canvases, copy] })
+    onSaving()
+    const write = api.saveCopy(append(latest.current))
+    sending.current = write.then(
+      () => true,
+      () => false,
+    )
+    try {
+      const assets = await write
+      undo.current = []
+      redo.current = []
+      change(append(latest.current), !!dirty.current)
+      return assets
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) {
+        blocked.current = 'conflict'
+        setSave({ kind: 'conflict', message: msg(e) })
+      }
+      throw e
+    } finally {
+      sending.current = null
+      if (dirty.current) void flush()
+    }
+  }
   return {
     value,
     latest,
@@ -185,6 +201,7 @@ export function useWorkspace(initial: Workspace) {
     checkpoint,
     history,
     switchTo,
+    saveCopy,
     undo,
     redo,
   }

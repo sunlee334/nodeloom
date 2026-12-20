@@ -1,11 +1,10 @@
 ---- MODULE QueueChoice ----
 (*
-   Source read at bbb0971b849869d7acc1f48441c8b1b89e333927 plus local changes
-   src/canvas/blocks/Compare.tsx:22-34,193-203,234-243 Compare, pick, resume
+   Source read at 3f069295a1a8b186b5e30b3f5d2dde70f2d59f1a plus local changes.tsx:22-34,193-203,234-243 Compare, pick, resume
    src/canvas/blocks/Blocks.tsx:429-456,479-490 Results, Action, selected
-   src/canvas/blocks/context.ts:23,35-45 resume, useImageChoice, draft
+   src/canvas/blocks/context.ts:24,45-62 resume, useImageChoice, draft and previewAssetId
    src/runs/useQueue.ts:51-105,150-171,190-194 refresh, action, active, choice, resume
-   src/app/App.tsx:1061-1069 choosing dock
+   src/app/App.tsx:1191-1206 choosing dock
    server/runtime/routes.ts:60-76 POST cancel/choose, step.candidates, step.output
    server/storage/runs.ts:137-178,203-218 restore, save, cancel, run_steps
    server/storage/transaction.ts:3-13 atomic

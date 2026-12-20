@@ -2,7 +2,9 @@ import { useRef, useState } from 'react'
 import {
   Check,
   Clapperboard,
+  Download,
   FileImage,
+  FileUp,
   Files,
   Search,
   X,
@@ -13,10 +15,13 @@ import {
 } from 'lucide-react'
 import { t } from '../../shared/i18n'
 import { api, msg } from '../api'
-import { availableCanvasName, copyGraph, empty } from '../canvas/graph'
+import { availableCanvasName } from '../../shared/canvas'
+import { copyGraph, empty } from '../canvas/graph'
 import type { Workspace, Canvas, Graph, Template } from '../../shared/model'
 import { campaignGraph } from '../campaign/graph'
 import { Dialog, type Close, type PanelProps } from './Dialogs'
+
+export type CanvasFileState = 'opening' | 'downloading' | 'saving' | { error: string }
 
 export function Canvases({
   close,
@@ -28,6 +33,8 @@ export function Canvases({
   director,
   review,
   example,
+  fileState,
+  transfer,
   feedback,
 }: {
   workspace: Workspace
@@ -38,12 +45,16 @@ export function Canvases({
   director: () => void
   review: () => void
   example: () => void
+  fileState?: CanvasFileState
+  transfer: (file?: File) => void
 } & PanelProps) {
   const current = w.canvases.find((c) => c.id === w.active)!
   const [name, setName] = useState(current.name)
   const [create, setCreate] = useState(false)
   const nameInput = useRef<HTMLInputElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const pending = typeof fileState === 'string'
   const [query, setQuery] = useState('')
   const [previous, setPrevious] = useState<Canvas[]>()
   const [loading, setLoading] = useState(false)
@@ -67,6 +78,13 @@ export function Canvases({
   const trimmed = name.trim()
   const changed = trimmed !== current.name
   const canSubmit = trimmed !== '' && (create || changed)
+  if (fileState === 'saving') {
+    return (
+      <Dialog title={t('캔버스 관리', 'Manage canvases')} close={close} feedback={feedback} locked>
+        <p role="status">{t('캔버스를 저장하는 중…', 'Saving the canvas…')}</p>
+      </Dialog>
+    )
+  }
   return (
     <Dialog title={t('캔버스 관리', 'Manage canvases')} close={close} feedback={feedback}>
       <form
@@ -107,6 +125,44 @@ export function Canvases({
           </button>
         </div>
       </form>
+      <div className="canvas-file">
+        <div className="row">
+          <button disabled={pending} onClick={() => transfer()}>
+            <Download />
+            {t('캔버스 다운로드', 'Download canvas')}
+          </button>
+          <button disabled={pending} onClick={() => fileInput.current?.click()}>
+            <FileUp />
+            {t('캔버스 파일 열기', 'Open canvas file')}
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            hidden
+            accept=".nodeloom"
+            disabled={pending}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0]
+              event.currentTarget.value = ''
+              if (file) transfer(file)
+            }}
+          />
+        </div>
+        <p>
+          {t(
+            '프롬프트와 이미지 원본이 담긴 .nodeloom 파일을 새 캔버스로 엽니다.',
+            '.nodeloom files open as new canvases with the original images and prompts.',
+          )}
+        </p>
+        {pending && (
+          <p role="status">
+            {fileState === 'opening'
+              ? t('캔버스 파일을 여는 중…', 'Opening canvas file…')
+              : t('캔버스 파일을 준비하는 중…', 'Preparing canvas file…')}
+          </p>
+        )}
+        {fileState && !pending && <p role="alert">{fileState.error}</p>}
+      </div>
       <div className="search canvas-search">
         <Search />
         <input

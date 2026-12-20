@@ -10,23 +10,91 @@ only changed-setting
 - /\ IF proposal # inputs
 + /\ IF FALSE
 
-mutation nodeloom-2wa persist the preview so a restart skips the choice
+mutation nodeloom-2wa store the preview as selected so a restart skips the choice
 detects ExplicitChoice
 only restart-preview
-- /\ draft' = asset /\ UNCHANGED selected
-+ /\ draft' = asset /\ selected' = asset
+- /\ preview' = asset /\ UNCHANGED selected
++ /\ preview' = asset /\ selected' = asset
 
 mutation commit a gallery click after Stop without explicit confirmation
 detects PreviewIsLocal
 only restart-preview
-- /\ draft' = asset /\ UNCHANGED selected
-+ /\ draft' = asset /\ selected' = IF pc = "stopped" THEN asset ELSE selected
+- /\ preview' = asset /\ UNCHANGED selected
++ /\ preview' = asset /\ selected' = IF pc = "stopped" THEN asset ELSE selected
 
 mutation send a downstream job while still previewing a candidate
 detects ExplicitChoice
 only preview-only
-- /\ UNCHANGED <<pc, dialog, resolver, reply, aborted, sent, stoppedPreview>>
-+ /\ sent' = asset /\ UNCHANGED <<pc, dialog, resolver, reply, aborted, stoppedPreview>>
+- /\ UNCHANGED <<pc, dialog, resolver, reply, clicked, aborted, sent, stoppedPreview>>
++ /\ sent' = asset /\ UNCHANGED <<pc, dialog, resolver, reply, clicked, aborted, stoppedPreview>>
+
+mutation authorize a saved preview when the cost is approved
+detects ExplicitChoice
+only saved-continue
+- ELSE IF selected # 0
+-      THEN /\ Dispatch(selected) /\ UNCHANGED resolver
++ ELSE IF draft # 0
++      THEN /\ Dispatch(draft) /\ UNCHANGED resolver
+
+mutation ignore the gallery preview on a saved canvas
+detects PreviewChoice
+only saved-continue
+- /\ preview = picked.asset /\ clicked = NoClick
++ /\ preview = 0 /\ clicked = NoClick
+
+mutation drop the preview on Stop before retrying
+detects PreviewChoice
+only retry-continue
+- /\ preview' = IF pc' = "sent" THEN 0 ELSE preview
++ /\ preview' = 0
+
+mutation keep the preview after committing the choice
+detects PreviewChoice
+only saved-continue
+- /\ preview' = IF pc' = "sent" THEN 0 ELSE preview
++ /\ UNCHANGED preview
+
+mutation ignore gallery clicks while choosing
+detects reach:RetryConfirmed
+only retry-continue
+- /\ pc = "stopped" \/ (pc = "choosing" /\ Images > 1 /\ asset \in Candidates)
++ /\ pc = "stopped"
+
+mutation offer history outside the current batch while choosing
+detects PreviewChoice
+only preview-only
+- /\ pc = "stopped" \/ (pc = "choosing" /\ Images > 1 /\ asset \in Candidates)
++ /\ pc = "stopped" \/ (pc = "choosing" /\ Images > 1)
+
+mutation Continue offers a previous batch's preview and cannot resume
+detects reach:HistoryIgnored
+only earlier-batch
+- draft == IF preview \in Candidates THEN preview ELSE 0
++ draft == preview
+
+mutation Continue ignores the saved candidate and sends the first
+detects PreviewChoice
+only saved-continue
+- LET asset == IF button = 0 THEN IF draft = 0 THEN 1 ELSE draft ELSE button
++ LET asset == IF button = 0 THEN 1 ELSE button
+
+mutation use the preview instead of the numbered dock button
+detects PreviewChoice
+only saved-continue
+- LET asset == IF button = 0 THEN IF draft = 0 THEN 1 ELSE draft ELSE button
++ LET asset == IF draft = 0 THEN 1 ELSE draft
+
+mutation a4ce2b4 resume accepts an asset outside the current batch
+detects PreviewChoice
+only earlier-batch
+- IN /\ asset \in Candidates
++ IN /\ TRUE
+
+mutation skip the engine's invalid response path
+detects reach:BadCandidate
+only unknown-asset
+- /\ attempt \in FailAt /\ UNCHANGED clicked
++ /\ FALSE /\ UNCHANGED clicked
 
 mutation leave the previous resolver live after Stop
 detects OwnsResolver

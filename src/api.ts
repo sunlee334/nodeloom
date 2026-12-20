@@ -1,4 +1,5 @@
 import { t } from '../shared/i18n'
+import { canvasFilename } from '../shared/canvas'
 import { serverMessage } from './serverMessage'
 import type { HistoryIndex, CanvasVersion, RunJob, RunSnapshot, VersionInput } from '../shared/history'
 import type { Asset, Canvas, CharacterPhoto, Status, Workspace, Reply, Template } from '../shared/model'
@@ -20,27 +21,30 @@ export class ApiError extends Error {
     this.status = status
   }
 }
+async function fetchApi(path: string, init?: RequestInit) {
+  const response = await fetch('/api/' + path, init)
+  if (response.ok) return response
+  const data = await response.json().catch(() => undefined)
+  throw new ApiError(
+    response.status,
+    data?.error
+      ? serverMessage(data.error)
+      : t('로컬 서버에 연결할 수 없습니다.', 'Could not reach the local server.') +
+          ' (' +
+          response.status +
+          ')',
+  )
+}
 async function request<T>(
   path: string,
   init?: RequestInit,
-  onSuccess?: (response: Response) => void,
+  onSuccess?: (response: Response, data: T) => void,
 ): Promise<T> {
-  const response = await fetch('/api/' + path, init)
+  const response = await fetchApi(path, init)
   const data = await response.json().catch(() => {
-    if (response.ok)
-      throw new Error(t('로컬 서버 응답을 읽을 수 없습니다.', 'Could not read the local server response.'))
+    throw new Error(t('로컬 서버 응답을 읽을 수 없습니다.', 'Could not read the local server response.'))
   })
-  if (!response.ok)
-    throw new ApiError(
-      response.status,
-      data?.error
-        ? serverMessage(data.error)
-        : t('로컬 서버에 연결할 수 없습니다.', 'Could not reach the local server.') +
-            ' (' +
-            response.status +
-            ')',
-    )
-  onSuccess?.(response)
+  onSuccess?.(response, data)
   return data
 }
 const json = (method: string, data: unknown, headers?: Record<string, string>) => ({
@@ -119,6 +123,32 @@ export type Usage = {
   text?: string
 }
 export const api = {
+  async downloadCanvas(canvas: Canvas, signal: AbortSignal) {
+    const response = await fetchApi('canvas/export', { ...json('POST', canvas), signal })
+    const file = await response.blob()
+    signal.throwIfAborted()
+    if (!file.size || file.type !== 'application/octet-stream')
+      throw new Error(t('캔버스 파일을 받지 못했습니다.', 'Could not download the canvas file.'))
+    const link = document.createElement('a')
+    link.download = canvasFilename(canvas.name)
+    link.href = URL.createObjectURL(file)
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  },
+  async prepareCanvas(file: File, signal: AbortSignal) {
+    const body = new FormData()
+    body.append('file', file)
+    const result = await request<{ canvas: Canvas; prepared: boolean }>('canvas/import', {
+      method: 'POST',
+      headers: { 'X-Canvas-Import': 'prepare' },
+      body,
+      signal,
+    })
+    if (!hasGraph(result?.canvas) || typeof result.canvas.project !== 'string' || result.prepared !== true)
+      throw new Error(t('캔버스 파일을 열 수 없습니다.', 'Could not open the canvas file.'))
+    return result.canvas
+  },
+  discardCanvas: (id: string) => fetchApi('canvas/import/' + encodeURIComponent(id), { method: 'DELETE' }),
   history: () => request<HistoryIndex>('history'),
   recipe: (id: string) => request<RunSnapshot>('recipes/' + encodeURIComponent(id)),
   saveVersion: (input: VersionInput) => request<CanvasVersion>('versions', json('POST', input)),
@@ -145,6 +175,40 @@ export const api = {
   action: (run: string, action: 'choose' | 'cancel' | 'retry', data: object) =>
     request('runs/' + encodeURIComponent(run) + '/' + action, json('POST', data)),
   create: (w: Workspace) => request('workspace', json('PUT', w, { 'If-None-Match': '*' }), observe),
+  async saveCopy(w: Workspace) {
+    const uncertain = t(
+      '저장 결과를 확인할 수 없습니다. 다시 열어 주세요.',
+      'Reopen to check whether the canvas was saved.',
+    )
+    if (!revision) throw new Error(uncertain)
+    try {
+      const result = await request<{ saved: boolean; assets: Asset[] }>(
+        'workspace',
+        json(
+          'PUT',
+          { ...w, cursor: undefined },
+          {
+            'X-Workspace-Revision': revision,
+            'X-Workspace-Cursor': String(w.cursor ?? 0),
+            'X-Canvas-Import': w.active,
+          },
+        ),
+        (response, result) => {
+          if (
+            !response.headers.get('X-Workspace-Revision') ||
+            result?.saved !== true ||
+            !Array.isArray(result.assets)
+          )
+            throw new Error(uncertain)
+          observe(response)
+        },
+      )
+      return result.assets
+    } catch (error) {
+      if (error instanceof ApiError) throw error
+      throw new Error(uncertain)
+    }
+  },
   save: (w: Workspace) =>
     request(
       'workspace',

@@ -93,6 +93,14 @@ const translations: Record<string, string> = {
   '저장된 생성 경로가 없습니다.': 'No workflow was saved for this image.',
   '저장된 버전을 찾지 못했습니다.': 'Saved version not found.',
   '이미지를 찾지 못했습니다.': 'Image not found.',
+  '캔버스 파일이 손상되었거나 지원하지 않는 형식입니다.': 'The canvas file is damaged or unsupported.',
+  '파일 열기 요청이 만료되었습니다. 파일을 다시 선택하세요.': 'The import expired. Choose the file again.',
+  '캔버스 파일의 용량 또는 이미지 수가 한도를 초과했습니다.':
+    'The canvas file exceeds the size or image count limit.',
+  '캔버스에서 사용하는 이미지 원본을 확인할 수 없습니다.':
+    'Could not verify the original images used by this canvas.',
+  '기존 이미지와 파일의 이미지가 일치하지 않습니다.':
+    'An image in the file conflicts with an existing image in your library.',
   '올바른 PNG, JPEG 또는 WebP 이미지가 필요합니다. 최대 32 메가픽셀까지 지원합니다.':
     'Use a valid PNG, JPEG or WebP image up to 32 megapixels.',
   '로컬 주소로 접속하세요.': 'Open Nodeloom at its local address.',

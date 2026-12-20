@@ -426,9 +426,8 @@ function Preview({ asset, sample, extractFrom }: { asset: Asset; sample?: boolea
   )
 }
 
-function Results({ id, data, selected, pick }: BodyProps & ReturnType<typeof useImageChoice>) {
-  const { assets, preview, phase, extract } = useBlocks()
-  const history = (phase[id] === 'choosing' ? data.batch : data.history) ?? data.batch ?? []
+function Results({ id, data, selected, pick, history }: BodyProps & ReturnType<typeof useImageChoice>) {
+  const { assets, preview, extract } = useBlocks()
   const current = assets[selected ?? ''] ?? assets[history[0]]
   if (!current) return null
   return (

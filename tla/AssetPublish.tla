@@ -1,9 +1,10 @@
 ---- MODULE AssetPublish ----
-(* Source read at 34a2b1fd0333845244963451374cf1a61b361544 plus local
-   server/storage/assets.ts blob 1b064a56a9323c47b781b20e98a19771fdc94840.
-   writeImage (12-23), called by library.save (49-98) for an original
-   or thumbnail. Model one shared hash path. Each writer owns a fresh
-   UUID temp. A complete file is identified by its writer, so replacing
+(* Source read at 3f069295a1a8b186b5e30b3f5d2dde70f2d59f1a plus local changes.
+   server/storage/assets.ts:19-38 linkImage and writeImage for grid previews.
+   For originals and thumbnails this covers a successful single link at
+   99-112 before any batch rollback. CanvasCommit models the transaction
+   and rollback of a newly created link. Model one shared hash path. Each writer
+   owns a fresh UUID temp. A complete file is identified by its writer, so replacing
    an inode counts even for identical bytes. first remembers the original
    inode or the first successful publication.
 

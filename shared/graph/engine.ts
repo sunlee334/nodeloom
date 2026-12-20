@@ -178,8 +178,12 @@ function outgoing({ id, data }: Block, parents: Index['parents'], choices: Map<s
 type Reference = { source: Block; ids: string[] }
 type Part = ReturnType<typeof promptTokens>
 
-function collect({ parents, pendingChoices }: Index, target: Block, strict: boolean) {
-  const choices = new Map(pendingChoices)
+function collect(
+  { parents, pendingChoices }: Index,
+  target: Block,
+  strict: boolean,
+  choices = new Map(pendingChoices),
+) {
   const refs = new Map<string, Reference>()
   const parts: Part[] = []
   const shots = new Map<Part, Block>()
@@ -313,6 +317,33 @@ export function inputs(graph: Graph, id: string) {
   const node = context.nodes.get(id)
   if (!node) return { images: [], text: '' }
   return compile(collect(context, node, false))
+}
+
+export function withoutInputCaches(canvas: Canvas): Canvas {
+  const context = index(canvas)
+  const choices = new Map<string, string[]>()
+  const nodes = [...context.nodes.values()]
+  const pending = nodes.map(node => ({ node, ready: false }))
+  while (pending.length) {
+    const { node, ready } = pending.pop()!
+    const { kind, selected } = node.data
+    if (kind !== 'output' && kind !== 'compare') continue
+    if (!ready) {
+      if (choices.has(node.id)) continue
+      delete node.data.batch
+      choices.set(node.id, [])
+      if (!selected) continue
+      pending.push({ node, ready: true })
+      for (const parent of context.parents.get(node.id) ?? []) {
+        if (parent.data.kind === 'compare') pending.push({ node: parent, ready: false })
+      }
+      continue
+    }
+    const { refs } = collect(context, node, false, choices)
+    if (selected && refs.some(({ ids }) => ids.includes(selected))) choices.set(node.id, [selected])
+    else delete node.data.selected
+  }
+  return { ...canvas, nodes }
 }
 
 function inputPlan(context: Index, node: Block, strict: boolean, widths?: Map<string, number>) {

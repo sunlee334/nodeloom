@@ -1,0 +1,83 @@
+mutation treat a temporary file as one more linked original
+detects TypeOK
+only single
+- /\ linked' = linked + 1
++ /\ linked' = linked + 2
+
+mutation publish each asset before validating the rest of the batch
+detects AtomicBatch
+only bad-original
+- /\ pc' = IF checked' = Images THEN "link" ELSE "read"
+-   /\ UNCHANGED <<inputs, linked, rows, rival, lostAt, dialog, workspace>>
++ /\ pc' = IF checked' = Images THEN "link" ELSE "read"
++   /\ rows' = prior \cup (1..checked')
++   /\ UNCHANGED <<inputs, linked, rival, lostAt, dialog, workspace>>
+
+mutation leave the first insert behind if the next insert failed
+detects AtomicBatch
+only rollback
+- /\ pc' = "failed"
+-   /\ UNCHANGED <<inputs, checked, linked, rows, rival, lostAt, dialog, workspace>>
++ /\ pc' = "failed"
++   /\ rows' = IF pc = "commit" THEN prior \cup {1} ELSE rows
++   /\ UNCHANGED <<inputs, checked, linked, rival, lostAt, dialog, workspace>>
+
+mutation replace a rival that won after preflight
+detects NoCollision
+only late-rival
+- /\ IF rival # 0
++ /\ IF FALSE
+
+mutation accept a conflicting row after INSERT OR IGNORE without rereading its hash
+detects NoCollision
+only late-rival
+- THEN /\ pc' = "failed" /\ UNCHANGED rows
++ THEN /\ pc' = "ok" /\ rows' = Keys \ {rival}
+
+mutation skip verification after obtaining a file with the right name
+detects OriginalsReady
+only bad-original
+- /\ IF checked + 1 \in {bad, rival}
++ /\ IF checked + 1 = rival
+
+mutation return success without linking the last original
+detects OriginalsReady
+only three
+- /\ pc' = IF linked' = Images THEN "commit" ELSE "link"
++ /\ pc' = IF linked' + 1 = Images THEN "commit" ELSE "link"
+
+mutation use the committed copy after its response was lost
+detects OriginalsReady
+only lost-reply
+- ELSE IF pc = "ok" /\ ~Lost THEN "opened" ELSE "error"
++ ELSE IF pc = "ok" THEN "opened" ELSE "error"
+
+mutation accept a closed dialog result while still on the same canvas
+detects CurrentDialog
+only superseded
+- state' = IF closed \/ active # 1 THEN "ignored"
++ state' = IF active # 1 THEN "ignored"
+
+mutation clear the next request in the old finally block
+detects CurrentDialog
+only superseded
+- owner' = IF owner = 1 THEN 0 ELSE owner
++ owner' = 0
+
+mutation append to a captured workspace instead of the latest workspace
+detects Preserved
+only late-edits
+- docs' = Append(docs, 0)
++ docs' = Append(<<0, 0>>, 0)
+
+mutation leave the failed import handle busy
+detects Settles
+only reject
+- owner' = IF owner = 1 THEN 0 ELSE owner
++ owner' = IF owner = 1 /\ state' # "error" THEN 0 ELSE owner
+
+mutation suppress a successful response
+detects Opens
+only complete
+- ELSE IF pc = "ok" /\ ~Lost THEN "opened" ELSE "error"
++ ELSE IF pc = "ok" /\ ~Lost THEN "ignored" ELSE "error"

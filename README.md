@@ -154,7 +154,19 @@ ChatGPT and native API mode share one workspace when you use the same data direc
 
 After upgrading the server, copy any unsaved edits from older tabs before reloading them. If another tab saved first, automatic saving stops in this tab. Choose **Download draft** before reloading. The JSON file preserves your local edits and image references so you can reapply the edits to the latest workspace. The server rejects writes to an existing workspace that omit its revision.
 
-The initial workspace must fit within 16 MiB. Later workspace saves and named canvas versions allow 16 MiB of editable data and a separate 16 MiB for run results. If stored results already exceed that allowance, you can keep them while editing.
+The first ordinary workspace save must fit within 16 MiB. Canvas file imports, later workspace saves and named canvas versions allow 16 MiB of editable data and a separate 16 MiB for run results. If stored results already exceed that allowance, you can keep them while editing.
+
+## Move a canvas to another library
+
+Click the canvas name and choose **Download canvas**. The `.nodeloom` file contains the current layout, prompts, node settings, connections, selected results, and original images. It includes pinned inputs and previous results in node galleries. Images used only by an old Output or Compare connection are left out. Check the prompts and photos before sharing the file.
+
+On the other Mac, click the canvas name and choose **Open canvas file**, or drop one `.nodeloom` file onto the editor. Nodeloom opens an editable copy and keeps the existing canvas. It reads the original images from the file without running any nodes. If an image is missing or damaged, Nodeloom reports the error.
+
+The file captures results available when you start the download. Wait for a running job to finish if you need its output. In Select mode, a preview stays a preview. Choose **Continue with selected image** to send it to the next step. Saved versions, the run queue, billing records, and account settings stay in the source library.
+
+Each file can hold up to 10,000 images and occupy up to 1 GiB. Before downloading, Nodeloom checks that the copy fits in an empty workspace. The destination also needs room for the copy alongside your existing canvases.
+
+You can close the dialog while Nodeloom prepares the file. During the final save, the dialog stays open until the server replies. If you cancel during preparation, another tab saves first, or the copy exceeds the workspace limit, your current canvas and undo history stay available. The library gains no new images or canvas. If the server reply is lost, reopen the workspace and check for the copy before trying again.
 
 ## Find and reuse results
 

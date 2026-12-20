@@ -12,6 +12,7 @@ type Controls = {
   status: Status
   defaults?: GPTDefaults
   patch: (id: string, change: Partial<Data>) => void
+  previewChoice: (id: string, asset: string) => void
   run: (id: string, force?: boolean) => void
   link: (source: string, target: string) => void
   inspect: (id: string) => void
@@ -42,13 +43,20 @@ export function useBlocks() {
 }
 
 export function useImageChoice(id: string, data: Data) {
-  const { phase, patch } = useBlocks()
+  const { nodesById, phase, patch, previewChoice } = useBlocks()
   const state = phase[id]
+  const history = (state === 'choosing' ? data.batch : data.history) ?? data.batch ?? []
+  const selecting = data.kind === 'generate' && data.mode === 'select' && !data.selected
   const [draft, setDraft] = useState<{ data: Data; state?: Phase; asset: string }>()
-  const selected = draft?.data === data && draft.state === state ? draft.asset : data.selected
+  let selected = draft?.data === data && draft.state === state ? draft.asset : data.selected
+  if (selecting) {
+    const preview = nodesById.get(id)?.previewAssetId
+    if (preview && history.includes(preview)) selected = preview
+  }
   function pick(asset: string) {
-    if (state === 'choosing' || (data.mode === 'select' && !data.selected)) setDraft({ data, state, asset })
+    if (selecting) previewChoice(id, asset)
+    else if (state === 'choosing') setDraft({ data, state, asset })
     else patch(id, { selected: asset })
   }
-  return { selected, pick }
+  return { selected, pick, history }
 }

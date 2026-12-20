@@ -1,0 +1,37 @@
+mutation narrow the safe range to signed 27-bit counters
+- def isSafeInteger (n : Int) : Bool := decide (-(2^53 - 1) ≤ n ∧ n ≤ 2^53 - 1)
++ def isSafeInteger (n : Int) : Bool := decide (-(2^26) ≤ n ∧ n ≤ 2^26 - 1)
+
+mutation allow negative entry counts
+- r.entries ≥ 0 &&
+
+mutation refuse the last of ten thousand images after a manifest
+- r.entries < 10000 + 1 &&
++ r.entries < 10000 &&
+
+mutation allow one extra entry
+- r.entries < 10000 + 1 &&
++ r.entries ≤ 10000 + 1 &&
+
+mutation allow a negative number of previous bytes
+- r.total ≥ 0 &&
+
+mutation accept an empty entry
+- r.bytes > 0 &&
++ r.bytes ≥ 0 &&
+
+mutation swap manifest and image limits
+- r.bytes ≤ (if r.manifest then 64 * 1024^2 else 128 * 1024^2) &&
++ r.bytes ≤ (if r.manifest then 128 * 1024^2 else 64 * 1024^2) &&
+
+mutation reject an entry exactly at its limit
+- r.bytes ≤ (if r.manifest then 64 * 1024^2 else 128 * 1024^2) &&
++ r.bytes < (if r.manifest then 64 * 1024^2 else 128 * 1024^2) &&
+
+mutation leave no room for the last allowed byte
+- r.total + r.bytes ≤ 1024^3
++ r.total + r.bytes < 1024^3
+
+mutation forget the size of the next entry
+- r.total + r.bytes ≤ 1024^3
++ r.total ≤ 1024^3

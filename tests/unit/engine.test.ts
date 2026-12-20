@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { canLink, estimate, inputs, invalidate, requestPreview, run, withModels, type RunOptions } from '../../shared/graph/engine'
 import type { RunJob } from '../../shared/history'
+import { applyChange, inputsKey } from '../../shared/runtime'
 import { restoreGraph } from '../../src/studio/recipes'
 import { resolveGPT } from '../../shared/gpt'
 import { copyGraph } from '../../src/canvas/graph'
@@ -154,6 +155,24 @@ test('invalidate preserves results, marks all affected descendants, and leaves u
   assert.deepEqual(next.nodes.map(n => n.data.stale), [true, true, true, undefined])
   assert.deepEqual(next.nodes[1].data.batch, ['old'])
   assert.equal(graph.nodes[0].data.stale, undefined)
+})
+
+test('Select 미리보기는 실행 입력과 템플릿에서 제외하고 새 결과가 오면 지운다', () => {
+  const gen = generate('g', { mode: 'select', batch: ['a', 'b'] })
+  const graph = canvas([gen, generate('next')], ['g', 'next'])
+  const expected = inputsKey(graph, 'g')
+  const downstream = inputsKey(graph, 'next')
+  gen.previewAssetId = 'b'
+  assert.equal(inputsKey(graph, 'next'), downstream)
+  assert.deepEqual(inputs(graph, 'next').images, [])
+  assert.equal(copyGraph(graph, undefined, true).nodes[0].previewAssetId, undefined)
+  const updated = applyChange(graph, {
+    canvas: graph.id, node: 'g', expected, invalidate: true,
+    output: { batch: ['c', 'd'], history: ['c', 'd', 'a', 'b'] },
+  })
+  assert.deepEqual(updated.nodes[0].data.batch, ['c', 'd'])
+  assert.equal(updated.nodes[0].previewAssetId, undefined)
+  assert.deepEqual(inputs(updated, 'next').images, [])
 })
 
 test('Select waits for Continue and uses one selection in both branches', async () => {

@@ -1,0 +1,58 @@
+spec CanvasCommit.tla
+check INVARIANTS TypeOK OneOwner AtomicImport Authorized Current Serialized SavedFirst KeepEdits PreserveFiles
+# A new row requires two file paths. Each may already exist when the transaction starts.
+run images=0 | Images=0 Edits=0 Replays=0 FaultAt={} Cases={{}}
+run images=2 | Images=2 Edits=0 Replays=0 FaultAt={} Cases={{}}
+run images=3 | Images=3 Edits=0 Replays=0 FaultAt={} Cases={{}}
+run images=5 | Images=5 Edits=0 Replays=0 FaultAt={} Cases={{}}
+reach Staged | prepared
+run prepared | Images=1 Edits=0 Replays=0 FaultAt={} Cases={{}}
+reach Draining | drain-loop
+run drain-loop | Images=1 Edits=2 Replays=0 FaultAt={} Cases={{}}
+reach Superseded | cancel-during-flush
+run cancel-during-flush | Images=1 Edits=1 Replays=0 FaultAt={} Cases={{"close"}}
+reach FlushFailed | blocked-flush
+run blocked-flush | Images=1 Edits=1 Replays=0 FaultAt={"flush"} Cases={{}}
+reach LateEdit | dirty-after-save
+run dirty-after-save | Images=1 Edits=1 Replays=0 FaultAt={} Cases={{}}
+reach Expired | expired-ticket
+run expired-ticket | Images=1 Edits=0 Replays=0 FaultAt={} Cases={{"expiry"}}
+reach DeleteDuringCleanup | delete-race
+run delete-race | Images=1 Edits=0 Replays=0 FaultAt={} Cases={{"loss"}}
+reach Repeated | duplicate-first
+run duplicate-first | Images=1 Edits=0 Replays=1 FaultAt={} Cases={{}}
+reach RejectedBody | size-before-take
+run size-before-take | Images=1 Edits=0 Replays=0 FaultAt={"body"} Cases={{}}
+reach RejectedCopy | copy-mismatch
+run copy-mismatch | Images=1 Edits=0 Replays=0 FaultAt={"copy"} Cases={{}}
+reach TooBigAfterMerge | size-on-merge
+run size-on-merge | Images=1 Edits=0 Replays=0 FaultAt={"merged"} Cases={{}}
+reach LateConflict | competing-save
+run competing-save | Images=1 Edits=0 Replays=0 FaultAt={} Cases={{"rival"}}
+reach RolledBack | rollback
+run rollback | Images=1 Edits=0 Replays=0 FaultAt={"commit"} Cases={{}}
+reach PartialLinks | partial-links
+run partial-links | Images=2 Edits=0 Replays=0 FaultAt={"link"} Cases={{}}
+reach LostAck | lost-ack
+run lost-ack | Images=1 Edits=0 Replays=0 FaultAt={} Cases={{"loss"}}
+reach StaleAutosave | lost-then-save
+run lost-then-save | Images=1 Edits=1 Replays=0 FaultAt={} Cases={{"loss"}}
+reach Restarted | restart-during-link
+run restart-during-link | Images=1 Edits=0 Replays=0 FaultAt={} Cases={{"crash"}}
+
+# Cases selects one alternative for each initial state, never more than two options per trace.
+run event-pairs | Images=1 Edits=0 Replays=0 FaultAt={} Cases={{"close","expiry"},{"close","rival"},{"close","loss"},{"close","crash"},{"expiry","rival"},{"expiry","loss"},{"expiry","crash"},{"rival","loss"},{"rival","crash"},{"loss","crash"}}
+run edits-and-events | Images=1 Edits=1 Replays=0 FaultAt={} Cases={{"close"},{"expiry"},{"rival"},{"loss"},{"crash"}}
+run replay-and-events | Images=1 Edits=0 Replays=1 FaultAt={} Cases={{"close"},{"expiry"},{"rival"},{"loss"},{"crash"}}
+run fault-and-events | Images=1 Edits=0 Replays=0 FaultAt={"prepare","body","ticket","copy","link","unlink","cleanup","merged","register","write","commit","ack","source","flush"} Cases={{"close"},{"expiry"},{"rival"},{"loss"},{"crash"}}
+run edits-and-fault | Images=1 Edits=1 Replays=0 FaultAt={"prepare","body","ticket","copy","link","unlink","cleanup","merged","register","write","commit","ack","source","flush"} Cases={{}}
+run replay-and-fault | Images=1 Edits=0 Replays=1 FaultAt={"prepare","body","ticket","copy","link","unlink","cleanup","merged","register","write","commit","ack","source","flush"} Cases={{}}
+run edits-and-replay | Images=1 Edits=1 Replays=2 FaultAt={} Cases={{}}
+
+spec CanvasCommit.tla
+check PROPERTIES Settles Opens
+run normal | Images=1 Edits=0 Replays=0 FaultAt={} Cases={{}}
+run eventual-events | Images=1 Edits=0 Replays=0 FaultAt={} Cases={{"close"},{"expiry"},{"rival"},{"loss"},{"crash"}}
+run eventual-fault | Images=1 Edits=0 Replays=0 FaultAt={"prepare","body","ticket","copy","link","unlink","cleanup","merged","register","write","commit","ack","source","flush"} Cases={{}}
+run eventual-edits | Images=1 Edits=2 Replays=0 FaultAt={} Cases={{}}
+run eventual-replay | Images=1 Edits=0 Replays=1 FaultAt={} Cases={{}}

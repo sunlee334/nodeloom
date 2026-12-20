@@ -21,22 +21,23 @@ export function Dialog({
   children,
   wide = false,
   feedback,
-}: { title: string; children: ReactNode; wide?: boolean; feedback?: ReactNode } & Close) {
+  locked = false,
+}: { title: string; children: ReactNode; wide?: boolean; feedback?: ReactNode; locked?: boolean } & Close) {
   return (
     <dialog
       className="shade"
       ref={showModal}
       aria-label={title}
-      onCancel={close}
+      onCancel={(e) => (locked ? e.preventDefault() : close())}
       onKeyDown={(e) => e.stopPropagation()}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) close()
+        if (!locked && e.target === e.currentTarget) close()
       }}
     >
       <section className={'dialog' + (wide ? ' wide' : '')}>
         <header>
           <h2>{title}</h2>
-          <button className="icon" aria-label={t('닫기', 'Close')} onClick={close}>
+          <button className="icon" aria-label={t('닫기', 'Close')} onClick={close} disabled={locked}>
             <X />
           </button>
         </header>

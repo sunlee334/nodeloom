@@ -34,12 +34,6 @@ export function wire(from: Block, target: string): Edge {
 export function empty(project: string, name: string): Canvas {
   return { id: uid(), project, name, nodes: [], edges: [] }
 }
-export function availableCanvasName(canvases: Canvas[], base: string) {
-  const names = new Set(canvases.map((c) => c.name))
-  let name = base
-  for (let i = 2; names.has(name); i++) name = base + ' ' + i
-  return name
-}
 export async function example() {
   const refs = await Promise.all(
     ['model', 'alps', 'glacier', 'ridge'].map(async (key, i) => {
@@ -132,6 +126,7 @@ export function copyGraph(
     const parentId = ids.get(n.parentId ?? '')
     return {
       ...n,
+      ...(asTemplate && { previewAssetId: undefined }),
       dragging: false,
       id: ids.get(n.id)!,
       parentId,

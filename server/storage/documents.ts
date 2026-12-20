@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
-import type { Canvas, Workspace } from '../../shared/model.ts'
+import type { Asset, Canvas, Workspace } from '../../shared/model.ts'
 import { applyChange, mergeFeed, type Change } from '../../shared/runtime.ts'
 import { Problem } from '../jobs.ts'
 import { atomic } from './transaction.ts'
@@ -65,6 +65,7 @@ export function documents(db: DatabaseSync) {
     create: boolean,
     expected: string | undefined,
     stamp?: Omit<Receipt, 'base'>,
+    imported?: { check: (next: Workspace) => void; register: () => Asset[] },
   ) {
     return atomic(db, () => {
       const row = head.get()
@@ -83,8 +84,10 @@ export function documents(db: DatabaseSync) {
       if (value.cursor !== undefined && value.cursor > cursor())
         throw new Problem(409, '작업 기록을 다시 열어 주세요.')
       const next = value.cursor === undefined ? value : mergeFeed(value, changes(value.cursor))
+      imported?.check(next)
       write(next, stamp && expected ? { ...stamp, base: expected } : undefined)
-      return current + 1
+      const assets = imported?.register()
+      return { revision: current + 1, assets }
     })
   }
   function attach(patch: Change) {

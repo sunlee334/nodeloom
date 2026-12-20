@@ -5,7 +5,7 @@ import { t } from '../../shared/i18n'
 import type { Asset, Canvas, InfluencerProfile } from '../../shared/model'
 import { ImageGrid } from '../app/ImageGrid'
 import { useLibrary } from '../app/LibraryGrid'
-import { referencedAssets } from '../app/workspace'
+import { referencedAssets } from '../../shared/canvas'
 import { CharacterUpload } from './CharacterUpload'
 
 type Photo = { id: string; name: string }
