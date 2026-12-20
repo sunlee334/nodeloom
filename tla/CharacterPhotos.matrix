@@ -1,0 +1,33 @@
+spec CharacterPhotos.tla
+check INVARIANTS TypeOK Owned CurrentOnly Checked
+
+run no-photos | Items=0 Steps=0 FailAt={} Replies={"ok"}
+reach ClosedDuringCheck | unmount
+run unmount | Items=1 Steps=1 FailAt={} Replies={"ok"}
+reach Cleared | deselect
+run deselect | Items=1 Steps=2 FailAt={} Replies={"ok"}
+reach Cached | reuse-cache
+run reuse-cache | Items=1 Steps=3 FailAt={} Replies={"ok"}
+reach Overtaken | reordered-selection
+run reordered-selection | Items=2 Steps=2 FailAt={} Replies={"ok"}
+reach SameKey | select-again
+run select-again | Items=2 Steps=3 FailAt={} Replies={"ok"}
+reach LateFailure | delayed-error
+run delayed-error | Items=1 Steps=2 FailAt={1} Replies={"ok"}
+reach Retried | try-again
+run try-again | Items=1 Steps=2 FailAt={1} Replies={"ok"}
+reach Invalid | bad-metadata
+run bad-metadata | Items=3 Steps=1 FailAt={} Replies={"short","order","hash","width","height"}
+reach Duplicate | same-content
+run same-content | Items=2 Steps=1 FailAt={} Replies={"duplicate"}
+
+run two-retries | Items=1 Steps=3 FailAt={1,2} Replies={"ok"}
+run last-rejects | Items=3 Steps=3 FailAt={3} Replies={"ok"}
+run switch-invalid | Items=5 Steps=2 FailAt={} Replies={"ok","short","order","hash","width","height","duplicate"}
+run reject-invalid | Items=2 Steps=2 FailAt={2} Replies={"short","order","hash","width","height","duplicate"}
+
+spec CharacterPhotos.tla
+check PROPERTIES Settles LeavesChecking
+run progress-switch | Items=2 Steps=3 FailAt={} Replies={"ok"}
+run progress-reject | Items=1 Steps=2 FailAt={1} Replies={"ok"}
+run progress-invalid | Items=3 Steps=1 FailAt={} Replies={"short","order","hash","width","height","duplicate"}

@@ -1,0 +1,47 @@
+mutation allow one extra shot per page
+- def pageSize : Nat := 8
++ def pageSize : Nat := 9
+
+mutation split three shots over two rows
+-   let columns := if visible ≤ 3 then visible else (visible + 1) / 2
++   let columns := if visible < 3 then visible else (visible + 1) / 2
+
+mutation round odd shot counts down when sizing columns
+-   let columns := if visible ≤ 3 then visible else (visible + 1) / 2
++   let columns := if visible ≤ 3 then visible else visible / 2
+
+mutation omit a partially filled row
+-   (columns, (visible + columns - 1) / columns)
++   (columns, visible / columns)
+
+mutation count only full pages
+-   let pages := (count + pageSize - 1) / pageSize
++   let pages := count / pageSize
+
+mutation allow navigation one page past the last result
+-   let page := min requested (pages - 1)
++   let page := min requested pages
+
+mutation repeat the previous final shot
+-   let start := page * pageSize
++   let start := page * (pageSize - 1)
+
+mutation extend last slice past the results
+-   let stop := min (start + pageSize) count
++   let stop := start + pageSize
+
+mutation drop the last visible result
+-   let size := dimensions (stop - start)
++   let size := dimensions (stop - start - 1)
+
+mutation move the last shot to the following page
+- def pageForShot (index : Nat) : Nat := index / pageSize
++ def pageForShot (index : Nat) : Nat := (index + 1) / pageSize
+
+mutation shift every column by one
+-   (index % columns, index / columns)
++   ((index + 1) % columns, index / columns)
+
+mutation place the second row over the first
+-   (index % columns, index / columns)
++   (index % columns, 0)

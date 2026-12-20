@@ -1,0 +1,20 @@
+spec CharacterUpload.tla
+check INVARIANTS TypeOK Sequential StopOnClose Library Dialog
+reach Empty | empty-selection
+reach Waiting | one-pending
+reach Rejected | one-rejected
+reach Mixed | middle-failure
+reach ClosedEarly | close-before-next
+reach ClosedError | close-on-error
+run empty-selection | Sizes={0} CanClose=FALSE FailAt={}
+run one-pending | Sizes={1} CanClose=FALSE FailAt={}
+run one-rejected | Sizes={1} CanClose=FALSE FailAt={1}
+run middle-failure | Sizes={3} CanClose=FALSE FailAt={2}
+run close-before-next | Sizes={2} CanClose=TRUE FailAt={}
+run close-on-error | Sizes={2} CanClose=TRUE FailAt={2}
+run batches | Sizes={0,1,2,3,4,5} CanClose=TRUE FailAt={1,2,3,4,5}
+
+spec CharacterUpload.tla
+check PROPERTY Returns
+# Returns must hold even when the in-flight upload rejects after detachment.
+run finish | Sizes={0,1,2,3,4,5} CanClose=TRUE FailAt={1,2,3,4,5}

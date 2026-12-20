@@ -1,0 +1,63 @@
+mutation send a missing file for an empty selection
+detects TypeOK
+only empty-selection
+- /\ sent' = IF count = 0 THEN sent ELSE Append(sent, 1)
++ /\ sent' = Append(sent, 1)
+
+mutation accept a second selection during an upload
+detects Sequential
+only close-before-next
+- /\ Connected /\ pc # "done" /\ ~pending
++ /\ Connected /\ pc # "done"
+
+mutation stop after a rejection while the dialog is open
+detects Sequential
+only middle-failure
+- /\ IF Connected /\ Len(sent) < count
++ /\ IF Connected /\ Len(sent) < count /\ errors' = <<>>
+
+mutation keep uploading after the input detaches
+detects StopOnClose
+only close-before-next
+- /\ IF Connected /\ Len(sent) < count
++ /\ IF Len(sent) < count
+
+mutation drop a successful upload when the dialog closes
+detects Library
+only close-before-next
+- /\ cache' = uploaded'
++ /\ cache' = IF Connected THEN uploaded' ELSE <<>>
+
+mutation put the newest photo first
+detects Dialog
+only middle-failure
+- /\ uploaded' = IF file \in failed THEN uploaded ELSE Append(uploaded, file)
++ /\ uploaded' = IF file \in failed THEN uploaded ELSE <<file>> \o uploaded
+
+mutation publish successes and errors to a detached dialog
+detects Dialog
+only close-on-error
+- /\ IF Connected
+-              THEN /\ tray' = uploaded' /\ alert' = errors'
++ /\ IF TRUE
++              THEN /\ tray' = uploaded' /\ alert' = errors'
+
+mutation discard earlier errors when the last upload succeeds
+detects Dialog
+only middle-failure
+- /\ errors' = IF file \in failed THEN Append(errors, file) ELSE errors
++ /\ errors' = IF file \in failed THEN Append(errors, file) ELSE <<>>
+
+mutation leave the picker disabled after a rejection
+detects Returns
+only finish
+- /\ pending' = FALSE
++ /\ pending' = (errors' # <<>>)
+
+mutation ignore the pending rejection after detachment
+detects Returns
+only finish
+- /\ pc = "waiting"
+-   /\ LET file == sent[Len(sent)] IN
++ /\ pc = "waiting" /\ (Connected \/ Len(sent) \notin failed)
++   /\ LET file == sent[Len(sent)] IN

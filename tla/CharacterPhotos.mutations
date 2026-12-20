@@ -1,0 +1,100 @@
+mutation issue a check for an empty selection
+detects TypeOK
+only deselect
+- IF Current \/ key = <<>>
++ IF Current
+
+mutation leave the old request running on selection change
+detects Owned
+only reordered-selection
+- /\ aborted' = Cleanup /\ phase' = "idle"
++ /\ aborted' = aborted /\ phase' = "idle"
+
+mutation forget to abort on unmount
+detects Owned
+only unmount
+- /\ phase' = "closed" /\ aborted' = Cleanup /\ active' = 0
++ /\ phase' = "closed" /\ aborted' = aborted /\ active' = 0
+
+mutation key the cache by count and miss a reorder
+detects CurrentOnly
+only reordered-selection
+- Current == result # 0 /\ calls[result].ids = key
++ Current == result # 0 /\ Len(calls[result].ids) = Len(key)
+
+mutation trust a canceled success when its key is selected again
+detects CurrentOnly
+only select-again
+- IF i \in aborted THEN UNCHANGED <<phase, cache>> ELSE Publish(i, FALSE)
++ IF i \in aborted /\ (call.ids # key \/ phase = "closed") THEN UNCHANGED <<phase, cache>> ELSE Publish(i, FALSE)
+
+mutation let a canceled failure replace a newer result
+detects CurrentOnly
+only delayed-error
+- IF i \notin aborted THEN Publish(i, TRUE) ELSE UNCHANGED <<phase, cache>>
++ IF i \notin aborted \/ result > i THEN Publish(i, TRUE) ELSE UNCHANGED <<phase, cache>>
+
+mutation show checking after clearing a selection with cached metadata
+detects CurrentOnly
+only deselect
+- IF phase = "closed" \/ key = <<>> THEN "none"
++ IF phase = "closed" \/ (key = <<>> /\ result = 0) THEN "none"
+
+mutation accept a truncated response
+detects Checked
+only bad-metadata
+- /\ Len(p) = Len(k)
++ /\ Len(p) <= Len(k)
+
+mutation accept the right IDs in the wrong order
+detects Checked
+only bad-metadata
+- /\ p[j].id = k[j]
++ /\ p[j].id \in {k[i] : i \in DOMAIN k}
+
+mutation trust missing hashes
+detects Checked
+only bad-metadata
+- /\ p[j].hash # 0
+
+mutation accept zero width
+detects Checked
+only bad-metadata
+- p[j].width > 0 /\ p[j].height > 0
++ p[j].height > 0
+
+mutation accept zero height
+detects Checked
+only bad-metadata
+- p[j].width > 0 /\ p[j].height > 0
++ p[j].width > 0
+
+mutation check distinct IDs instead of distinct hashes
+detects Checked
+only same-content
+- Cardinality({p[j].hash : j \in DOMAIN p})
++ Cardinality({p[j].id : j \in DOMAIN p})
+
+mutation drop the last cached response on every selection
+detects reach:Cached
+- /\ UNCHANGED <<requests, cache>>
++ /\ result' = 0 /\ error' = FALSE /\ UNCHANGED requests
+
+mutation retry without clearing the failed result
+detects reach:Retried
+- /\ result' = 0 /\ error' = FALSE
+-   /\ edits' = edits + 1 /\ phase' = "effect"
++ /\ UNCHANGED cache
++   /\ edits' = edits + 1 /\ phase' = "effect"
+
+mutation stop processing requests after close
+detects Settles
+only progress-switch
+- /\ i \in pending \ catching
++ /\ i \in pending \ catching /\ phase # "closed"
+
+mutation swallow a rejection without reporting it
+detects LeavesChecking
+only progress-reject
+- IF i \notin aborted THEN Publish(i, TRUE) ELSE UNCHANGED <<phase, cache>>
++ UNCHANGED <<phase, cache>>

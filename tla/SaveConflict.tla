@@ -1,8 +1,8 @@
 ---- MODULE SaveConflict ----
-(* Source read at a4ce2b476964926f773bad827c32ba7b156fae83 plus local changes.
+(* Source read at c95a60f674f97413bca40c142aded17a47f2e066.
    src/api.ts:16-45,148-164 request, ApiError and save.
-   src/app/workspace.ts:55-111,126-146 downloadDraft and useWorkspace.
-   src/app/App.tsx:612,689-696,813-820 manual save and downloadDraft(latest.current).
+   src/app/workspace.ts:55-112,127-147 downloadDraft and useWorkspace.
+   src/app/App.tsx:620-622,697-705,832-839 manual save and downloadDraft(latest.current).
    One live tab before reload. Only persistent edits with distinct immutable
    identities. edits counts user changes and seen records the edit number
    when the catch received a 409, independently of the blocked ref.

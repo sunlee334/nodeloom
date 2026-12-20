@@ -1,0 +1,350 @@
+{
+  "format": 2,
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "module": "Model.CharacterSheet",
+  "declarations": [
+    {
+      "name": "CharacterSheet.Fits",
+      "kind": "definition",
+      "type": "Nat → Nat → Nat → Prop",
+      "typeHash": "87f7c1088b089e32a7c46ef349df4388febd386338941ef8857770f17073ff86",
+      "valueHash": "3f8b031fd2596e21fc68d10d4ff27f40f829ef60737c5c40f1972790e2414608"
+    },
+    {
+      "name": "CharacterSheet.Layout",
+      "kind": "inductive",
+      "type": "Type",
+      "typeHash": "7051ab654d793c216d744f7920d98d672357a0efa67248ee75d146d668f60997",
+      "valueHash": "6cdb6cd13c7a58b884ae0dd9e99ee13866a90ea3ab025add3902dc5817c3923b"
+    },
+    {
+      "name": "CharacterSheet.Layout.casesOn",
+      "kind": "definition",
+      "type": "{motive : CharacterSheet.Layout → Sort u} → (t : CharacterSheet.Layout) → ((pages page start stop columns rows : Nat) → motive { pages := pages, page := page, start := start, stop := stop, columns := columns, rows := rows }) → motive t",
+      "typeHash": "cbfc9126ec9dac312d2e6e3c57dc9439d6d5afe5b20c02889ce08c151ecb5d25",
+      "valueHash": "e232de1b61239b1267fe56b773a17fb0f960e56eb8b1f490554eab087be72bc9"
+    },
+    {
+      "name": "CharacterSheet.Layout.columns",
+      "kind": "definition",
+      "type": "CharacterSheet.Layout → Nat",
+      "typeHash": "a4a10a1b676dd3d1962d822abd905f1537ce2c6694e28fccba33073710bf14bc",
+      "valueHash": "c042b84c8ae1f733d40c7b92fe0b3da0a545efb2953994170fd903b173393e03"
+    },
+    {
+      "name": "CharacterSheet.Layout.ctorIdx",
+      "kind": "definition",
+      "type": "CharacterSheet.Layout → Nat",
+      "typeHash": "494fdb6d6d4b39d781920d53aec9f75d66f3fa330811eb14e282fd05d4f34646",
+      "valueHash": "724f27305b42d1c11b7947372d2cf81abc0572b8feb41a811b5755e9041fcefb"
+    },
+    {
+      "name": "CharacterSheet.Layout.mk",
+      "kind": "constructor",
+      "type": "Nat → Nat → Nat → Nat → Nat → Nat → CharacterSheet.Layout",
+      "typeHash": "31b8803300541103d4436b1f2c0c7d4e03ab696d023c8b1b93975818897cebca",
+      "valueHash": null
+    },
+    {
+      "name": "CharacterSheet.Layout.mk.inj",
+      "kind": "theorem",
+      "type": "∀ {pages page start stop columns rows pages_1 page_1 start_1 stop_1 columns_1 rows_1 : Nat}, { pages := pages, page := page, start := start, stop := stop, columns := columns, rows := rows } = { pages := pages_1, page := page_1, start := start_1, stop := stop_1, columns := columns_1, rows := rows_1 } → pages = pages_1 ∧ page = page_1 ∧ start = start_1 ∧ stop = stop_1 ∧ columns = columns_1 ∧ rows = rows_1",
+      "typeHash": "32091ba147f28d6219ae8a24c99da79419ae445de2bda94a7ce78583099432e7",
+      "valueHash": null
+    },
+    {
+      "name": "CharacterSheet.Layout.mk.injEq",
+      "kind": "theorem",
+      "type": "∀ (pages page start stop columns rows pages_1 page_1 start_1 stop_1 columns_1 rows_1 : Nat), ({ pages := pages, page := page, start := start, stop := stop, columns := columns, rows := rows } = { pages := pages_1, page := page_1, start := start_1, stop := stop_1, columns := columns_1, rows := rows_1 }) = (pages = pages_1 ∧ page = page_1 ∧ start = start_1 ∧ stop = stop_1 ∧ columns = columns_1 ∧ rows = rows_1)",
+      "typeHash": "fca3423a866f20843653a39f8c855bffcf0cabfd3b76db686a2eea512f572e86",
+      "valueHash": null
+    },
+    {
+      "name": "CharacterSheet.Layout.mk.noConfusion",
+      "kind": "definition",
+      "type": "{P : Sort u} → {pages page start stop columns rows pages' page' start' stop' columns' rows' : Nat} → { pages := pages, page := page, start := start, stop := stop, columns := columns, rows := rows } = { pages := pages', page := page', start := start', stop := stop', columns := columns', rows := rows' } → (pages = pages' → page = page' → start = start' → stop = stop' → columns = columns' → rows = rows' → P) → P",
+      "typeHash": "8add093cc34bec8ce98ea3c5ab66ad05c1a742c17768f7edd1e9c6f679bd9aa3",
+      "valueHash": "5cc85c9fa13b29aced11bb94a813e5d685dcc7a1560777b8f1fdb62a5ea1c5aa"
+    },
+    {
+      "name": "CharacterSheet.Layout.mk.sizeOf_spec",
+      "kind": "theorem",
+      "type": "∀ (pages page start stop columns rows : Nat), sizeOf { pages := pages, page := page, start := start, stop := stop, columns := columns, rows := rows } = 1 + sizeOf pages + sizeOf page + sizeOf start + sizeOf stop + sizeOf columns + sizeOf rows",
+      "typeHash": "45e52093e23c8db1d5bad62ba87560e3d7f002e477e4f68241319c9a6bf78892",
+      "valueHash": null
+    },
+    {
+      "name": "CharacterSheet.Layout.noConfusion",
+      "kind": "definition",
+      "type": "{P : Sort u} → {t t' : CharacterSheet.Layout} → t = t' → CharacterSheet.Layout.noConfusionType P t t'",
+      "typeHash": "b0477ce2ba2594c7842bbe5109f04dc6da8076a2bd70175e0ccc1b7f1ddd2f58",
+      "valueHash": "d48862c9c97ab37d590e502297010c5b6c4d1e0daeca5c4fbc6df3d15c32b7a0"
+    },
+    {
+      "name": "CharacterSheet.Layout.noConfusionType",
+      "kind": "definition",
+      "type": "Sort u → CharacterSheet.Layout → CharacterSheet.Layout → Sort u",
+      "typeHash": "145eca9e6e223cc6a110719b70e5d927e9276b6d3930c2984008a6e6ca097603",
+      "valueHash": "37ea1619ce047afe1e65af9a7a9814ff036e66cf7ef1e53c857d3de59b97eb8b"
+    },
+    {
+      "name": "CharacterSheet.Layout.page",
+      "kind": "definition",
+      "type": "CharacterSheet.Layout → Nat",
+      "typeHash": "a4a10a1b676dd3d1962d822abd905f1537ce2c6694e28fccba33073710bf14bc",
+      "valueHash": "c21c2c6214e25fb387a86db58b17b906dbe5366d42432f9100a5466b2d768a50"
+    },
+    {
+      "name": "CharacterSheet.Layout.pages",
+      "kind": "definition",
+      "type": "CharacterSheet.Layout → Nat",
+      "typeHash": "a4a10a1b676dd3d1962d822abd905f1537ce2c6694e28fccba33073710bf14bc",
+      "valueHash": "5a6f0dfa6874c3af97b458c1073797cfb6fd2d9cc34de895fc2f070fee949bd1"
+    },
+    {
+      "name": "CharacterSheet.Layout.rec",
+      "kind": "recursor",
+      "type": "{motive : CharacterSheet.Layout → Sort u} → ((pages page start stop columns rows : Nat) → motive { pages := pages, page := page, start := start, stop := stop, columns := columns, rows := rows }) → (t : CharacterSheet.Layout) → motive t",
+      "typeHash": "b2c160dcef447079d38407c75388fe99b52779f58e21c98430e88f3b0928dabd",
+      "valueHash": null
+    },
+    {
+      "name": "CharacterSheet.Layout.recOn",
+      "kind": "definition",
+      "type": "{motive : CharacterSheet.Layout → Sort u} → (t : CharacterSheet.Layout) → ((pages page start stop columns rows : Nat) → motive { pages := pages, page := page, start := start, stop := stop, columns := columns, rows := rows }) → motive t",
+      "typeHash": "cbfc9126ec9dac312d2e6e3c57dc9439d6d5afe5b20c02889ce08c151ecb5d25",
+      "valueHash": "467e009d4982514326939840b43af937e029c6eac55d19bdd6ce3f180c0dc619"
+    },
+    {
+      "name": "CharacterSheet.Layout.rows",
+      "kind": "definition",
+      "type": "CharacterSheet.Layout → Nat",
+      "typeHash": "a4a10a1b676dd3d1962d822abd905f1537ce2c6694e28fccba33073710bf14bc",
+      "valueHash": "1916c58bad7f4e3c83b664b5d78b15a9268b4d5cb050600dda9f58f8aa929b49"
+    },
+    {
+      "name": "CharacterSheet.Layout.start",
+      "kind": "definition",
+      "type": "CharacterSheet.Layout → Nat",
+      "typeHash": "a4a10a1b676dd3d1962d822abd905f1537ce2c6694e28fccba33073710bf14bc",
+      "valueHash": "166c4f8257ded67f44242b15b6879b90287ba302e0e2f435f38de2e130596336"
+    },
+    {
+      "name": "CharacterSheet.Layout.stop",
+      "kind": "definition",
+      "type": "CharacterSheet.Layout → Nat",
+      "typeHash": "a4a10a1b676dd3d1962d822abd905f1537ce2c6694e28fccba33073710bf14bc",
+      "valueHash": "54f3d096cb051ec9690bb1d1900e0a450a08d27b5211155030a803b529422b05"
+    },
+    {
+      "name": "CharacterSheet.Page",
+      "kind": "definition",
+      "type": "Nat → Nat → CharacterSheet.Layout → Prop",
+      "typeHash": "03c3868e14e8567c02e1128bbd637d4160a1c64777ff8fc547832eff6a095935",
+      "valueHash": "1028770d491e9918a25142c136cf997318f58915befd33fd9db811e0476fcce3"
+    },
+    {
+      "name": "CharacterSheet.Positioned",
+      "kind": "definition",
+      "type": "Nat → Nat → Nat → Prop",
+      "typeHash": "e85623fb04a97ae8a7d17e7bbfc0ece53d0150b147d8f06e1f34b50b7d874d01",
+      "valueHash": "4f05998e30a2f160894da1cb644b2725670e04dd621b247aa7653584a515893a"
+    },
+    {
+      "name": "CharacterSheet.Shown",
+      "kind": "definition",
+      "type": "Nat → Nat → Prop",
+      "typeHash": "f9177463f21e37bf1603ce1d8694c4be218ff3b5bce8811ebab06258eb15d248",
+      "valueHash": "a933f61d14572004f9d6ccec2961d374a5ed3446c9cfc919c1176baaec2806e2"
+    },
+    {
+      "name": "CharacterSheet.badCase",
+      "kind": "definition",
+      "type": "Option (Nat × Nat × Nat)",
+      "typeHash": "65f68c520aded9f0998d904f6d6c3eea0605f0bc44a9007a4271d1aa416df9e3",
+      "valueHash": "49b76f4070cc6d420cf9f0659fc2c556d78bf704b6b07ee83a4bf924db14243e"
+    },
+    {
+      "name": "CharacterSheet.bounded",
+      "kind": "definition",
+      "type": "List (Nat × Nat × Nat)",
+      "typeHash": "6af7935ec7e0bfb761bda01786cb141911e1959f37acfab1c603b60db7e59124",
+      "valueHash": "3664ede2ee55e78fa59ea5bb1aaa9e053137b0e68ff492573a762de7fbd4e967"
+    },
+    {
+      "name": "CharacterSheet.cases",
+      "kind": "definition",
+      "type": "List (Nat × Nat × Nat)",
+      "typeHash": "6af7935ec7e0bfb761bda01786cb141911e1959f37acfab1c603b60db7e59124",
+      "valueHash": "42694f50c89ecf0deac31df3b7d2458ee7e44b8fc0fde7081f05a1b9f6baaa09"
+    },
+    {
+      "name": "CharacterSheet.dimensions",
+      "kind": "definition",
+      "type": "Nat → Nat × Nat",
+      "typeHash": "16c32a359a3804ebb83a4b6d3bb8e43f4f29cf9e16bea26b9283802ed2773e54",
+      "valueHash": "0dae57736c6588a0ec2478a69b77a73bbe20ba5ecef4bec1878dd1659f4ab5ed"
+    },
+    {
+      "name": "CharacterSheet.dimensions_valid",
+      "kind": "theorem",
+      "type": "∀ (visible : Nat), 1 ≤ visible ∧ visible ≤ 8 → CharacterSheet.Fits visible (CharacterSheet.dimensions visible).fst (CharacterSheet.dimensions visible).snd",
+      "typeHash": "cddb32a5edd7e0664faa931298eb30a270daf365297535681f3126ff90957261",
+      "valueHash": null
+    },
+    {
+      "name": "CharacterSheet.dimensions_valid.witness",
+      "kind": "theorem",
+      "type": "∃ visible, 1 ≤ visible ∧ visible ≤ 8",
+      "typeHash": "5eee248becd3bf82c97b3142e39fd64d5c959872a43a87d6ff7dac84b6c7cd77",
+      "valueHash": null
+    },
+    {
+      "name": "CharacterSheet.draw",
+      "kind": "definition",
+      "type": "Nat → Nat → Nat",
+      "typeHash": "38c2e4f77aaaa41a6187fae55a8a0f25630d41bdfa97dfc410f8a456ca28f9a9",
+      "valueHash": "e9db606adb740a93c92610c91deb9e420dea0686e4a09733f0c93d522f3f7d52"
+    },
+    {
+      "name": "CharacterSheet.generated",
+      "kind": "definition",
+      "type": "List (Nat × Nat × Nat)",
+      "typeHash": "6af7935ec7e0bfb761bda01786cb141911e1959f37acfab1c603b60db7e59124",
+      "valueHash": "33f4ed68cc30622aa96018a1d160d4661e0314f384acf787eca3a39d9ffd5ff9"
+    },
+    {
+      "name": "CharacterSheet.instDecidableEqLayout",
+      "kind": "definition",
+      "type": "DecidableEq CharacterSheet.Layout",
+      "typeHash": "a9673cb0ef9a64276726bf59a09d26fccc6e48a27c9f7434468a59beeb493016",
+      "valueHash": "bf6e7c287bb5368d8c3d8e2b423599aeded56a27b02c07f148347790738488fb"
+    },
+    {
+      "name": "CharacterSheet.instDecidableEqLayout.decEq",
+      "kind": "definition",
+      "type": "(x x_1 : CharacterSheet.Layout) → Decidable (x = x_1)",
+      "typeHash": "faf10922125073c8391e014c8721d83f6d8d6a3f21222ff48da13f3a4fa7b2cc",
+      "valueHash": "4baad48c21bc6afaf7e3f74140626a4ab0788f45ceeeb84df0f57a60fa9b9946"
+    },
+    {
+      "name": "CharacterSheet.instDecidablePage",
+      "kind": "definition",
+      "type": "(count requested : Nat) → (l : CharacterSheet.Layout) → Decidable (CharacterSheet.Page count requested l)",
+      "typeHash": "4a7f71a52baecffa1bf513b4e4eac611ed39e6836c68773a0b03a7f7bba0318b",
+      "valueHash": "2a5736307d093d7334633345e50d36de2aa6571ad03c513a9d562ee555ea66c0"
+    },
+    {
+      "name": "CharacterSheet.instDecidablePositioned",
+      "kind": "definition",
+      "type": "(index columns rows : Nat) → Decidable (CharacterSheet.Positioned index columns rows)",
+      "typeHash": "481271a25eb43629ce9151f7f41953bbd615add70a8c1804f0e95073827469bf",
+      "valueHash": "53f2b6856f790596a813a2114af4d6f1e7458380966516405c54bbf207e7f991"
+    },
+    {
+      "name": "CharacterSheet.instDecidableShown",
+      "kind": "definition",
+      "type": "(count index : Nat) → Decidable (CharacterSheet.Shown count index)",
+      "typeHash": "8f515265d3c72da600ddd4757cfb0dea5dea17dc9fb3ae8f6cec6d4a36083946",
+      "valueHash": "8f9c296e32ebc8cb31ae781991e277987c4e3b65cbd0766ebdf730ff97e0fba8"
+    },
+    {
+      "name": "CharacterSheet.instReprLayout",
+      "kind": "definition",
+      "type": "Repr CharacterSheet.Layout",
+      "typeHash": "88cc76eda972bf7b0a06012a2b0740a06f605916eb19966dc4dabc0aed1ef2ed",
+      "valueHash": "ff84530cb75924daee46517b3ec84ec4d38ed3195c26bc17e219c0a465c89ded"
+    },
+    {
+      "name": "CharacterSheet.instReprLayout.repr",
+      "kind": "definition",
+      "type": "CharacterSheet.Layout → Nat → Format",
+      "typeHash": "ad882d109d729b9ef1a3699004f67b5a8906c6e989beb2bc8c0ea0a1cc017ccf",
+      "valueHash": "fdf751a5d05e600e3c91822251bbc170220cb56d4ca611acf12a9c2bbf077d2a"
+    },
+    {
+      "name": "CharacterSheet.pageForShot",
+      "kind": "definition",
+      "type": "Nat → Nat",
+      "typeHash": "4f203bbe131cf2123901f5349051e033a9de74306190b71276eeec5a47989973",
+      "valueHash": "52c95883df8d4776473f3f5a924c68273d44ed9992bfc2529901b07e78e8d6fe"
+    },
+    {
+      "name": "CharacterSheet.pageForShot_shown",
+      "kind": "theorem",
+      "type": "∀ (count index : Nat), count < 4294967296 → index < count → CharacterSheet.Shown count index",
+      "typeHash": "30e54002e03448f5f641db6f29bd1cbb8f77f7ec5b0e28e66575db6ca79de401",
+      "valueHash": null
+    },
+    {
+      "name": "CharacterSheet.pageForShot_shown.witness",
+      "kind": "theorem",
+      "type": "∃ count index, count < 4294967296 ∧ index < count",
+      "typeHash": "61d6c27ea2493fe5895ff01d21e0a37d64390fb2bee31d5e97c1e0b5ae8baeaa",
+      "valueHash": null
+    },
+    {
+      "name": "CharacterSheet.pageSize",
+      "kind": "definition",
+      "type": "Nat",
+      "typeHash": "d38ea4c0b755428100ea00487f1413e32d3d5dd05a51e0e78c9de5d27dd99e38",
+      "valueHash": "12dcafff69230cf58356570d9e1c325517f30cdaed5c98cb6bfd557dff581001"
+    },
+    {
+      "name": "CharacterSheet.printVectors",
+      "kind": "definition",
+      "type": "List (Nat × Nat × Nat) → IO Unit",
+      "typeHash": "a3690bfa0c4370fbf3fd08e18957a0fe82fb24223eb428d5166e58ec314bde1d",
+      "valueHash": "d4fc4bd8fa323f107076f1bb51d05132eadf6fdb3261a3699f58f24991c1826c"
+    },
+    {
+      "name": "CharacterSheet.sheetCell",
+      "kind": "definition",
+      "type": "Nat → Nat → Nat × Nat",
+      "typeHash": "8f7f199a45847f3408c819fb4f1e564d027e0baf24f3622df2afbb334966a040",
+      "valueHash": "0897fcd5667157db85b81915df3f1d606072d31a85e88dd5ae1e1bbe4599fcc2"
+    },
+    {
+      "name": "CharacterSheet.sheetCell_valid",
+      "kind": "theorem",
+      "type": "∀ (index columns rows : Nat), 1 ≤ columns ∧ columns ≤ 4 → 1 ≤ rows ∧ rows ≤ 2 → index < columns * rows → CharacterSheet.Positioned index columns rows",
+      "typeHash": "8e728079a49d372fbc4785b221d3e2da3863ad593eae194c7d33657e37171cb4",
+      "valueHash": null
+    },
+    {
+      "name": "CharacterSheet.sheetCell_valid.witness",
+      "kind": "theorem",
+      "type": "∃ index columns rows, (1 ≤ columns ∧ columns ≤ 4) ∧ (1 ≤ rows ∧ rows ≤ 2) ∧ index < columns * rows",
+      "typeHash": "18556a412082dd26ced1e02710615de1be8877b75f414e23fb8059c4c6067761",
+      "valueHash": null
+    },
+    {
+      "name": "CharacterSheet.sheetLayout",
+      "kind": "definition",
+      "type": "Nat → Nat → CharacterSheet.Layout",
+      "typeHash": "d438f558546d8b04fdb30354ed83023ffa11f3946a17b4b4a49d39dea87e1381",
+      "valueHash": "6d1651cddaf26ae1e4e47658056b8aee4aeab7f2efd7b8ffc40a4c2b1e980712"
+    },
+    {
+      "name": "CharacterSheet.sheetLayout_valid",
+      "kind": "theorem",
+      "type": "∀ (count requested : Nat), 0 < count ∧ count < 4294967296 → requested < 4294967296 → CharacterSheet.Page count requested (CharacterSheet.sheetLayout count requested)",
+      "typeHash": "544f21e6569030a489740bd62a3baa827747c6cbee4f25ace134dafaabd75904",
+      "valueHash": null
+    },
+    {
+      "name": "CharacterSheet.sheetLayout_valid.witness",
+      "kind": "theorem",
+      "type": "∃ count requested, (0 < count ∧ count < 4294967296) ∧ requested < 4294967296",
+      "typeHash": "2a51f612faa4fc7d7146b3b16d3fc11bc39343110140a1640c8722176a37aef6",
+      "valueHash": null
+    },
+    {
+      "name": "CharacterSheet.splitMix",
+      "kind": "definition",
+      "type": "Nat → UInt64",
+      "typeHash": "21aa7cbeb3046825f7bf3548e6b85ea8c4eaa109561acd3eae606ae525d10395",
+      "valueHash": "d37dcc212722396797d661c1c520f14620d4b81ae64fbca67e6257fab3d979f6"
+    }
+  ]
+}

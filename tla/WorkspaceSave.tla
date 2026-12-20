@@ -1,6 +1,6 @@
 ---- MODULE WorkspaceSave ----
-(* Source read at a4ce2b476964926f773bad827c32ba7b156fae83 plus local changes.
-   src/app/workspace.ts, lines 65-146.
+(* Source read at c95a60f674f97413bca40c142aded17a47f2e066.
+   src/app/workspace.ts:65-147, useWorkspace, change, flush and the save timer.
    SaveConflict checks rejected revisions separately. One live tab, initially saved. Each persistent
    change has a distinct immutable identity. latest counts only those edits.
    0 means no dirty object or the initial acknowledged document.

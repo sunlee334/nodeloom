@@ -10,7 +10,9 @@ npm run e2e
 npm audit --omit=dev
 ```
 
-The last local run passed 164 Node tests and 124 Chrome browser tests. The browser suite builds the production frontend and starts the server with temporary SQLite databases. The [canvas tests](../tests/e2e/canvas.spec.ts) check that landscape and portrait uploads fit inside the main preview and that the generator uses the same display rule. The [history tests](../tests/e2e/history.spec.ts) cover restore, undo, source selection, comparisons, version branches, duplicate saves, and delayed responses. The [API tests](../tests/api/api.test.ts) open a database created before history support and simulate a failed snapshot insert.
+The last local run passed 183 Node tests and 155 Chrome browser tests. The browser suite builds the production frontend and starts the server with temporary SQLite databases. The [canvas tests](../tests/e2e/canvas.spec.ts) check that landscape and portrait uploads fit inside the main preview and that the generator uses the same display rule. The [history tests](../tests/e2e/history.spec.ts) cover restore, undo, source selection, comparisons, version branches, duplicate saves, and delayed responses. The [API tests](../tests/api/api.test.ts) open a database created before history support and simulate a failed snapshot insert.
+
+[Character studio tests](../tests/e2e/characters.spec.ts) create candidates from two photos, save one, reopen the profile and replace the person in a separate shot. They check reference order, explicit approval, partial uploads and closing the dialog during import. They also cover profile changes, conflicting saves, retries after editing, reuploaded photos, cross-canvas framing and late metadata responses. [Queue tests](../tests/api/runtime.test.ts) check that the server stops a guide with duplicate inputs before sending the request. [Graph tests](../tests/unit/character-graph.test.ts) inspect the compiled requests for each mode. [Catalog tests](../tests/unit/character-catalog.test.ts) check the guide codes, aspect ratios and bilingual text. The tests use simulated images, so they cannot measure visual likeness.
 
 [Editor tests](../tests/e2e/editor-ux.spec.ts) exercise keyboard navigation, simulated Korean input composition, connected nodes, and narrow layouts. [Inspection tests](../tests/e2e/inspection.spec.ts) check per-request references, prompt copying, zoom, and keyboard focus after closing a dialog. They also verify that former project names still find the correct canvas after renaming and reloading. [Library and Studio tests](../tests/e2e/assets-ux.spec.ts) check image assignment, replacement and connection in English and Korean. [Paging tests](../tests/e2e/paging.spec.ts) cover unsaved edits, filtering and delayed responses. [Run controls](../tests/e2e/run-ux.spec.ts) cover approval details, cancellation, progress, and queue filters.
 
@@ -67,6 +69,8 @@ TLC 2.19 explored every ordering of the modeled steps at the sizes below. It fou
 | [CanvasStop](../tla/CanvasStop.tla) · 1 tab, 1 or 2 canvases, delayed callbacks | Stop applies only to the visible canvas. A late callback cannot release a newer submission. Acceptance includes a feed update and active cancellation is assumed to reach the server. | 4/4 | 3/3 | 231 | 5/5 |
 | [BatchRetry](../tla/BatchRetry.tla) · 1, 2, 3, or 5 inputs, 1, 2, or 10 outputs, up to 3 runs | A normal retry skips completed requests. Changed settings or a forced run process every input. Requests run in order at a fixed rate and return the requested count on success. | 15/15 | 7/7 | 434 | 11/11 |
 | [LibraryDraft](../tla/LibraryDraft.tla) · 1 open library, up to 2 images, 5 edits and 3 writes | Saving and favoriting share one pending write per image. A successful save clears only the submitted edit. Closing discards drafts. Assumes separate user events and eventual replies. Server write order is outside this model. | 19/19 | 8/8 | 2,574 | 16/16 |
+| [CharacterUpload](../tla/CharacterUpload.tla) · 1 dialog, 0 to 5 files | Files settle in order. Failures leave successful uploads available. Closing stops the next upload and keeps late results out of the dialog. Assumes discrete selections, eventual replies and callbacks that complete. | 8/8 | 6/6 | 2,103 | 10/10 |
+| [CharacterPhotos](../tla/CharacterPhotos.tla) · 1 dialog, 0, 1, 2, 3 or 5 photos, up to 3 selections or retries | Only the current selection can return verified photos. Errors, stale replies, incomplete metadata and duplicate content cannot enable the action. Assumes stable asset IDs, typed metadata and eventual completion of callbacks and requests. | 17/17 | 9/9 | 7,372 | 17/17 |
 | [UploadTarget](../tla/UploadTarget.tla) · 1 file and 2 canvases | An upload only attaches to a valid destination. Deleting the target still allows a library update. IDs stay unique. | 12/12 | 6/6 | 42 | 9/9 |
 | [UploadOrder](../tla/UploadOrder.tla) · up to 5 uploads and 1 library selection | Only the latest selection can replace an image on a stable target. Earlier successful uploads still enter the library. Each upload carries one file and eventually settles. | 15/15 | 7/7 | 591 | 9/9 |
 | [VersionHistory](../tla/VersionHistory.tla) · 0, 1, 2, 3, or 5 calls, one duplicate and one restart | Identical retries preserve one version. Conflicting writes fail. A late reply cannot open a branch after dismissal. One dialog has a stable source, unchanged retries, and fresh branch IDs. | 20/20 | 7/7 | 3,365 | 20/20 |
@@ -77,7 +81,7 @@ TLC 2.19 explored every ordering of the modeled steps at the sizes below. It fou
 | [ResultAttach](../tla/ResultAttach.tla) · 1 node, up to 5 runs, 3 tabs and 2 crashes | Only the owner with matching inputs attaches a result. Stale saves replay changes or fail. The model excludes undo and edits that restore identical input values. | 34/34 | 9/9 | 41,094 | 20/20 |
 | [DataTransfer](../tla/DataTransfer.tla) · 0 to 5 files, up to 2 interruptions | One migration process, stopped writers and atomic local links and renames. An interrupted copy remains private or has fully published. | 36/36 | 6/6 | 1,178 | 18/18 |
 
-Across the latest checks for each model, all 462 runs and 184 reach checks passed. The runs explored 116,927 states in total and detected all 324 deliberate protocol defects. Progress checks assume that pending operations settle and runnable callbacks eventually run. SQLite has one writer and successful commits survive process exit. The models abstract away actual browser rendering, provider execution and billing, abrupt power loss and storage corruption.
+Across the latest checks for each model, all 487 runs and 199 reach checks passed. The runs explored 126,402 states in total and detected all 351 deliberate protocol defects. Progress checks assume that pending operations settle and runnable callbacks eventually run. SQLite has one writer and successful commits survive process exit. The models abstract away actual browser rendering, provider execution and billing, abrupt power loss and storage corruption.
 
 ## Upscaler boundaries
 
@@ -101,6 +105,16 @@ The arithmetic assumes uncompressed UTF-8 JSON, disjoint byte counts, an accurat
 
 [VersionBudget](../lean/Model/VersionBudget.lean) checks that saving a named version uses the same input and output budgets as an edit. It assumes the same byte constraints and a separate envelope of up to 8 KiB for the validated version name, IDs and JSON syntax. The kernel checked 48 declarations and two witnesses. The checks detected all ten mutations. The [vector test](../tests/api/version-vectors.test.mjs) compares the budget calculation on 13 boundaries and 1,000 fixed-seed inputs. The [HTTP tests](../tests/api/runtime.test.ts) also save and restore a large canvas with real merge output.
 
+## Character reference guides
+
+The [extraction tests](../tests/unit/character-reference.test.ts) check evidence numbers, conflicting observations, selected suggestions, and the ordered input signature. They cover source names and roles that the app adds to the analysis request.
+
+The [browser tests](../tests/e2e/character-reference.spec.ts) run simulated analyses and guide generations. They inspect new scene requests after the user changes photos, edits traits, or clears a suggestion. They also check that manual edits and saved profiles survive those changes. The [contact sheet tests](../tests/e2e/character-sheet.spec.ts) cover page boundaries, stale sources, failed loads, downloads, and PNG pixels. They verify that a new scene keeps the selected shots and literal text and drops links to the previous images.
+
+[CharacterSheet](../lean/Model/CharacterSheet.lean) models the integer page and cell calculations in [sheetLayout.ts](../src/character/sheetLayout.ts). It assumes a nonempty array, a target in that array and a nonnegative integer requested page. The length and requested page are below 2³². Under those bounds, the target page contains its shot, the page stays in range after the list shrinks, and each of up to eight cells maps back to its index in a grid with at most four columns and two rows. The integer calculations fit JavaScript’s exact range. The proof does not cover browser image loading, image content or visual likeness.
+
+Lean checked 56 declarations and four witnesses. The checks detected all 12 mutations. The [differential tests](../tests/character/sheet-vectors.test.mjs) matched all 16 boundaries and 1,000 fixed-seed cases. The [catalog test](../tests/unit/character-sheet.test.ts) also checks each shot for every nonempty guide size up to the catalog size.
+
 ## Reproduce the formal checks
 
 Set `F` to the installation directory of the `formal-verify` skill. Start in the repository root.
@@ -116,6 +130,8 @@ do
 	python3 "$F/scripts/mutate.py" "${matrix%.matrix}.mutations"
 done
 bash "$F/scripts/lean-check.sh" "$PWD/lean"
+python3 "$F/scripts/mutate.py" "$PWD/lean/Model/CharacterSheet.mutations"
+elan run "$(cat lean/lean-toolchain)" lake --dir "$PWD/lean" env lean --run tests/character/PrintVectors.lean | node --import tsx tests/character/sheet-vectors.test.mjs
 python3 "$F/scripts/mutate.py" "$PWD/lean/Model/TileCrop.mutations"
 npm run tiles
 python3 "$F/scripts/mutate.py" "$PWD/lean/Model/WorkspaceBudget.mutations"
