@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent as MouseEv } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent as MouseEv } from 'react'
 import {
   Background,
   ReactFlow,
@@ -38,6 +38,7 @@ import {
   Layers3,
   MousePointer2,
   Clapperboard,
+  UserRoundPen,
   Hand,
 } from 'lucide-react'
 import { language, setLanguage, t } from '../../shared/i18n'
@@ -61,6 +62,7 @@ import {
   example,
 } from '../canvas/graph'
 import type { Block, Asset, Kind, Graph, Data, Scope } from '../../shared/model'
+import type { Identity } from '../character/graph'
 import { useExecution } from '../runs/useExecution'
 import { active, downloadDraft, type Initial, useWorkspace, referencedAssets } from './workspace'
 import { Dialog, Settings } from './Dialogs'
@@ -78,6 +80,8 @@ import { restoreGraph } from '../studio/recipes'
 import { mentionIds } from '../../shared/graph/mentions'
 import { forkVersion, freeSpace } from '../studio/restore'
 import type { RestoreRequest } from '../../shared/history'
+const CharacterStudio = lazy(() => import('../character/CharacterStudio'))
+const ReferenceSheet = lazy(() => import('../character/ReferenceSheet'))
 const nodeTypes = { block: BlockView }
 const fitOptions = {
   padding: {
@@ -100,6 +104,8 @@ type Panel =
   | 'results'
   | 'versions'
   | 'director'
+  | 'characters'
+  | 'characterSheet'
   | 'review'
 type Popup = NodeMenu | { mode: 'actions'; id: string; at: XYPosition }
 const title = (a: Asset) => a.name.replace(/\.[a-z0-9]+$/i, '')
@@ -121,6 +127,7 @@ export function App(initial: Initial) {
     value: w,
     latest,
     save,
+    saveState,
     saveError,
     flush,
     receive,
@@ -142,6 +149,7 @@ export function App(initial: Initial) {
   const [zoom, setZoom] = useState(canvas.viewport?.zoom ?? 1),
     [pan, setPan] = useState(false)
   const [panel, setPanel] = useState<Panel>()
+  const [identity, setIdentity] = useState<Identity>()
   const [target, setTarget] = useState<string>()
   const [photo, setPhoto] = useState<string>()
   const [inspector, setInspector] = useState<string>()
@@ -164,6 +172,7 @@ export function App(initial: Initial) {
   }
   function close() {
     setPanel(undefined)
+    setIdentity(undefined)
     setTarget(undefined)
     setPopup(undefined)
     setRunMenu(false)
@@ -324,7 +333,7 @@ export function App(initial: Initial) {
   function duplicate() {
     paste(subset(now(), selection(now())))
   }
-  function insertCampaign(graph: Graph) {
+  function insertWorkflow(graph: Graph) {
     setInspector(undefined)
     paste(graph, freeSpace(now(), graph))
     fit()
@@ -780,6 +789,16 @@ export function App(initial: Initial) {
           <span>{t('라이브러리', 'Library')}</span>
         </button>
         <button
+          className="character-btn"
+          onClick={() => open('characters')}
+          title={t('캐릭터 스튜디오 · 인물 생성, 변경, 가이드', 'Character studio · Create, change and build guides')}
+          aria-label={t('캐릭터 스튜디오', 'Character studio')}
+          aria-haspopup="dialog"
+        >
+          <UserRoundPen />
+          <span>{t('캐릭터', 'Characters')}</span>
+        </button>
+        <button
           className="studio-btn"
           disabled={busy}
           onClick={() => open('results')}
@@ -891,6 +910,8 @@ export function App(initial: Initial) {
               const n = now().nodes.find((n) => n.id === from)!
               addImage(assets[id], undefined, { x: n.position.x + 440, y: n.position.y })
             },
+            reviewTraits: (id) => open('characters', id),
+            characterSheet: (id) => open('characterSheet', id),
             extractPrompt,
             resume,
             busy,
@@ -999,6 +1020,10 @@ export function App(initial: Initial) {
               <button onClick={() => open('director')}>
                 <Clapperboard />
                 {t('광고 디렉터', 'Ad director')}
+              </button>
+              <button onClick={() => open('characters')}>
+                <UserRoundPen />
+                {t('인물 생성 · 변경', 'Create or change a character')}
               </button>
             </div>
           </div>
@@ -1170,12 +1195,52 @@ export function App(initial: Initial) {
           </button>
         </div>
       )}
+      {panel === 'characterSheet' && target && (
+        <Dialog title={t('인물 가이드 비교표', 'Character contact sheet')} wide close={close} feedback={feedback}>
+          <Suspense fallback={<p role="status">{t('비교표를 여는 중…', 'Opening contact sheet…')}</p>}>
+            <ReferenceSheet
+              canvas={canvas}
+              target={target}
+              phase={phase}
+              reuse={(selection) => {
+                open('characters')
+                setIdentity(selection)
+              }}
+            />
+          </Suspense>
+        </Dialog>
+      )}
+      {panel === 'characters' && (
+        <Suspense
+          fallback={
+            <div className="toast" role="status">
+              {t('캐릭터 스튜디오를 여는 중…', 'Opening Character studio…')}
+            </div>
+          }
+        >
+          <CharacterStudio
+            identity={identity}
+            target={target}
+            key={canvas.id}
+            canvas={canvas}
+            profiles={w.profiles ?? []}
+            assets={assets}
+            paged={initial.runtime}
+            addAssets={addAssets}
+            saveState={saveState}
+            saveProfiles={(profiles) => change({ ...latest.current, profiles })}
+            insert={insertWorkflow}
+            close={close}
+            feedback={feedback}
+          />
+        </Suspense>
+      )}
       <Director
         key={canvas.id}
         visible={panel === 'director'}
         workspace={w}
         assets={assets}
-        insert={insertCampaign}
+        insert={insertWorkflow}
         saveBrands={(brands) => change({ ...latest.current, brands })}
         saveProfiles={(profiles) => change({ ...latest.current, profiles })}
         close={close}
@@ -1186,7 +1251,7 @@ export function App(initial: Initial) {
           canvas={canvas}
           profiles={w.profiles}
           assets={assets}
-          insert={insertCampaign}
+          insert={insertWorkflow}
           close={close}
           feedback={feedback}
         />
@@ -1200,7 +1265,7 @@ export function App(initial: Initial) {
             edit({ name }, false)
             close()
           }}
-          insertCampaign={insertCampaign}
+          insertCampaign={insertWorkflow}
           director={() => open('director')}
           review={() => open('review')}
           insert={(t) => {

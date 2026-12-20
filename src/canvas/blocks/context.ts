@@ -20,12 +20,20 @@ type Controls = {
   preview: (assetId: string) => void
   studio: (assetId: string) => void
   extract: (assetId: string, nodeId: string) => void
+  reviewTraits: (id: string) => void
+  characterSheet: (id: string) => void
   extractPrompt: (id: string) => void
   resume: (nodeId: string, assetId: string) => void
   busy: boolean
 }
 
 export const BlockContext = createContext<Controls | null>(null)
+
+export function guideResult(data: Data, phase?: Phase) {
+  if (data.kind !== 'generate' || data.character !== 'guide' || data.stale || data.partial) return
+  if (phase && phase !== 'success') return
+  if (data.selected && data.batch?.includes(data.selected)) return data.selected
+}
 
 export function useBlocks() {
   const controls = useContext(BlockContext)

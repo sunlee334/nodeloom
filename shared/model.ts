@@ -41,6 +41,7 @@ export type Asset = {
   sample?: boolean
   settings?: { ratio: string; quality: string; count: number }
 }
+export type CharacterPhoto = Pick<Asset, 'id' | 'width' | 'height'> & { hash: string }
 export const preservationKeys = ['identity', 'shape', 'color', 'label'] as const
 export type Preservation = (typeof preservationKeys)[number]
 export const productCategoryKeys = ['beauty', 'fashion', 'food', 'electronics'] as const
@@ -54,6 +55,7 @@ export type Data = {
   literalMentions?: string[]
   role?: string
   campaign?: boolean
+  character?: 'create' | 'change' | 'guide' | 'reference' | 'scene'
   adAnalysis?: 'product' | 'shots'
   shotProductId?: string
   product?: { assetId: string; details: string; category?: { key: ProductCategory; language: Language } }

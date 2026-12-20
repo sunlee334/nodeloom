@@ -28,7 +28,7 @@ export const test = base.extend<{ ui: Page; subscription?: Subscription }>({
       await page.close()
       server.closeAllConnections()
       server.close()
-      await rm(dir, { recursive: true, force: true })
+      await rm(dir, { recursive: true, force: true, maxRetries: 3 })
     }
   },
 })

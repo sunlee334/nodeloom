@@ -4,9 +4,9 @@ import { DatabaseSync } from 'node:sqlite'
 import express, { type ErrorRequestHandler, type RequestHandler } from 'express'
 import multer from 'multer'
 import { z } from 'zod'
-import type { Graph, Reply, Status, Workspace } from '../shared/model.ts'
-import { missingCampaignReferences } from '../shared/graph/campaign.ts'
-import { imageInputs } from '../shared/graph/engine.ts'
+import type { CharacterPhoto, Graph, Reply, Status, Workspace } from '../shared/model.ts'
+import { isAdReview, missingCampaignReferences } from '../shared/graph/campaign.ts'
+import { imageInputs, repeatedImageInput } from '../shared/graph/engine.ts'
 import { rates } from '../shared/price.ts'
 import { documents } from './storage/documents.ts'
 import { fitsWorkspace, outputBytes, workspaceLimit } from './storage/workspaceSize.ts'
@@ -169,6 +169,14 @@ export function createApp(dataDir: string, subscription?: Subscription) {
   app.post('/api/assets/resolve', (req, res) => {
     res.json(assets.resolve(z.array(id).parse(req.body.ids)))
   })
+  app.post('/api/assets/character', (req, res) => {
+    const { ids } = z.object({ ids: z.array(id).min(1).max(16) }).parse(req.body)
+    const photos: CharacterPhoto[] = ids.map((id) => {
+      const { asset, hash } = assets.get(id)
+      return { id, hash, width: asset.width, height: asset.height }
+    })
+    res.json(photos)
+  })
   app.get('/api/assets', (_req, res) => res.json(assets.list()))
   app.post('/api/assets', upload, async (req, res) => {
     if (!req.file) throw new Problem(400, '이미지 파일을 선택하세요.')
@@ -270,11 +278,15 @@ export function createApp(dataDir: string, subscription?: Subscription) {
     }
     if (!queued && busy) throw new Problem(409, '다른 작업이 진행 중입니다. 완료 후 실행하세요.')
     const sources = job.images.map(assets.get)
-    if (
-      snapshot &&
-      (job.kind === 'analyze' ||
-        snapshot.graph.nodes.some((node) => node.id === job.node && node.data.campaign))
-    ) {
+    const target = snapshot?.graph.nodes.find((node) => node.id === job.node)?.data
+    if (snapshot && target?.character) {
+      if (job.kind === 'analyze' && sources.length > 15)
+        throw new Problem(400, '특징 추출에는 사진을 최대 15장까지 사용할 수 있습니다.')
+      const hashes = new Set(sources.map((source) => source.hash))
+      if (hashes.size !== sources.length || repeatedImageInput(snapshot.graph as Graph, job.node, snapshot.lane))
+        throw new Problem(400, '서로 다른 사진을 선택하세요.')
+    }
+    if (snapshot && target && (isAdReview(target) || target.campaign)) {
       const photos = imageInputs(snapshot.graph as Graph, job.node).map((node) => node.data)
       const hashes = new Map(sources.map(({ asset, hash }) => [asset.id, hash]))
       const issue = missingCampaignReferences(photos, job.kind, hashes)

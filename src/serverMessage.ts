@@ -2,6 +2,8 @@ import { language } from '../shared/i18n'
 
 // Server errors can also come from requests saved by older versions.
 const translations: Record<string, string> = {
+  '서로 다른 사진을 선택하세요.': 'Choose different photos for each input.',
+  '특징 추출에는 사진을 최대 15장까지 사용할 수 있습니다.': 'Use up to 15 photos for trait extraction.',
   '작업 상태가 변경되었습니다. 다시 확인하세요.': 'The run changed. Review it again.',
   '작업을 찾을 수 없습니다.': 'Run not found.',
   '이미 전송했을 수 있습니다. 구독 사용량을 확인하세요.':

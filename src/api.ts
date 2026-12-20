@@ -1,7 +1,7 @@
 import { t } from '../shared/i18n'
 import { serverMessage } from './serverMessage'
 import type { HistoryIndex, CanvasVersion, RunJob, RunSnapshot, VersionInput } from '../shared/history'
-import type { Asset, Canvas, Status, Workspace, Reply, Template } from '../shared/model'
+import type { Asset, Canvas, CharacterPhoto, Status, Workspace, Reply, Template } from '../shared/model'
 import type { RunFeed } from '../shared/runtime'
 import type { RunOptions, estimate } from '../shared/graph/engine'
 import { kinds } from '../shared/model'
@@ -163,6 +163,8 @@ export const api = {
       observe,
     ),
   list: () => request<Asset[]>('assets'),
+  characterPhotos: (ids: string[], signal: AbortSignal) =>
+    request<CharacterPhoto[]>('assets/character', { ...json('POST', { ids }), signal }),
   status: () => request<Status>('status'),
   usage: (canvas: string, node: string) => request<Usage[]>('usage?' + new URLSearchParams({ canvas, node })),
   job: (job: RunJob, signal: AbortSignal) => request<Reply>('job', { ...json('POST', job), signal }),

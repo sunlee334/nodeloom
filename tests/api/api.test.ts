@@ -162,6 +162,71 @@ test('workspace, library metadata, exact originals and thumbnails survive restar
   assert.equal((await read('/api/assets', { method: 'POST', body: spoof })).status, 400)
 })
 
+test('character photo lookup returns only original hashes and dimensions in selection order', async t => {
+  const bytes = await png('blue')
+  const { upload, send, restart } = await setup(t, async () =>
+    Response.json({ data: [{ b64_json: bytes.toString('base64') }] }),
+  )
+  const generated = (await (await send('job', job)).json()).assets[0]
+  const copy = await upload(bytes)
+  assert.notEqual(generated.id, copy.id)
+  await restart()
+  const lookup = (ids: string[]) => send('assets/character', { ids })
+  const ids = [copy.id, generated.id]
+  assert.deepEqual(await (await lookup(ids)).json(), ids.map(id => ({
+    id, hash: copy.id, width: 129, height: 137,
+  })))
+  assert.equal((await lookup([copy.id])).status, 200)
+  assert.equal((await lookup(Array(16).fill(copy.id))).status, 200)
+  assert.equal((await lookup([])).status, 400)
+  assert.equal((await lookup(Array(17).fill(copy.id))).status, 400)
+  assert.equal((await lookup([copy.id, 'missing'])).status, 404)
+})
+
+test('only character generators reject a generated photo and its copy before provider dispatch', async t => {
+  const bytes = await png('blue')
+  let calls = 0
+  const { upload, send, json } = await setup(t, async () => {
+    calls++
+    return Response.json({ data: [{ b64_json: bytes.toString('base64') }] })
+  })
+  const generated = (await (await send('job', job)).json()).assets[0]
+  const copy = await upload(bytes)
+  const other = await upload(await png('red'))
+  const submit = (id: string, reference: string, character?: string, batch = false) => {
+    const position = { x: 0, y: 0 }
+    const nodes = [
+      { id: 'source', position, data: { kind: 'image', title: 'Source', assetId: generated.id } },
+      { id: 'ref', position, data: batch
+        ? { kind: 'generate', title: 'Candidate', mode: 'all', batch: [generated.id, other.id] }
+        : { kind: 'image', title: 'Reference', assetId: reference } },
+      { id: 'p', position, data: { kind: 'prompt', title: 'Prompt' } },
+      { id: job.node, position, data: { kind: 'generate', title: 'Edited', character } },
+    ]
+    const edges = [
+      { id: 'a', source: 'source', target: 'p' }, { id: 'b', source: 'ref', target: 'p' },
+      { id: 'c', source: 'p', target: job.node },
+    ]
+    const lane = batch ? { node: 'ref', asset: reference } : undefined
+    const snapshot = { project: '', canvasName: 'Edited', graph: { nodes, edges }, lane }
+    const images = [...new Set([generated.id, reference])]
+    return send('job', { ...job, id, images, snapshot })
+  }
+  for (const photo of [copy.id, generated.id]) {
+    const rejected = await submit('change', photo, 'change')
+    assert.equal(rejected.status, 400)
+    assert.equal((await rejected.json()).error, '서로 다른 사진을 선택하세요.')
+  }
+  assert.equal((await submit('bad', other.id, 'invalid')).status, 400)
+  assert.equal((await submit('same-lane', generated.id, 'change', true)).status, 400)
+  assert.equal(calls, 1)
+  assert.equal((await submit('other-lane', other.id, 'change', true)).status, 200)
+  assert.equal((await submit('change', other.id, 'change')).status, 200)
+  assert.equal((await json('recipes/change')).graph.nodes.at(-1).data.character, 'change')
+  assert.equal((await submit('ordinary', copy.id)).status, 200)
+  assert.equal(calls, 4)
+})
+
 test('local 2× AI path preserves alpha and original across tile boundaries without API access', async t => {
   const { upload, send, read, json } = await setup(t)
   const source = await png('#4894da80')

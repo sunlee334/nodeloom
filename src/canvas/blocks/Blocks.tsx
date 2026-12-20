@@ -37,7 +37,7 @@ import { GPTPicker } from '../../app/GPTPicker'
 import { inputs, requestPreview } from '../../../shared/graph/engine'
 import { generationGuidance, imageRole, imageRoles } from '../../../shared/graph/campaign'
 import { nodeCatalog } from '../../../shared/graph/nodeTypes'
-import { useBlocks, useImageChoice, type BodyProps } from './context'
+import { guideResult, useBlocks, useImageChoice, type BodyProps } from './context'
 import { Compare } from './Compare'
 import { PromptEditor } from './PromptEditor'
 import './blocks.css'
@@ -597,7 +597,7 @@ function CampaignWarning({ id, data }: BodyProps) {
 }
 
 function Generator({ id, data }: BodyProps) {
-  const { patch, status } = useBlocks()
+  const { patch, status, phase, characterSheet } = useBlocks()
   const choice = useImageChoice(id, data)
   const guidance = generationGuidance(data)
   const dimensions =
@@ -627,6 +627,12 @@ function Generator({ id, data }: BodyProps) {
   return (
     <>
       <Results id={id} data={data} {...choice} />
+      {guideResult(data, phase[id]) && (
+        <button className="nodrag" onClick={() => characterSheet(id)}>
+          <Images size={16} />
+          {t('비교표 보기', 'View contact sheet')}
+        </button>
+      )}
       <PromptEditor id={id} data={data} />
       <div className="nl-row nodrag">
         <label
@@ -748,8 +754,9 @@ function Generator({ id, data }: BodyProps) {
 }
 
 function TextProcessor({ id, data }: BodyProps) {
-  const { patch, inspect } = useBlocks()
+  const { patch, inspect, reviewTraits } = useBlocks()
   const merge = data.kind === 'merge'
+  const reference = data.kind === 'analyze' && data.character === 'reference'
   const hint = merge
     ? t('추가할 문장을 입력하세요.', 'Enter text to append.')
     : data.kind === 'analyze'
@@ -761,11 +768,18 @@ function TextProcessor({ id, data }: BodyProps) {
         className="nl-text nodrag nopan nowheel"
         aria-label={t('작업 지시', 'Instructions')}
         placeholder={hint}
+        readOnly={reference}
         value={data.text ?? ''}
         onChange={(e) => patch(id, { text: e.target.value })}
       />
       <CampaignWarning id={id} data={data} />
-      {data.resultText && <div className="nl-text nl-result nodrag nowheel">{data.resultText}</div>}
+      {reference && data.resultText ? (
+        <button className="nl-action nodrag" onClick={() => reviewTraits(id)}>
+          {t('추출한 특징 검토', 'Review extracted traits')} <ArrowRight size={16} />
+        </button>
+      ) : (
+        data.resultText && <div className="nl-text nl-result nodrag nowheel">{data.resultText}</div>
+      )}
       <div className="nl-row nodrag">
         {merge ? (
           <button onClick={() => inspect(id)}>

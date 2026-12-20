@@ -261,6 +261,7 @@ input[type='checkbox'] {
   background: #81d9bc;
 }
 .library-btn,
+.character-btn,
 .studio-btn {
   font-size: 13px;
 }
@@ -1009,6 +1010,7 @@ input[type='checkbox'] {
 }
 @media (max-width: 900px) {
   .studio-btn span,
+  .character-btn span,
   .library-btn span,
   .toolbar .find span {
     display: none;

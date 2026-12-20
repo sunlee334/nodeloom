@@ -226,6 +226,58 @@ test('uncertainty pauses GPT and a delayed duplicate retry cannot spend another 
   assert.equal(calls, 2)
 })
 
+test('a queued character guide checks the bytes of newly connected generator outputs', async (t) => {
+  const bytes = await sharp({ create: { width: 16, height: 20, channels: 3, background: 'red' } })
+    .png()
+    .toBuffer()
+  let calls = 0
+  const api = await setup(t, async () => {
+    calls++
+    return { images: [bytes.toString('base64')] }
+  })
+  const c = scene(
+    [
+      block('a', 'generate'),
+      block('b', 'generate', { character: 'create' }),
+      block('guide', 'generate', { character: 'guide' }),
+    ],
+    [
+      ['a', 'b'],
+      ['a', 'guide'],
+      ['b', 'guide'],
+    ],
+  )
+  await api.save(c)
+  const failed = await api.wait(await api.start(c), 'failed')
+  assert.match(failed.steps.find((step) => step.id === 'guide')?.error ?? '', /서로 다른 사진/)
+  assert.equal(calls, 2)
+  const [latest] = (await api.json('history')).recipes
+  const saved = await api.json('recipes/' + latest.job.id)
+  assert.equal(saved.graph.nodes.at(-1).data.character, 'create')
+})
+
+test('a reference analysis rejects duplicate images after rewiring before asking for a description', async (t) => {
+  const bytes = await sharp({ create: { width: 16, height: 20, channels: 3, background: 'blue' } })
+    .png()
+    .toBuffer()
+  let analyses = 0
+  const api = await setup(t, async (request) => {
+    if (request.kind === 'analyze') {
+      analyses++
+      return { images: [], text: 'Unexpected analysis' }
+    }
+    return { images: [bytes.toString('base64')] }
+  })
+  const c = scene(
+    [block('front', 'generate'), block('copy', 'generate'), block('traits', 'analyze', { character: 'reference' })],
+    [['front', 'copy'], ['front', 'traits'], ['copy', 'traits']],
+  )
+  await api.save(c)
+  const failed = await api.wait(await api.start(c), 'failed')
+  assert.match(failed.steps.find((step) => step.id === 'traits')?.error ?? '', /서로 다른 사진/)
+  assert.equal(analyses, 0)
+})
+
 test('selection survives reconnect, duplicate choice is idempotent, and only that branch waits', async (t) => {
   const image = (
     await sharp({ create: { width: 16, height: 20, channels: 3, background: 'red' } })

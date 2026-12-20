@@ -85,6 +85,14 @@ New generators start with two independent options enabled. **Face priority** use
 
 For a recurring character, connect the same clear face references to a shared **Prompt**. Give the other images roles such as **Pose** or **Outfit**. If a pose photo contains a different face, try a copy with its facial features obscured. Use **Compare** to check each result against the original character. These instructions guide the model and cannot guarantee a match.
 
+Open **Characters** to combine cues from several photos or change the person in an existing shot. Choose **Add nodes**, check the references, and approve the run on the canvas. Pick a result in **Consistency guides** to save a profile and create views of that character. See the [Character studio walkthrough in Korean](docs/character-studio.md).
+
+To make a visual reference guide for an existing character, open **Extract traits** and select 1 to 15 photos of the same person. Add the analysis node, then approve the image analysis on the canvas. Open the result and pick the face angles and full-body views you want. Check each observation against its numbered photos. Suggestions for hidden or conflicting traits stay out of the fixed prompt until you select them. Add the guide nodes and approve image generation separately.
+
+Open **View contact sheet** on a finished guide. Check the views that match the character, then select **Use in new scene**. The studio carries the individual photos and shared traits forward. Describe the new scene and approve the new generator on the canvas. Save a profile to reuse the photos and traits across canvases. The scene description stays separate. To use the original photos directly, choose **Save profile or customize guides** in the review, then **New scene with this character**. Save edits before closing the review. You can also download each original or a PNG of the full page of up to eight views.
+
+The [Korean character guide](docs/character-guide.md) shows how to choose a new character, build her reference set, and check consistency across scenes. Copy the [blank profile](docs/character-profile-template.md) for each character to keep her photos and appearance instructions together.
+
 You can also wire images directly to the generator. Nodeloom combines ordinary references in input order and attaches each asset ID once per request. The selected GPT directs the built-in image tool. Aspect ratio and quality are requests, so the output can vary.
 
 By default, Nodeloom sends the original reference files. **Optimize references** sends WebP copies at quality 90 with the long edge capped at 1,536 pixels. Originals and downloads stay unchanged.

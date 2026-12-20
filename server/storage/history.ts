@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
-import { isAdReview } from '../../shared/graph/campaign.ts'
+import { capturesInputGraph } from '../../shared/graph/engine.ts'
 import type { CanvasVersion, HistoryIndex, Recipe } from '../../shared/history.ts'
 import { kinds, preservationKeys, productCategoryKeys, type Job, type Reply } from '../../shared/model.ts'
 import { id, Problem } from '../jobs.ts'
@@ -15,6 +15,7 @@ const graphFields = z.object({
       kind: z.enum(kinds), title: z.string(), text: z.string().optional(),
       guidance: z.object({ facePriority: z.boolean(), naturalPhoto: z.boolean() }).optional(),
       campaign: z.boolean().optional(), preserve: z.partialRecord(z.enum(preservationKeys), z.boolean()).optional(),
+      character: z.enum(['create', 'change', 'guide', 'reference', 'scene']).optional(),
       adAnalysis: z.enum(['product', 'shots']).optional(),
       shotProductId: id.optional(),
       product: z.object({
@@ -75,7 +76,7 @@ export function readSnapshot(job: Job, input: unknown) {
   const snapshot = runSnapshot.parse(input)
   const { graph: { nodes }, lane } = snapshot
   const target = nodes.find(node => node.id === job.node)?.data
-  if (target?.kind !== job.kind || (job.kind !== 'generate' && job.kind !== 'upscale' && !isAdReview(target)))
+  if (target?.kind !== job.kind || !capturesInputGraph(target))
     throw new Problem(400, '생성 경로와 요청한 작업이 일치하지 않습니다.')
   if (lane) {
     const source = nodes.find(node => node.id === lane.node && node.id !== job.node)?.data

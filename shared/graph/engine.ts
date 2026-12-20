@@ -9,6 +9,12 @@ import { nodeCatalog } from './nodeTypes.ts'
 import { estimateJob } from '../price.ts'
 
 export type RunOptions = { scope: Scope; ids: string[]; force?: boolean }
+
+export function capturesInputGraph(data: Data) {
+  return data.kind === 'generate' || data.kind === 'upscale' || isAdReview(data) ||
+    (data.kind === 'analyze' && data.character === 'reference')
+}
+
 type Hooks = {
   signal: AbortSignal
   phase: (id: string, phase: Phase) => void
@@ -283,11 +289,21 @@ function compile({ refs, parts, guidance, campaign }: ReturnType<typeof collect>
   return { images: [...images.keys()], text: lines.join('\n') }
 }
 
-export function imageInputs(graph: Graph, id: string) {
+function inputReferences(graph: Graph, id: string) {
   const context = index(graph)
   const node = context.nodes.get(id)
-  if (!node) return []
-  return collect(context, node, false).refs
+  return node ? collect(context, node, false).refs : []
+}
+
+export function repeatedImageInput(graph: Graph, id: string, lane?: { node: string; asset: string }) {
+  const inputs = inputReferences(graph, id).flatMap(({ source, ids }) =>
+    source.id === lane?.node ? [lane.asset] : ids,
+  )
+  return new Set(inputs).size !== inputs.length
+}
+
+export function imageInputs(graph: Graph, id: string) {
+  return inputReferences(graph, id)
     .filter(({ source, ids }) => source.data.kind === 'image' && ids.length)
     .map(({ source }) => source)
 }
@@ -499,7 +515,7 @@ export async function run(canvas: Canvas, options: RunOptions, hooks: Hooks, loc
       for (const job of jobs) {
         const reply = await interruptible(signal, () => {
           const request: RunJob = { ...job, id: crypto.randomUUID(), node: id, canvas: canvas.id }
-          if (imageJob || isAdReview(data)) {
+          if (capturesInputGraph(data)) {
             request.snapshot = { project, canvasName, graph: runPath(context, id) }
             if (stream) request.snapshot.lane = { node: stream.source.id, asset: stream.ids[outputs.length] }
           }

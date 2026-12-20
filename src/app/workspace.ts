@@ -53,6 +53,7 @@ export type Initial = {
 }
 export const active = (w: Workspace) => w.canvases.find((c) => c.id === w.active)!
 type SaveError = { kind: 'conflict' | 'invalid' | 'failed'; message: string }
+export type SaveState = 'saved' | 'saving' | SaveError
 
 export function downloadDraft(draft: Workspace) {
   const link = document.createElement('a')
@@ -65,7 +66,7 @@ export function downloadDraft(draft: Workspace) {
 export function useWorkspace(initial: Workspace) {
   const [value, setValue] = useState(initial)
   const latest = useRef(value)
-  const [state, setSave] = useState<'saved' | 'saving' | SaveError>('saved')
+  const [state, setSave] = useState<SaveState>('saved')
   const saveError = typeof state === 'object' ? state : undefined
   const blocked = useRef<'conflict' | 'invalid'>(undefined)
   const save = {
@@ -174,6 +175,7 @@ export function useWorkspace(initial: Workspace) {
     value,
     latest,
     save,
+    saveState: state,
     saveError,
     flush,
     receive,
