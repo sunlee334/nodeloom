@@ -793,6 +793,9 @@ input[type='checkbox'] {
   text-align: left;
   margin-right: auto;
 }
+.delete-canvas:not(:disabled):is(:hover, :focus-visible) {
+  color: #ffb5b9;
+}
 .canvas-example {
   margin-top: 10px;
   color: #cbc8d8;

@@ -203,6 +203,7 @@ export function useQueue(hooks: QueueHooks) {
     phase,
     choosing,
     busy: submitting.has(canvasId) || !!active,
+    isBusy: (id: string) => submitting.has(id) || runs.some((r) => r.canvas === id && pending(r)),
     stop: () => {
       const request = submissions.current.get(canvasId)
       if (!request) {

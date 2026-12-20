@@ -139,6 +139,7 @@ export function App(initial: Initial) {
     checkpoint,
     history,
     switchTo,
+    removeCanvas,
     saveCopy,
     undo,
     redo,
@@ -475,13 +476,16 @@ export function App(initial: Initial) {
     close()
     setPopup(menu)
   }
-  function selectCanvas(id: string, add?: typeof canvas) {
-    if (fileRequest.current?.committing) return
+  function resetEditor() {
     modified()
-    switchTo(id, add)
     close()
     setInspector(undefined)
-    setZoom(add?.viewport?.zoom ?? 1)
+    setZoom(now().viewport?.zoom ?? 1)
+  }
+  function selectCanvas(id: string, add?: typeof canvas) {
+    if (fileRequest.current?.committing) return
+    switchTo(id, add)
+    resetEditor()
   }
   async function transferCanvas(file?: File) {
     if (fileRequest.current) return
@@ -516,10 +520,7 @@ export function App(initial: Initial) {
         })
         request.committing = false
         addAssets(assets)
-        modified()
-        close()
-        setInspector(undefined)
-        setZoom(imported.viewport?.zoom ?? 1)
+        resetEditor()
       } catch (e) {
         request.committing = false
         void api.discardCanvas(imported.id).catch(() => {})
@@ -1339,6 +1340,12 @@ export function App(initial: Initial) {
           transfer={transferCanvas}
           fileState={fileState}
           open={(c, add) => selectCanvas(c.id, add ? c : undefined)}
+          isBusy={(id) => (id === canvas.id ? busy : queue.isBusy(id))}
+          remove={(id) => {
+            if (fileRequest.current) return
+            const replacement = removeCanvas(id)
+            if (replacement) resetEditor()
+          }}
           rename={(name) => {
             edit({ name }, false)
             close()

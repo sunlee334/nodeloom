@@ -7,6 +7,7 @@ import {
   FileUp,
   Files,
   Search,
+  Trash2,
   X,
   FolderOpen,
   Layers3,
@@ -27,6 +28,8 @@ export function Canvases({
   close,
   workspace: w,
   open,
+  isBusy,
+  remove,
   rename,
   insert,
   insertCampaign,
@@ -39,6 +42,8 @@ export function Canvases({
 }: {
   workspace: Workspace
   open: (c: Canvas, add?: boolean) => void
+  isBusy: (id: string) => boolean
+  remove: (id: string) => void
   rename: (name: string) => void
   insert: (t: Template) => void
   insertCampaign: (graph: Graph) => void
@@ -59,6 +64,39 @@ export function Canvases({
   const [previous, setPrevious] = useState<Canvas[]>()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  function deleteButton(c: Canvas) {
+    const label = t('캔버스 삭제', 'Delete canvas')
+    const reason = pending
+      ? t('파일 전송이 끝난 뒤 삭제할 수 있습니다.', 'Wait for the file transfer to finish before deleting.')
+      : isBusy(c.id)
+        ? t('실행이 끝나거나 중단된 뒤 삭제할 수 있습니다.', 'Stop the run or wait for it to finish.')
+        : ''
+    return (
+      <button
+        className="delete-canvas"
+        title={reason || label}
+        aria-label={label}
+        aria-description={reason ? `${c.name}. ${reason}` : c.name}
+        disabled={!!reason}
+        onClick={() => {
+          const message = t(
+            `‘${c.name}’ 캔버스를 삭제할까요?\n이 작업은 되돌릴 수 없습니다. 라이브러리 이미지, 생성 기록과 저장한 버전은 유지됩니다.`,
+            `Delete canvas “${c.name}”?\nThis cannot be undone. Library images, run history, and saved versions will be kept.`,
+          )
+          const lastNotice =
+            w.canvases.length === 1
+              ? t(
+                  '\n마지막 캔버스를 삭제하면 새 빈 캔버스가 열립니다.',
+                  '\nDeleting the last canvas opens a new blank canvas.',
+                )
+              : ''
+          if (window.confirm(message + lastNotice)) remove(c.id)
+        }}
+      >
+        <Trash2 />
+      </button>
+    )
+  }
   async function showPrevious() {
     setLoading(true)
     setError('')
@@ -231,6 +269,7 @@ export function Canvases({
           >
             <Files />
           </button>
+          {deleteButton(c)}
         </div>
       ))}
       {templates.length > 0 && (

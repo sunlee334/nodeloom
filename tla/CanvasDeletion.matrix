@@ -1,0 +1,27 @@
+spec CanvasDeletion.tla
+check INVARIANTS TypeOK Selection History Contents Saved
+reach Inactive | keep-selection
+reach Active | first-survivor
+reach OnlyCanvas | fresh-blank
+reach Cancelled | decline
+reach OlderReply | old-ack
+reach LateFeed | delayed-feed
+reach Detached | missing-document
+run keep-selection | Count=3 Confirm=TRUE Prior=FALSE Results=0
+run first-survivor | Count=3 Confirm=TRUE Prior=FALSE Results=0
+run fresh-blank | Count=1 Confirm=TRUE Prior=FALSE Results=0
+run decline | Count=1 Confirm=FALSE Prior=FALSE Results=0
+run old-ack | Count=1 Confirm=TRUE Prior=TRUE Results=0
+run delayed-feed | Count=2 Confirm=TRUE Prior=FALSE Results=1
+run missing-document | Count=1 Confirm=TRUE Prior=FALSE Results=1
+run larger | Count=5 Confirm=TRUE Prior=FALSE Results=0
+run old-and-feed | Count=2 Confirm=TRUE Prior=TRUE Results=2
+run cancel-and-save | Count=1 Confirm=FALSE Prior=TRUE Results=0
+run cancel-and-feed | Count=2 Confirm=FALSE Prior=FALSE Results=1
+
+spec CanvasDeletion.tla
+check PROPERTY Settles
+run save-progress | Count=1 Confirm=TRUE Prior=FALSE Results=0
+run reply-progress | Count=1 Confirm=TRUE Prior=TRUE Results=0
+run feed-progress | Count=2 Confirm=TRUE Prior=FALSE Results=2
+run cancel-progress | Count=1 Confirm=FALSE Prior=FALSE Results=0

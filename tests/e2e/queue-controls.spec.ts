@@ -316,8 +316,11 @@ test('다른 캔버스에서 제출 대기 중에도 현재 캔버스만 중단�
   })
   expect(created.ok()).toBe(true)
   await p.reload()
-  const switchTo = async (name: string) => {
+  const switchTo = async (name: string, submitting: boolean) => {
     await p.getByRole('button', { name: '캔버스 열기' }).click()
+    const remove = p.getByRole('button', { name: '캔버스 삭제' })
+    await expect(remove.last()).toBeDisabled()
+    await expect(remove.first()).toBeEnabled({ enabled: !submitting })
     await p.getByRole('dialog').getByRole('button', { name, exact: true }).click()
   }
   const runAll = p.getByRole('button', { name: '전체 실행', exact: true })
@@ -328,7 +331,7 @@ test('다른 캔버스에서 제출 대기 중에도 현재 캔버스만 중단�
   }
   await run()
   await expect(p.locator('.nl-phase.nl-choosing')).toBeVisible()
-  await switchTo(a.name)
+  await switchTo(a.name, false)
   let release!: () => void
   const gate = new Promise<void>((resolve) => {
     release = resolve
@@ -345,13 +348,13 @@ test('다른 캔버스에서 제출 대기 중에도 현재 캔버스만 중단�
   try {
     await run()
     await expect(p.locator('.stop')).toBeVisible()
-    await switchTo(b.name)
+    await switchTo(b.name, true)
     await p.locator('.stop').click()
     await expect(runAll).toBeVisible()
     // Canvas B already has its images, so the second run only needs a choice.
     await runAll.click()
     await expect(p.locator('.nl-phase.nl-choosing')).toBeVisible()
-    await switchTo(a.name)
+    await switchTo(a.name, true)
     await expect(p.locator('.stop')).toBeVisible()
   } finally {
     release()

@@ -1,0 +1,117 @@
+mutation leave the deleted ID active
+detects TypeOK
+only fresh-blank
+- IF switch THEN cs[1].id ELSE latest.active
++ latest.active
+
+mutation delete even when the user declined
+detects Selection
+only decline
+- /\ IF Confirm
++ /\ IF TRUE
+
+mutation filter out the active canvas instead of the clicked row
+detects Selection
+only keep-selection
+- LAMBDA c : c.id # target
++ LAMBDA c : c.id # latest.active
+
+mutation select the first canvas after deleting an inactive row
+detects Selection
+only keep-selection
+- IF switch THEN cs[1].id ELSE latest.active
++ cs[1].id
+
+mutation open the last survivor instead of the first
+detects Selection
+only first-survivor
+- IF switch THEN cs[1].id ELSE latest.active
++ IF switch THEN cs[Len(cs)].id ELSE latest.active
+
+mutation reuse the last canvas ID for the new blank
+detects Selection
+only fresh-blank
+- Canvas(Fresh, 0, 0)
++ Canvas(target, 0, 0)
+
+mutation copy the deleted graph into the fresh canvas
+detects Contents
+only fresh-blank
+- Canvas(Fresh, 0, 0)
++ Canvas(Fresh, target, 0)
+
+mutation leave redo entries from the deleted canvas
+detects History
+only first-survivor
+- redo' = IF switch THEN <<>> ELSE redo
++ redo' = redo
+
+mutation clear the active canvas history on any deletion
+detects History
+only keep-selection
+- undo' = IF switch THEN <<>> ELSE undo
+-              /\ redo' = IF switch THEN <<>> ELSE redo
++ undo' = <<>>
++              /\ redo' = <<>>
+
+mutation leave the inspector open across a canvas switch
+detects History
+only first-survivor
+- inspector' = IF switch THEN 0 ELSE inspector
++ inspector' = inspector
+
+mutation clear the pending deletion when an older PUT succeeds
+detects Saved
+only old-ack
+- dirty' = IF snapshot = dirty THEN None ELSE dirty
++ dirty' = None
+
+mutation replace the current workspace with the acknowledged snapshot
+detects Selection
+only old-ack
+- UNCHANGED <<choice, editor, db>>
++ latest' = snapshot /\ UNCHANGED <<choice, undo, redo, inspector, db>>
+
+mutation report a successful PUT before replacing the stored workspace head
+detects Saved
+only fresh-blank
+- head' = Header(w)
++ head' = head
+
+mutation skip deletion of orphaned document rows
+detects Contents
+only fresh-blank
+- rows' = Values(w.canvases)
++ rows' = Values(w.canvases) \cup {c \in rows : c.id \notin Values(head'.order)}
+
+mutation apply a result to every canvas with matching inputs
+detects Contents
+only delayed-feed
+- c.id = target /\ c.graph # 0 /\ n > 0
++ c.graph # 0 /\ n > 0
+
+mutation reconstruct a missing canvas when receiving a delayed patch
+detects Selection
+only delayed-feed
+- latest' = Merge(latest, n)
++ latest' = IF LastPatch(latest.cursor, n) > 0 /\ target \notin Values(Header(latest).order)
++             THEN Workspace(Append(latest.canvases, Canvas(target, target, n)), latest.active, n)
++             ELSE Merge(latest, n)
+
+mutation upsert the run snapshot after deletion
+detects Contents
+only missing-document
+- ELSE UNCHANGED <<rows, patches>>
++ ELSE /\ rows' = rows \cup {Canvas(target, target, posted')}
++           /\ patches' = patches \cup {posted'}
+
+mutation publish a change in the feed when the document no longer exists
+detects reach:Detached
+- IF target \in {c.id : c \in rows}
++ IF TRUE
+
+mutation omit the deletion autosave timer
+detects Settles
+only save-progress
+- sending = "idle" /\ dirty # None
++ sending = "idle" /\ dirty # None /\ ~clicked

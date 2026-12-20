@@ -198,6 +198,8 @@ Click the canvas name in the top bar to open **Manage canvases**. Choose **New c
 
 Search for a canvas or template by name. If two older canvases have the same name, search by their former project names. Renaming a canvas preserves those search terms.
 
+To delete a canvas, click its trash icon and confirm the name. Wait for any run on that canvas to finish or stop it first. You cannot undo deletion. Library images, run history, and saved versions remain available. Deleting the current canvas opens the first remaining canvas. Deleting the last one opens a blank canvas.
+
 Find a node by name or type with `⌘K` or `Ctrl+K`. In **Add node** and **Find node**, use `↑` and `↓` to move through matches, `Enter` to choose, and `Esc` to close.
 
 Hold Space and drag to pan. Pinch or scroll to zoom. Use **Auto arrange** in the bottom toolbar, or collapse individual nodes to save space.

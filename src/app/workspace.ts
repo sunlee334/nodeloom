@@ -3,7 +3,7 @@ import { api, ApiError, byId, msg } from '../api'
 import { t } from '../../shared/i18n'
 import { availableCanvasName, referencedAssets } from '../../shared/canvas'
 import { applyChange, mergeFeed, type RunFeed } from '../../shared/runtime'
-import { example } from '../canvas/graph'
+import { empty, example } from '../canvas/graph'
 import type { Workspace, Asset, Canvas, Graph, Status } from '../../shared/model'
 
 export async function load() {
@@ -149,11 +149,24 @@ export function useWorkspace(initial: Workspace) {
     to.current.push(now())
     edit({ nodes: previous.nodes, edges: previous.edges }, false)
   }
-  const switchTo = (id: string, add?: Canvas) => {
+  const resetHistory = () => {
     undo.current = []
     redo.current = []
+  }
+  const switchTo = (id: string, add?: Canvas) => {
+    resetHistory()
     const w = latest.current
     change({ ...w, active: id, canvases: add ? [...w.canvases, add] : w.canvases })
+  }
+  const removeCanvas = (id: string) => {
+    const w = latest.current
+    const canvases = w.canvases.filter((c) => c.id !== id)
+    if (canvases.length === w.canvases.length) return
+    if (!canvases.length) canvases.push(empty('', t('제목 없는 캔버스', 'Untitled canvas')))
+    const replacement = w.active === id ? canvases[0] : undefined
+    if (replacement) resetHistory()
+    change({ ...w, canvases, active: replacement?.id ?? w.active })
+    return replacement
   }
   async function saveCopy(imported: Canvas, signal: AbortSignal, onSaving: () => void) {
     while (sending.current || dirty.current || blocked.current) {
@@ -172,8 +185,7 @@ export function useWorkspace(initial: Workspace) {
     )
     try {
       const assets = await write
-      undo.current = []
-      redo.current = []
+      resetHistory()
       change(append(latest.current), !!dirty.current)
       return assets
     } catch (e) {
@@ -201,6 +213,7 @@ export function useWorkspace(initial: Workspace) {
     checkpoint,
     history,
     switchTo,
+    removeCanvas,
     saveCopy,
     undo,
     redo,

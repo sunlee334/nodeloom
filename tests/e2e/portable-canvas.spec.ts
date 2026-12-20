@@ -165,6 +165,7 @@ test('열기 창을 닫은 뒤 도착한 응답이 새 작업을 덮지 않는�
   await p.locator('input[accept=".nodeloom"]').setInputFiles(file)
   await ready
   await expect(p.getByRole('button', { name: '캔버스 다운로드' })).toBeDisabled()
+  await expect(p.getByRole('button', { name: '캔버스 삭제' })).toBeDisabled()
   await p.keyboard.press('Escape')
   await p.locator('.crumb').click()
   await p.getByRole('button', { name: '새 캔버스' }).click()

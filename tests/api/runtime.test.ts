@@ -184,6 +184,35 @@ test('edits and a more recent approval own the canvas and independent local bran
   assert.deepEqual((await api.json('workspace')).canvases, live.canvases)
 })
 
+test('a late result for a deleted canvas stays in history without changing a matching canvas', async (t) => {
+  const gate = latch()
+  const api = await setup(t, async () => {
+    await gate.promise
+    const bytes = await sharp({ create: { width: 16, height: 16, channels: 3, background: 'blue' } })
+      .png()
+      .toBuffer()
+    return { images: [bytes.toString('base64')] }
+  })
+  const original = scene([block('image', 'generate')])
+  const copy = { ...original, id: uuid() }
+  await api.save(original, copy)
+  const run = await api.start(original)
+  try {
+    await api.wait(run, 'running')
+    await api.save(copy)
+  } finally {
+    gate.resolve()
+  }
+  assert((await api.wait(run, 'success')).detached)
+  await api.save(copy)
+  const workspace: Workspace = await api.json('workspace')
+  assert.equal(workspace.active, copy.id)
+  assert.deepEqual(workspace.canvases, [copy])
+  const [recipe] = (await api.json('history')).recipes
+  assert.equal(recipe.job.canvas, original.id)
+  assert.equal(recipe.outputs.length, 1)
+})
+
 test('cancellation waits for a late dispatch without resuming descendants or losing history', async (t) => {
   const gate = latch()
   let calls = 0
