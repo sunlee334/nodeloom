@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="410" viewBox="0 0 1080 410" role="img" aria-labelledby="title desc">
+  <title id="title">위에서 본 맨발과 발 안쪽 윤곽</title>
+  <desc id="desc">가장 긴 발가락 끝부터 뒤꿈치까지의 길이와 발볼 너비를 잰다. 옆면에서는 발등 경사와 아치, 바닥에 닿는 뒤꿈치를 본다.</desc>
+  <rect width="1080" height="410" fill="#F0F6F6"/>
+  <g font-family="NanumGothic" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(6 0)">
+<path d="M190 112C193 91 178 60 194 46C215 31 231 50 230 69L231 92Q234 102 236 87L238 55C239 33 267 32 269 53L269 94Q269 105 273 97L275 70Q278 50 297 61Q306 66 304 85L303 110Q304 117 308 107L312 92Q318 75 332 85Q338 90 334 108L331 131Q332 136 335 129L340 117Q350 103 361 114Q367 122 360 138L352 176C348 201 326 239 319 280Q313 305 310 340C308 397 220 404 215 337Q211 301 213 261C215 222 190 205 184 159Q182 137 190 112Z" fill="#E0A689" stroke="#BA7864" stroke-width="2"/>
+<path d="M215 334Q218 385 266 381Q306 375 310 340Q312 286 342 209L319 240L295 293Q263 337 215 299Z" fill="#C9856D" stroke="none" stroke-width="2"/>
+<path d="M193 57Q205 44 221 52L222 73Q206 79 194 75ZM242 51Q254 43 264 51L263 65Q254 68 242 65ZM280 69Q290 62 299 72L298 84L280 83ZM316 91Q328 84 331 95L327 104L313 102ZM345 118Q353 112 359 120L355 129L343 127Z" fill="#F4C6B6" stroke="#B67D70" stroke-width="1.5"/>
+<path d="M196 90Q209 94 223 91M244 79L262 80M278 95L296 97M312 116L326 119M340 140L352 144M212 134Q251 210 245 278M255 113Q269 185 262 257M290 137Q279 213 277 273M325 159L287 262" fill="none" stroke="#BF7E68" stroke-width="2"/>
+<line x1="254" y1="38" x2="254" y2="384" stroke="#FFFFFF" stroke-width="2.6" stroke-dasharray="6 6"/>
+<line x1="136" y1="38" x2="136" y2="384" stroke="#B53623" stroke-width="2.8"/>
+<line x1="129" y1="38" x2="143" y2="38" stroke="#B53623" stroke-width="2.4"/>
+<line x1="129" y1="384" x2="143" y2="384" stroke="#B53623" stroke-width="2.4"/>
+<line x1="136" y1="38" x2="255" y2="38" stroke="#165F62" stroke-width="2.4" stroke-dasharray="6 6"/>
+<line x1="136" y1="384" x2="263" y2="384" stroke="#165F62" stroke-width="2.4" stroke-dasharray="6 6"/>
+<circle cx="254" cy="38" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<circle cx="263" cy="384" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="22" y="217" text-anchor="start" font-size="22" font-weight="bold" fill="#165F62">발 길이</text>
+<line x1="184" y1="153" x2="355" y2="153" stroke="#FFFFFF" stroke-width="2.8"/>
+<line x1="184" y1="145" x2="184" y2="161" stroke="#FFFFFF" stroke-width="2.4"/>
+<line x1="355" y1="145" x2="355" y2="161" stroke="#FFFFFF" stroke-width="2.4"/>
+<circle cx="184" cy="153" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<circle cx="355" cy="153" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<line x1="361" y1="153" x2="410" y2="153" stroke="#B53623" stroke-width="2.4"/>
+<text x="418" y="160" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">발볼</text>
+<path d="M298 62L391 62H454" fill="none" stroke="#B53623" stroke-width="2.4"/>
+<circle cx="298" cy="62" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="381" y="50" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">끝 배열</text>
+<path d="M283 264L372 289H472" fill="none" stroke="#B53623" stroke-width="2.4"/>
+<circle cx="283" cy="264" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="373" y="279" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">발등</text>
+<text x="19" y="38" text-anchor="start" font-size="22" font-weight="bold" fill="#165F62">위에서</text>
+</g>
+<line x1="523" y1="16" x2="523" y2="389" stroke="#ACBEC3" stroke-width="1.6"/>
+<g transform="translate(566 0)">
+<path d="M293 74H408C399 122 399 162 414 197C430 234 445 266 423 289C413 301 389 300 348 298C309 296 282 257 227 280Q184 299 141 299L43 299Q24 298 29 282Q33 273 50 272L97 265Q108 249 152 241C198 232 257 203 279 171C295 146 290 115 293 74Z" fill="#E0A689" stroke="#BA7864" stroke-width="2"/>
+<path d="M32 287Q134 294 173 282C250 249 263 249 337 277Q412 301 431 265Q436 301 392 298L348 298C314 296 281 256 227 280Q184 299 141 299H43Q31 299 32 287Z" fill="#C9856D" stroke="none" stroke-width="2"/>
+<path d="M32 279Q41 271 70 272L68 278L33 283Z" fill="#F4C6B6" stroke="none" stroke-width="2"/>
+<path d="M108 259Q117 269 114 280M309 179Q333 211 361 182M299 147L324 160" fill="none" stroke="#B97964" stroke-width="2.3"/>
+<line x1="12" y1="301" x2="487" y2="301" stroke="#4A6370" stroke-width="2.4"/>
+<path d="M214 217L135 148H46" fill="none" stroke="#B53623" stroke-width="2.4"/>
+<circle cx="214" cy="217" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="47" y="136" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">발등 경사</text>
+<path d="M258 273L221 342H119" fill="none" stroke="#B53623" stroke-width="2.4"/>
+<circle cx="258" cy="273" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="120" y="369" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">안쪽 아치</text>
+<path d="M386 300L387 342H481" fill="none" stroke="#B53623" stroke-width="2.4"/>
+<circle cx="386" cy="300" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="380" y="369" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">뒤꿈치</text>
+<text x="32" y="38" text-anchor="start" font-size="22" font-weight="bold" fill="#165F62">발 안쪽에서</text>
+</g>
+  </g>
+</svg>

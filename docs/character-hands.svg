@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="408" viewBox="0 0 1080 408" role="img" aria-labelledby="title desc">
+  <title id="title">편 손의 크기와 손가락 길이</title>
+  <desc id="desc">같은 손을 앞뒤로 본 모습. 중지 길이는 중지 시작선부터 손끝까지, 손바닥 길이는 손목 주름부터 중지 시작선까지 잰다.</desc>
+  <rect width="1080" height="408" fill="#F0F6F6"/>
+  <g font-family="NanumGothic" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(7 0)">
+<path d="M211 390L207 353C198 322 173 304 160 277L109 211C94 191 109 179 125 187C144 195 157 224 176 225C188 226 188 214 187 194L173 92C170 62 198 57 204 84L224 179Q229 189 232 174L229 57C229 27 260 26 262 54L270 176Q274 187 279 176L288 77C290 48 319 48 320 75L316 187Q317 201 325 195L345 123C353 100 376 108 374 128L356 229Q353 283 333 317L320 351L320 390Z" fill="#E0A689" stroke="#B87662" stroke-width="2"/>
+<path d="M113 205L179 274Q206 294 219 335L225 390H211L207 353L195 329L160 277L109 211Z" fill="#C9856D" stroke="none" stroke-width="2"/>
+<path d="M194 237Q227 243 245 313M204 230Q255 214 295 244M233 195Q264 222 348 215M215 348Q260 358 318 347M241 188L265 188M198 191L218 186M287 190L310 193M330 209L346 212" fill="none" stroke="#AB685B" stroke-width="2.4"/>
+<path d="M184 112L202 110M190 147L210 144M236 87H258M240 133H261M293 109L313 111M290 147L313 149M345 151L366 154M339 178L360 182M135 230L152 215" fill="none" stroke="#B87662" stroke-width="2"/>
+<line x1="412" y1="36" x2="412" y2="188" stroke="#B53623" stroke-width="2.8"/>
+<line x1="405" y1="36" x2="419" y2="36" stroke="#B53623" stroke-width="2.4"/>
+<line x1="405" y1="188" x2="419" y2="188" stroke="#B53623" stroke-width="2.4"/>
+<line x1="412" y1="188" x2="412" y2="352" stroke="#B53623" stroke-width="2.8"/>
+<line x1="405" y1="188" x2="419" y2="188" stroke="#B53623" stroke-width="2.4"/>
+<line x1="405" y1="352" x2="419" y2="352" stroke="#B53623" stroke-width="2.4"/>
+<line x1="248" y1="36" x2="413" y2="36" stroke="#165F62" stroke-width="2.4" stroke-dasharray="5 6"/>
+<line x1="253" y1="188" x2="412" y2="188" stroke="#165F62" stroke-width="2.4" stroke-dasharray="5 6"/>
+<line x1="261" y1="352" x2="412" y2="352" stroke="#165F62" stroke-width="2.4" stroke-dasharray="5 6"/>
+<circle cx="248" cy="36" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<circle cx="253" cy="188" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<circle cx="261" cy="352" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="429" y="105" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">중지</text>
+<text x="429" y="131" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">길이</text>
+<text x="429" y="258" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">손바닥</text>
+<text x="429" y="284" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">길이</text>
+<path d="M175 226L94 265H24" fill="none" stroke="#B53623" stroke-width="2.4"/>
+<circle cx="175" cy="226" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="24" y="293" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">엄지와 검지</text>
+<path d="M255 188L169 142H24" fill="none" stroke="#B53623" stroke-width="2.4"/>
+<text x="24" y="131" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">중지 시작선</text>
+<text x="24" y="38" text-anchor="start" font-size="22" font-weight="bold" fill="#165F62">손바닥</text>
+</g>
+<line x1="535" y1="19" x2="535" y2="390" stroke="#ACBEC3" stroke-width="1.6"/>
+<g transform="translate(544 0)">
+<g transform="translate(510 0) scale(-1 1)">
+<path d="M211 390L207 353C198 322 173 304 160 277L109 211C94 191 109 179 125 187C144 195 157 224 176 225C188 226 188 214 187 194L173 92C170 62 198 57 204 84L224 179Q229 189 232 174L229 57C229 27 260 26 262 54L270 176Q274 187 279 176L288 77C290 48 319 48 320 75L316 187Q317 201 325 195L345 123C353 100 376 108 374 128L356 229Q353 283 333 317L320 351L320 390Z" fill="#E0A689" stroke="#B87662" stroke-width="2"/>
+<path d="M113 205L179 274Q206 294 219 335L225 390H211L207 353L195 329L160 277L109 211Z" fill="#C9856D" stroke="none" stroke-width="2"/>
+<path d="M175 88C175 66 198 65 200 87L199 99Q190 104 179 101ZM233 58Q234 35 251 41Q260 44 258 70Q247 75 234 71ZM292 78Q292 60 306 62Q318 63 316 90Q304 96 290 88ZM348 124Q355 108 367 116L367 135L346 134ZM112 207Q98 191 118 190L129 197L120 211Z" fill="#F4C6B6" stroke="#B8796C" stroke-width="1.4"/>
+<path d="M187 145L208 141M240 129H261M290 148L313 150M339 179L356 183M192 151L205 149M244 134H257M295 154L308 155M343 186L353 188M230 224Q262 273 260 329M301 230L284 324M339 243Q312 292 303 328M191 231Q209 277 239 320" fill="none" stroke="#BC7763" stroke-width="2"/>
+</g>
+<line x1="206" y1="56" x2="350" y2="56" stroke="#165F62" stroke-width="2.4" stroke-dasharray="6 5"/>
+<line x1="321" y1="69" x2="424" y2="69" stroke="#B53623" stroke-width="2.4" stroke-dasharray="6 5"/>
+<circle cx="206" cy="56" r="5" fill="#165F62" stroke="#FFFFFF" stroke-width="2.2"/>
+<circle cx="321" cy="69" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<path d="M206 56L126 93H41" fill="none" stroke="#165F62" stroke-width="2.4"/>
+<text x="41" y="82" text-anchor="start" font-size="21" font-weight="bold" fill="#165F62">약지</text>
+<text x="383" y="58" text-anchor="start" font-size="21" font-weight="bold" fill="#B53623">검지</text>
+<line x1="159" y1="247" x2="320" y2="247" stroke="#164954" stroke-width="2.8"/>
+<line x1="159" y1="238" x2="159" y2="256" stroke="#164954" stroke-width="2.4"/>
+<line x1="320" y1="238" x2="320" y2="256" stroke="#164954" stroke-width="2.4"/>
+<line x1="159" y1="247" x2="42" y2="247" stroke="#165F62" stroke-width="2.4" stroke-dasharray="5 5"/>
+<text x="42" y="235" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">손바닥 폭</text>
+<path d="M306 142L400 143H475" fill="none" stroke="#B53623" stroke-width="2.4"/>
+<circle cx="306" cy="142" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="398" y="133" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">마디</text>
+<text x="40" y="38" text-anchor="start" font-size="22" font-weight="bold" fill="#165F62">손등</text>
+<text x="385" y="363" text-anchor="start" font-size="20" font-weight="bold" fill="#4A6370">같은 쪽 손</text>
+</g>
+  </g>
+</svg>

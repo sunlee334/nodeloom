@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 732" width="960" height="732" role="img" aria-labelledby="title desc">
+  <title id="title">같은 인물의 정면과 옆면 비율 비교</title>
+  <desc id="desc">운동복을 입은 가상 성인 캐릭터의 정면과 옆면. 머리 높이와 키는 각 인물의 원본에서 정한다. 정수리와 바닥선을 맞춘 뒤 어깨, 허리와 골반, 무릎 높이를 비교한다.</desc>
+  <defs>
+    <g id="front-half">
+      <path fill="#D5A489" d="M51 146 C62 168 67 190 77 214 C79 224 78 238 85 256 L103 313 L102 333 C102 339 105 342 107 334 L109 324 L114 347 Q119 355 122 344 L123 329 Q123 320 114 307 L103 236 Q100 222 96 214 L79 140 Z"/>
+      <path fill="#D5A489" d="M27 556 L28 577 L20 593 Q18 599 24 600 L48 600 Q55 600 51 593 L44 578 L43 557 Z"/>
+      <path fill="#1D384A" d="M0 230 L52 227 C58 252 68 265 68 290 C68 349 45 406 45 431 C43 452 53 472 51 493 L43 567 L26 567 C25 539 15 513 16 483 C16 460 21 452 18 429 C11 386 11 322 0 308 Z"/>
+      <path fill="#287471" d="M0 105 L25 96 Q38 101 57 104 C69 106 75 118 78 132 L85 156 L60 163 L54 145 Q56 163 49 183 Q40 210 50 226 L57 245 L0 245 Z"/>
+      <path d="M55 107 Q46 121 54 145 M57 154 L83 147" stroke="#8FC7B9" stroke-width="1.7" fill="none"/>
+      <path d="M64 279 Q61 320 46 379 M45 462 Q50 494 38 546" stroke="#5A7A89" stroke-width="1.5" fill="none"/>
+    </g>
+  </defs>
+  <rect width="960" height="732" fill="#F3F7F8"/>
+  <g font-family="NanumGothic, Apple SD Gothic Neo, sans-serif" font-size="19" fill="#233F4F">
+    <g transform="translate(0 64)">
+      <path d="M90 0 H808 M90 600 H808" stroke="#8299A4" stroke-width="2"/>
+      <path d="M90 0 V600 M83 0 H102 M83 80 H102 M83 600 H102" stroke="#69818C" stroke-width="2" fill="none"/>
+      <path d="M103 80 H321" stroke="#AAC0C8" stroke-width="1.4" stroke-dasharray="4 5"/>
+      <g text-anchor="end" fill="#44606C">
+        <text x="73" y="43">머리</text>
+        <text x="73" y="64">높이</text>
+        <text x="73" y="321">키</text>
+      </g>
+      <g transform="translate(305 0)">
+        <use xlink:href="#front-half"/>
+        <use xlink:href="#front-half" transform="scale(-1 1)"/>
+        <path d="M-18 65 L-17 87 Q-18 94 -27 96 Q0 123 27 96 Q18 94 17 87 L18 65" fill="#D5A489"/>
+        <path d="M-28 25 Q-28 52 -21 65 Q0 95 21 65 Q28 52 28 25 Z" fill="#DEAE92"/>
+        <path d="M-28 50 C-42 -17 43 -17 28 50 L22 26 Q7 21 3 14 Q-2 20 -21 26 Z" fill="#222834"/>
+        <path d="M-26 97 Q0 122 26 97" stroke="#8FC7B9" stroke-width="2" fill="none"/>
+        <path d="M0 121 V234" stroke="#8FC7B9" stroke-width="1.25" stroke-dasharray="5 7"/>
+      </g>
+      <g transform="translate(610 0)">
+        <path fill="#D5A489" d="M-14 555 L-16 578 Q-24 599 -13 600 L50 600 Q61 595 49 590 Q22 583 7 571 L6 556 Z"/>
+        <path fill="#1D384A" d="M-36 231 Q-76 278 -47 328 Q-27 365 -21 428 Q-19 443 -33 475 Q-37 494 -15 567 L7 567 C3 537 9 489 10 460 L17 435 C26 418 22 367 33 322 C39 296 38 276 28 231 Z"/>
+        <path fill="#287471" d="M-13 95 Q-31 109 -33 128 Q-35 166 -26 193 Q-19 217 -42 245 L35 245 Q32 228 29 210 L36 184 Q57 174 43 150 L30 124 Q25 111 10 96 Z"/>
+        <path fill="#D5A489" d="M-28 151 C-28 179 -23 197 -23 216 C-26 243 -11 269 -6 305 L-7 324 Q-8 331 -4 331 L0 320 L5 345 Q10 354 15 345 L16 328 Q15 318 5 304 L-1 234 L-3 212 L-1 153 Z"/>
+        <path fill="#216562" d="M-30 161 L1 161 Q7 124 -6 113 Q-30 103 -31 140 Z"/>
+        <path d="M-30 154 H1" stroke="#8FC7B9" stroke-width="1.8"/>
+        <path d="M-19 58 Q-7 78 -16 97 L7 108 Q17 108 21 103 Q9 96 13 79 L27 80 Q31 79 30 71 L33 65 L31 61 L36 58 L35 53 L42 52 Q44 50 35 40 L32 22 L-18 16 Z" fill="#DEAE92"/>
+        <path fill="#222834" d="M-13 75 Q-41 58 -33 24 C-25 -7 25 -8 33 24 Q24 25 16 20 L4 40 Q-3 36 -6 43 Q-8 57 2 56 Q1 63 -13 75"/>
+        <circle cx="-32" cy="62" r="15" fill="#222834"/>
+        <path d="M-41 307 Q-12 375 -11 430 M-13 464 Q-20 493 -7 548" stroke="#5A7A89" stroke-width="1.6" fill="none"/>
+      </g>
+      <path d="M372 111 H808 M346 211 H808 M372 286 H808 M350 434 H808" stroke="#A9422A" stroke-width="1.4" stroke-dasharray="7 6" fill="none"/>
+      <g fill="#B83721">
+        <circle cx="372" cy="111" r="4"/><circle cx="590" cy="111" r="4"/>
+        <circle cx="349" cy="211" r="4"/><circle cx="639" cy="211" r="4"/>
+        <circle cx="372" cy="286" r="4"/><circle cx="647" cy="286" r="4"/>
+        <circle cx="350" cy="434" r="4"/><circle cx="628" cy="434" r="4"/>
+      </g>
+      <text x="826" y="7">정수리</text>
+      <text x="826" y="118">어깨</text>
+      <text x="826" y="218">허리선</text>
+      <text x="826" y="293">골반</text>
+      <text x="826" y="441">무릎</text>
+      <text x="826" y="607">바닥</text>
+    </g>
+    <g text-anchor="middle" font-weight="bold" fill="#126469">
+      <text x="85" y="36">비교 기준</text>
+      <text x="305" y="36">정면</text>
+      <text x="610" y="36">옆면</text>
+      <text x="857" y="36">기준선</text>
+    </g>
+    <text x="480" y="707" text-anchor="middle" fill="#506973" font-size="18">각자의 정면 원본에서 정수리부터 턱끝까지를 한 단위로 봅니다.</text>
+  </g>
+</svg>

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="414" viewBox="0 0 1080 414" role="img" aria-labelledby="title desc">
+  <title id="title">무릎 위아래 길이와 각 부위의 최대 폭</title>
+  <desc id="desc">왼쪽 그림은 다리 안쪽의 시작, 무릎과 발목 중심 높이를 잰다. 오른쪽 그림은 한쪽 다리에서 허벅지와 종아리의 최대 폭을 비교하는 확대 예시다.</desc>
+  <rect width="1080" height="414" fill="#F0F6F6"/>
+  <g font-family="NanumGothic" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(0 0)">
+<path d="M217 344Q213 363 189 377Q182 390 196 391H240L244 345Z" fill="#E0A689" stroke="none" stroke-width="2"/>
+<path d="M199 32H280V92C267 109 271 146 253 190Q250 201 251 216C256 252 255 264 248 292L242 351H213C214 321 206 299 206 267Q206 243 205 218C205 178 183 134 183 91Q183 55 199 32Z" fill="#164954" stroke="none" stroke-width="2"/>
+<path d="M198 35Q193 96 219 167L219 213Q204 264 227 348L213 351Q212 302 205 264L205 218C205 178 183 134 183 91Q183 55 198 35" fill="#165F62" stroke="none" stroke-width="2"/>
+<path d="M205 207Q230 217 250 206M214 337H244" fill="none" stroke="#628F95" stroke-width="2"/>
+<g transform="translate(560 0) scale(-1 1)">
+<path d="M217 344Q213 363 189 377Q182 390 196 391H240L244 345Z" fill="#E0A689" stroke="none" stroke-width="2"/>
+<path d="M199 32H280V92C267 109 271 146 253 190Q250 201 251 216C256 252 255 264 248 292L242 351H213C214 321 206 299 206 267Q206 243 205 218C205 178 183 134 183 91Q183 55 199 32Z" fill="#164954" stroke="none" stroke-width="2"/>
+<path d="M198 35Q193 96 219 167L219 213Q204 264 227 348L213 351Q212 302 205 264L205 218C205 178 183 134 183 91Q183 55 198 35" fill="#165F62" stroke="none" stroke-width="2"/>
+<path d="M205 207Q230 217 250 206M214 337H244" fill="none" stroke="#628F95" stroke-width="2"/>
+</g>
+<path d="M193 48H367" fill="none" stroke="#5C9290" stroke-width="2.4"/>
+<line x1="107" y1="92" x2="395" y2="92" stroke="#4A6370" stroke-width="2.4" stroke-dasharray="5 5"/>
+<line x1="107" y1="218" x2="395" y2="218" stroke="#4A6370" stroke-width="2.4" stroke-dasharray="5 5"/>
+<line x1="107" y1="351" x2="395" y2="351" stroke="#4A6370" stroke-width="2.4" stroke-dasharray="5 5"/>
+<circle cx="280" cy="92" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<circle cx="228" cy="218" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<circle cx="228" cy="351" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<line x1="107" y1="92" x2="107" y2="218" stroke="#B53623" stroke-width="2.8"/>
+<line x1="100" y1="92" x2="114" y2="92" stroke="#B53623" stroke-width="2.4"/>
+<line x1="100" y1="218" x2="114" y2="218" stroke="#B53623" stroke-width="2.4"/>
+<line x1="107" y1="218" x2="107" y2="351" stroke="#B53623" stroke-width="2.8"/>
+<line x1="100" y1="218" x2="114" y2="218" stroke="#B53623" stroke-width="2.4"/>
+<line x1="100" y1="351" x2="114" y2="351" stroke="#B53623" stroke-width="2.4"/>
+<circle cx="107" cy="92" r="16.5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="107" y="99" text-anchor="middle" font-size="20" font-weight="bold" fill="#FFFFFF">A</text>
+<circle cx="107" cy="218" r="16.5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="107" y="225" text-anchor="middle" font-size="20" font-weight="bold" fill="#FFFFFF">B</text>
+<circle cx="107" cy="351" r="16.5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="107" y="358" text-anchor="middle" font-size="20" font-weight="bold" fill="#FFFFFF">C</text>
+<text x="93" y="161" text-anchor="end" font-size="21" font-weight="bold" fill="#165F62">위 길이</text>
+<text x="93" y="290" text-anchor="end" font-size="21" font-weight="bold" fill="#165F62">아래 길이</text>
+<text x="407" y="83" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">안쪽이</text>
+<text x="407" y="109" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">갈라진 높이</text>
+<text x="407" y="225" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">무릎 중심</text>
+<text x="407" y="358" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">발목 중심</text>
+<text x="21" y="36" text-anchor="start" font-size="22" font-weight="bold" fill="#165F62">정면  ·  길이</text>
+</g>
+<line x1="548" y1="21" x2="548" y2="392" stroke="#ACBEC3" stroke-width="1.6"/>
+<g transform="translate(555 0)">
+<path d="M165 341L205 345L203 371Q204 389 192 391H161Q147 391 149 375Z" fill="#E0A689" stroke="none" stroke-width="2"/>
+<path d="M167 32H238C263 96 238 147 222 186Q215 203 212 218C211 237 217 249 215 264Q212 297 200 351H160Q159 317 150 285Q143 256 153 219C152 190 114 151 115 100Q116 58 138 32Z" fill="#317E79" stroke="none" stroke-width="2"/>
+<path d="M148 32Q128 99 146 144Q162 183 165 216Q149 254 176 351H160Q159 317 150 285Q143 256 153 219C152 190 114 151 115 100Q116 58 138 32Z" fill="#165F62" stroke="none" stroke-width="2"/>
+<path d="M154 209Q178 229 213 210M162 341H201M123 66Q176 78 245 66" fill="none" stroke="#A1CBC4" stroke-width="2.2"/>
+<line x1="116" y1="99" x2="248" y2="99" stroke="#FFFFFF" stroke-width="2.8"/>
+<line x1="116" y1="91" x2="116" y2="107" stroke="#FFFFFF" stroke-width="2.4"/>
+<line x1="248" y1="91" x2="248" y2="107" stroke="#FFFFFF" stroke-width="2.4"/>
+<circle cx="116" cy="99" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<circle cx="248" cy="99" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<line x1="147" y1="259" x2="215" y2="259" stroke="#FFFFFF" stroke-width="2.8"/>
+<line x1="147" y1="251" x2="147" y2="267" stroke="#FFFFFF" stroke-width="2.4"/>
+<line x1="215" y1="251" x2="215" y2="267" stroke="#FFFFFF" stroke-width="2.4"/>
+<circle cx="147" cy="259" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<circle cx="215" cy="259" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<line x1="253" y1="99" x2="316" y2="99" stroke="#B53623" stroke-width="2.4"/>
+<text x="326" y="106" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">허벅지 최대 폭</text>
+<line x1="224" y1="259" x2="316" y2="259" stroke="#B53623" stroke-width="2.4"/>
+<text x="326" y="266" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">종아리 최대 폭</text>
+<line x1="214" y1="218" x2="307" y2="218" stroke="#165F62" stroke-width="2.4" stroke-dasharray="6 5"/>
+<line x1="295" y1="218" x2="295" y2="259" stroke="#B53623" stroke-width="2.8"/>
+<line x1="288" y1="218" x2="302" y2="218" stroke="#B53623" stroke-width="2.4"/>
+<line x1="288" y1="259" x2="302" y2="259" stroke="#B53623" stroke-width="2.4"/>
+<path d="M295 237L331 194H473" fill="none" stroke="#B53623" stroke-width="2.4"/>
+<text x="329" y="182" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">무릎 아래 거리</text>
+<path d="M200 345L268 345H306" fill="none" stroke="#B53623" stroke-width="2.4"/>
+<circle cx="200" cy="345" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="317" y="352" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">발목으로 좁아짐</text>
+<text x="269" y="36" text-anchor="start" font-size="22" font-weight="bold" fill="#165F62">정면  ·  폭과 위치</text>
+</g>
+  </g>
+</svg>

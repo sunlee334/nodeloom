@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="376" viewBox="0 0 1080 376" role="img" aria-labelledby="title desc">
+  <title id="title">상의 위로 보이는 가슴의 윤곽</title>
+  <desc id="desc">첫 칸의 가로선은 중심 간격과 전체 폭이다. 나머지 두 칸은 쇄골과 허리 높이를 맞춘 서로 다른 곡선 예시다.</desc>
+  <rect width="1080" height="376" fill="#F0F6F6"/>
+  <g font-family="NanumGothic" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(6 0)">
+<path d="M141 52H207L210 75Q211 84 231 89L275 101Q298 104 305 138L327 295L291 301L264 191L248 315H100L85 191L57 301L21 295L43 138Q50 104 73 101L120 89Q138 84 138 75Z" fill="#E0A689" stroke="none" stroke-width="2"/>
+<path d="M138 61Q160 72 207 59L208 69Q165 90 138 79Z" fill="#C9856D" stroke="none" stroke-width="2"/>
+<path d="M84 99L126 87Q174 144 222 87L264 99Q252 131 275 168Q282 192 270 215C255 244 253 281 258 318H90C95 281 93 244 78 215Q66 192 73 168Q96 131 84 99Z" fill="#317E79" stroke="none" stroke-width="2"/>
+<path d="M84 99 Q113 150 98 204Q86 217 102 246L121 318H90Q97 251 78 215Q66 192 73 168Q96 131 84 99ZM264 99 Q235 150 250 204Q262 217 246 246L227 318H258Q251 251 270 215Q282 192 275 168Q252 131 264 99Z" fill="#165F62" stroke="none" stroke-width="2"/>
+<path d="M122 89Q174 154 226 89" fill="none" stroke="#A1CBC4" stroke-width="3"/>
+<path d="M94 267Q174 281 254 267" fill="none" stroke="#86BCB4" stroke-width="2"/>
+<line x1="70" y1="201" x2="278" y2="201" stroke="#FFFFFF" stroke-width="2.8"/>
+<line x1="70" y1="193" x2="70" y2="209" stroke="#FFFFFF" stroke-width="2.4"/>
+<line x1="278" y1="193" x2="278" y2="209" stroke="#FFFFFF" stroke-width="2.4"/>
+<circle cx="70" cy="201" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<circle cx="278" cy="201" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<line x1="130" y1="164" x2="218" y2="164" stroke="#FFFFFF" stroke-width="2.8"/>
+<line x1="130" y1="157" x2="130" y2="171" stroke="#FFFFFF" stroke-width="2.4"/>
+<line x1="218" y1="157" x2="218" y2="171" stroke="#FFFFFF" stroke-width="2.4"/>
+<circle cx="130" cy="164" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<circle cx="218" cy="164" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="174" y="32" text-anchor="middle" font-size="22" font-weight="bold" fill="#165F62">정면  ·  폭과 간격</text>
+<text x="174" y="354" text-anchor="middle" font-size="21" font-weight="normal" fill="#153443">중심 간격과 전체 폭</text>
+</g>
+<line x1="360" y1="20" x2="360" y2="357" stroke="#ACBEC3" stroke-width="1.5"/>
+<g transform="translate(362 0)">
+<path d="M118 52H189Q175 100 206 126L126 168L81 113Q91 84 110 77Z" fill="#E0A689" stroke="none" stroke-width="2"/>
+<path d="M85 101L124 83Q146 102 185 93L206 126C211 139 259 135 259 180C259 216 222 231 206 257Q191 282 200 318H65Q83 275 65 211Q47 137 85 101Z" fill="#317E79" stroke="none" stroke-width="2"/>
+<path d="M133 121Q160 140 142 196L141 318H60L54 173Q53 105 105 105Q122 106 133 121" fill="#164954" stroke="none" stroke-width="2"/>
+<path d="M61 181Q101 195 145 180" fill="none" stroke="#5E9F9C" stroke-width="3"/>
+<path d="M126 88Q150 107 187 98" fill="none" stroke="#A1CBC4" stroke-width="3"/>
+<path d="M145 273L197 268" fill="none" stroke="#86BCB4" stroke-width="2"/>
+<line x1="191" y1="126" x2="191" y2="302" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="6 8"/>
+<line x1="35" y1="180" x2="303" y2="180" stroke="#4A6370" stroke-width="1.8" stroke-dasharray="6 6"/>
+<path d="M206 126C211 139 259 135 259 180C259 216 222 231 206 257" fill="none" stroke="#B53623" stroke-width="4"/>
+<circle cx="259" cy="180" r="6" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<line x1="267" y1="180" x2="282" y2="180" stroke="#B53623" stroke-width="2.4"/>
+<text x="287" y="186" text-anchor="start" font-size="20" font-weight="bold" fill="#B53623">정점</text>
+<text x="178" y="32" text-anchor="middle" font-size="22" font-weight="bold" fill="#165F62">옆면 1  ·  위쪽 볼륨</text>
+<text x="178" y="354" text-anchor="middle" font-size="21" font-weight="normal" fill="#153443">위에서부터 둥근 윗선</text>
+</g>
+<line x1="720" y1="20" x2="720" y2="357" stroke="#ACBEC3" stroke-width="1.5"/>
+<g transform="translate(722 0)">
+<path d="M118 52H189Q175 100 206 126L126 168L81 113Q91 84 110 77Z" fill="#E0A689" stroke="none" stroke-width="2"/>
+<path d="M85 101L124 83Q146 102 185 93L206 126C210 139 259 178 259 213C259 245 225 251 206 257Q191 282 200 318H65Q83 275 65 211Q47 137 85 101Z" fill="#317E79" stroke="none" stroke-width="2"/>
+<path d="M133 121Q160 140 142 196L141 318H60L54 173Q53 105 105 105Q122 106 133 121" fill="#164954" stroke="none" stroke-width="2"/>
+<path d="M61 181Q101 195 145 180" fill="none" stroke="#5E9F9C" stroke-width="3"/>
+<path d="M126 88Q150 107 187 98" fill="none" stroke="#A1CBC4" stroke-width="3"/>
+<path d="M145 273L197 268" fill="none" stroke="#86BCB4" stroke-width="2"/>
+<line x1="191" y1="126" x2="191" y2="302" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="6 8"/>
+<line x1="35" y1="180" x2="303" y2="180" stroke="#4A6370" stroke-width="1.8" stroke-dasharray="6 6"/>
+<path d="M206 126C210 139 259 178 259 213C259 245 225 251 206 257" fill="none" stroke="#B53623" stroke-width="4"/>
+<circle cx="259" cy="213" r="6" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<line x1="267" y1="213" x2="282" y2="213" stroke="#B53623" stroke-width="2.4"/>
+<text x="287" y="219" text-anchor="start" font-size="20" font-weight="bold" fill="#B53623">정점</text>
+<text x="178" y="32" text-anchor="middle" font-size="22" font-weight="bold" fill="#165F62">옆면 2  ·  아래쪽 볼륨</text>
+<text x="178" y="354" text-anchor="middle" font-size="21" font-weight="normal" fill="#153443">완만하게 내려오는 윗선</text>
+</g>
+  </g>
+</svg>

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="482" viewBox="0 0 1000 482" role="img" aria-labelledby="title desc">
+  <title id="title">검수용 그림 · 기준 사진에서 달라진 특징 비교</title>
+  <desc id="desc">기준과 비교해 눈 확대, 턱끝 축소, 코끝 높이 변화, 입술 두께 증가, 피부결 소실, 좌우 차이 소실, 연령감 변화가 일어난 일곱 가지 예시.</desc>
+  <rect width="1000" height="482" fill="#F1F6F7"/>
+  <rect x="558" width="442" height="482" fill="#FCF1EC"/>
+  <rect width="1000" height="48" fill="#193849"/>
+  <g font-family="NanumGothic, Apple SD Gothic Neo, sans-serif" font-size="20" fill="#1C384A">
+    <g fill="#FFFFFF" font-weight="bold"><text x="23" y="31">검수 부위</text><text x="160" y="31">원본 예시 · 비교할 특징</text><text x="587" y="31">변형 예시 · 달라진 특징</text></g>
+    <g transform="translate(0 79)">
+      <text x="23" y="7" fill="#135F61" font-weight="bold">눈 크기</text>
+      <g transform="translate(220 0)"><g transform="scale(1)"><path d="M-30 -1 Q-8 -18 16 -7L30 -2 Q7 15 -17 6Z" fill="#FFF9F0" stroke="#402F2B" stroke-width="2.6"/><circle cx="0" cy="-1" r="8.3" fill="#50372C"/><circle cx="-2" cy="-4" r="2.3" fill="white"/></g></g>
+      <text x="311" y="7">기준 눈꺼풀 높이</text>
+      <g transform="translate(646 0)"><g transform="scale(1.7)"><path d="M-30 -1 Q-8 -18 16 -7L30 -2 Q7 15 -17 6Z" fill="#FFF9F0" stroke="#402F2B" stroke-width="2.6"/><circle cx="0" cy="-1" r="8.3" fill="#50372C"/><circle cx="-2" cy="-4" r="2.3" fill="white"/></g></g>
+      <text x="738" y="7">눈이 과하게 커짐</text>
+      <path d="M0 31H1000" stroke="#CBDBE0" stroke-width="1.3"/>
+    </g>
+    <g transform="translate(0 141)">
+      <text x="23" y="7" fill="#135F61" font-weight="bold">턱선</text>
+      <g transform="translate(220 0)"><path d="M-46 -19 Q-38 11 -20 14 Q0 21 20 14 Q38 11 46 -19" fill="#E6B79F" stroke="#814B38" stroke-width="2.5"/><path d="M-14 -5Q0 0 14 -5" fill="none" stroke="#AF5350" stroke-width="3"/></g>
+      <text x="311" y="7">기준 턱끝의 폭</text>
+      <g transform="translate(646 0)"><path d="M-46 -19 Q-35 3 -5 22 Q0 25 5 22 Q35 3 46 -19" fill="#E6B79F" stroke="#814B38" stroke-width="2.5"/><path d="M-14 -5Q0 0 14 -5" fill="none" stroke="#AF5350" stroke-width="3"/></g>
+      <text x="738" y="7">턱끝이 좁아짐</text>
+      <path d="M0 31H1000" stroke="#CBDBE0" stroke-width="1.3"/>
+    </g>
+    <g transform="translate(0 203)">
+      <text x="23" y="7" fill="#135F61" font-weight="bold">코</text>
+      <g transform="translate(220 0)"><path d="M-37 -24H1Q3 -13 21 4Q26 10 7 12 L9 23H-37" fill="#E6B79F" stroke="#925C4B" stroke-width="2.3"/><path d="M-5 9 Q3 5 10 8" stroke="#734330" stroke-width="2.3" fill="none"/></g>
+      <text x="311" y="7">원래 코끝의 각도</text>
+      <g transform="translate(646 0)"><path d="M-37 -24H9Q25 -13 37 -9Q40 4 7 12 L9 23H-37" fill="#E6B79F" stroke="#925C4B" stroke-width="2.3"/><path d="M-5 9 Q3 5 10 8" stroke="#734330" stroke-width="2.3" fill="none"/></g>
+      <text x="738" y="7">콧대와 코끝이 들림</text>
+      <path d="M0 31H1000" stroke="#CBDBE0" stroke-width="1.3"/>
+    </g>
+    <g transform="translate(0 265)">
+      <text x="23" y="7" fill="#135F61" font-weight="bold">입술</text>
+      <g transform="translate(220 0)"><g transform="scale(1 1)"><path d="M-41 0 Q-14 -16 0 -7Q14 -16 41 0Q0 30 -41 0Z" fill="#B15D58" /><path d="M-40 0Q0 3 40 0" stroke="#6B3936" stroke-width="1.9" fill="none"/></g></g>
+      <text x="311" y="7">원래 입술의 두께</text>
+      <g transform="translate(646 0)"><g transform="scale(1 1.7)"><path d="M-41 0 Q-14 -16 0 -7Q14 -16 41 0Q0 30 -41 0Z" fill="#B15D58" /><path d="M-40 0Q0 3 40 0" stroke="#6B3936" stroke-width="1.9" fill="none"/></g></g>
+      <text x="738" y="7">위아래가 모두 두꺼워짐</text>
+      <path d="M0 31H1000" stroke="#CBDBE0" stroke-width="1.3"/>
+    </g>
+    <g transform="translate(0 327)">
+      <text x="23" y="7" fill="#135F61" font-weight="bold">피부결</text>
+      <g transform="translate(220 0)"><rect x="-60" y="-21" width="120" height="42" rx="11" fill="#DFAD95"/><circle cx="-44" cy="-7" r="1.1" fill="#B87562"/><circle cx="-31" cy="13" r="1.4" fill="#B87562"/><circle cx="-26" cy="-2" r="1.1" fill="#B87562"/><circle cx="-10" cy="-7" r="1.4" fill="#B87562"/><circle cx="-14" cy="8" r="1.1" fill="#B87562"/><circle cx="-40" cy="4" r="1.4" fill="#B87562"/><circle cx="1" cy="-9" r="1.1" fill="#B87562"/><circle cx="10" cy="12" r="1.4" fill="#B87562"/><circle cx="21" cy="2" r="1.1" fill="#B87562"/><circle cx="34" cy="-9" r="1.4" fill="#B87562"/><circle cx="41" cy="8" r="1.1" fill="#B87562"/><circle cx="4" cy="3" r="1.4" fill="#B87562"/><circle cx="19" cy="-8" r="1.1" fill="#B87562"/><circle cx="-29" cy="-14" r="1.4" fill="#B87562"/><circle cx="-3" cy="15" r="1.1" fill="#B87562"/><circle cx="28" cy="11" r="1.4" fill="#B87562"/></g>
+      <text x="311" y="7">부분적인 모공과 결</text>
+      <g transform="translate(646 0)"><rect x="-60" y="-21" width="120" height="42" rx="11" fill="#DFAD95"/><ellipse cx="8" cy="-6" rx="29" ry="8" fill="#F9E2D5"/></g>
+      <text x="738" y="7">균일한 표면과 광택</text>
+      <path d="M0 31H1000" stroke="#CBDBE0" stroke-width="1.3"/>
+    </g>
+    <g transform="translate(0 389)">
+      <text x="23" y="7" fill="#135F61" font-weight="bold">좌우 차이</text>
+      <g transform="translate(220 0)"><path d="M-65 -18 Q-48 -26 -12 -17M65 -11Q48 -19 12 -10" stroke="#4F352C" stroke-width="5" fill="none"/><g transform="translate(-38 7)"><g transform="scale(0.74)"><path d="M-30 -1 Q-8 -18 16 -7L30 -2 Q7 15 -17 6Z" fill="#FFF9F0" stroke="#402F2B" stroke-width="2.6"/><circle cx="0" cy="-1" r="8.3" fill="#50372C"/><circle cx="-2" cy="-4" r="2.3" fill="white"/></g></g><g transform="translate(38 7)"><g transform="scale(0.74)"><path d="M-30 -1 Q-8 -18 16 -7L30 -2 Q7 15 -17 6Z" fill="#FFF9F0" stroke="#402F2B" stroke-width="2.6"/><circle cx="0" cy="-1" r="8.3" fill="#50372C"/><circle cx="-2" cy="-4" r="2.3" fill="white"/></g></g></g>
+      <text x="311" y="7">눈썹의 높이 차이</text>
+      <g transform="translate(646 0)"><path d="M-65 -11 Q-48 -19 -12 -10M65 -11Q48 -19 12 -10" stroke="#4F352C" stroke-width="5" fill="none"/><g transform="translate(-38 7)"><g transform="scale(0.74)"><path d="M-30 -1 Q-8 -18 16 -7L30 -2 Q7 15 -17 6Z" fill="#FFF9F0" stroke="#402F2B" stroke-width="2.6"/><circle cx="0" cy="-1" r="8.3" fill="#50372C"/><circle cx="-2" cy="-4" r="2.3" fill="white"/></g></g><g transform="translate(38 7)"><g transform="scale(0.74)"><path d="M-30 -1 Q-8 -18 16 -7L30 -2 Q7 15 -17 6Z" fill="#FFF9F0" stroke="#402F2B" stroke-width="2.6"/><circle cx="0" cy="-1" r="8.3" fill="#50372C"/><circle cx="-2" cy="-4" r="2.3" fill="white"/></g></g></g>
+      <text x="738" y="7">양쪽 높이가 같아짐</text>
+      <path d="M0 31H1000" stroke="#CBDBE0" stroke-width="1.3"/>
+    </g>
+    <g transform="translate(0 451)">
+      <text x="23" y="7" fill="#135F61" font-weight="bold">연령감</text>
+      <g transform="translate(220 0)"><g transform="scale(1)"><path d="M-30 -1 Q-8 -18 16 -7L30 -2 Q7 15 -17 6Z" fill="#FFF9F0" stroke="#402F2B" stroke-width="2.6"/><circle cx="0" cy="-1" r="8.3" fill="#50372C"/><circle cx="-2" cy="-4" r="2.3" fill="white"/></g><path d="M-15 12Q2 17 16 11" fill="none" stroke="#9B6B5D" stroke-width="1.5"/></g>
+      <text x="311" y="7">옅은 눈 밑 선</text>
+      <g transform="translate(646 0)"><g transform="scale(1)"><path d="M-30 -1 Q-8 -18 16 -7L30 -2 Q7 15 -17 6Z" fill="#FFF9F0" stroke="#402F2B" stroke-width="2.6"/><circle cx="0" cy="-1" r="8.3" fill="#50372C"/><circle cx="-2" cy="-4" r="2.3" fill="white"/></g><path d="M-19 11Q0 19 19 10M-18 16Q4 25 20 14 M23 3L41 9 M23 6L35 16 M23 -5L40 -9" stroke="#976152" stroke-width="1.7" fill="none"/></g>
+      <text x="738" y="7">없던 주름이 깊어짐</text>
+      <path d="M0 31H1000" stroke="#CBDBE0" stroke-width="1.3"/>
+    </g>
+  </g>
+</svg>

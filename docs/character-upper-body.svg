@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="490" viewBox="0 0 1000 490" role="img" aria-labelledby="title desc">
+  <title id="title">상반신의 정면과 옆면을 비교할 위치</title>
+  <desc id="desc">정면에서는 머리 크기와 눈높이를 확인한다. 어깨 폭과 쇄골 기울기를 보고 옆면에서 턱밑, 목, 가슴과 허리의 깊이를 비교한다.</desc>
+  <rect width="1000" height="490" fill="#F1F6F7"/>
+  <path d="M33 445H967 M500 28V465" stroke="#BBCFD3" stroke-width="1.5" fill="none"/>
+  <g transform="translate(270 32)">
+    <path fill="#282A33" d="M-62 99C-105 -37 96 -36 64 98Q53 153 25 158L-18 155Q-59 138 -62 99Z"/>
+    <path fill="#C68C73" d="M-30 126L-32 174Q-34 188 -59 198L-80 222L0 290L80 222L59 198Q33 188 32 174L30 126Z"/>
+    <path fill="#D8A58C" d="M-32 169Q-30 183 0 184Q32 182 32 169L33 177Q40 194 76 205L55 254H-55L-76 205Q-41 194 -33 177Z"/>
+    <path fill="#C68C73" d="M-61 75Q-80 64 -69 99Q-63 114 -55 108M61 75Q80 64 69 99Q63 114 55 108"/>
+    <path fill="#E1B099" d="M-60 74Q-59 36 -47 27Q-16 31 2 19Q22 31 46 31Q63 45 60 86L53 116Q50 135 19 155Q0 168 -19 155Q-50 135 -53 116Z"/>
+    <path fill="#47322E" d="M-48 66Q-32 54 -12 65L-12 69Q-32 61 -48 66M48 70Q33 58 12 69L12 73Q31 65 48 70"/>
+    <path fill="#FFF7EE" stroke="#684638" stroke-width="1.8" d="M-44 81Q-32 71 -15 83Q-29 90 -44 81M44 81Q32 71 15 83Q29 90 44 81"/>
+    <circle cx="-30" cy="81" r="4.8" fill="#382A27"/><circle cx="30" cy="81" r="4.8" fill="#382A27"/>
+    <path d="M-4 85L-8 105Q-1 110 7 106 M-33 205L-4 214M33 205L4 214" fill="none" stroke="#AD715D" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M-21 124L-5 120L0 122L5 120L21 124Q2 140 -21 124" fill="#A85F5B"/>
+    <path d="M-20 124Q0 127 20 124" fill="none" stroke="#82453D" stroke-width="1.5"/>
+    <path fill="#236968" d="M-170 413L-160 267Q-155 223 -113 217L-59 198Q0 274 59 198L113 217Q155 223 160 267L170 413Z"/>
+    <path fill="#194F55" d="M-170 413L-160 267Q-154 228 -120 218Q-94 262 -112 326L-95 413ZM170 413L160 267Q154 228 120 218Q94 262 112 326L95 413Z"/>
+    <path fill="none" stroke="#83B8B1" stroke-width="2.4" d="M-67 201Q0 286 67 201 M0 244V409" stroke-dasharray="6 5"/>
+  </g>
+  <g transform="translate(695 32)">
+    <path fill="#C98D75" d="M-31 109Q-18 167 -48 195L-10 243L47 203Q15 177 28 139Z"/>
+    <path fill="#DCAA90" d="M-15 124Q-19 172 -28 199L12 225L47 205Q20 185 27 146Z"/>
+    <path fill="#E1B099" d="M-37 66Q-28 -1 44 25L62 52L61 79L82 103Q85 109 67 111L67 118L71 122L67 126L68 130L63 135Q70 159 51 160Q9 159 -23 123Z"/>
+    <path d="M-28 148Q-69 115 -68 70C-70 -6 22 -27 60 40Q27 47 4 32L-4 79Q-24 66 -22 91Q-21 108 -7 108Q-15 128 -28 148" fill="#282A33"/>
+    <circle cx="-62" cy="124" r="32" fill="#282A33"/>
+    <path d="M27 67Q43 55 57 65Q46 61 28 71 M34 80L53 77L47 87Z" fill="#47322E"/>
+    <path d="M49 123L66 117L70 122L67 126L68 130Q58 132 49 123" fill="#A85F5B"/>
+    <path d="M-46 192Q-100 220 -96 304L-78 413H70L86 348Q123 333 100 295L47 202C42 218 -19 200 -46 192Z" fill="#236968"/>
+    <path d="M-72 413L-76 274C-74 207 0 202 -2 279L-7 413Z" fill="#194F55"/>
+    <path d="M-48 199Q27 225 48 210 M-61 252L-29 399" fill="none" stroke="#83B8B1" stroke-width="2.5" stroke-dasharray="6 5"/>
+  </g>
+  <g fill="none" stroke="#B93C26" stroke-width="1.7">
+    <path d="M199 38V18H342V38 M199 18L165 48H149 M320 113H420 M235 179H211V219H235 M211 199H144 M243 239L189 229H144 M131 276V260H409V276 M131 265H109 M751 191L818 179H853 M724 214L817 242H853 M639 232L600 188H549 M796 348H854 M764 426H854"/>
+  </g>
+  <g fill="#BE4026">
+    <circle cx="243" cy="239" r="4"/><circle cx="751" cy="191" r="4"/><circle cx="724" cy="214" r="4"/>
+    <circle cx="639" cy="232" r="4"/><circle cx="796" cy="348" r="4"/><circle cx="764" cy="426" r="4"/>
+  </g>
+  <g fill="#203C4B" font-family="NanumGothic, Apple SD Gothic Neo, sans-serif" font-size="20">
+    <text x="61" y="55">머리 폭</text><text x="354" y="102">눈높이</text>
+    <text x="48" y="205">목 길이</text><text x="48" y="235">쇄골</text><text x="17" y="272">어깨너비</text>
+    <text x="535" y="174">뒷목</text><text x="869" y="186">턱밑</text><text x="869" y="249">목 옆선</text>
+    <text x="869" y="355">가슴 옆선</text><text x="869" y="433">허리선</text>
+    <g fill="#145D60" font-weight="bold" text-anchor="middle"><text x="270" y="476">정면 · 너비와 높이</text><text x="695" y="476">옆면 · 깊이와 기울기</text></g>
+  </g>
+</svg>

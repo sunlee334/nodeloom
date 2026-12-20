@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="408" viewBox="0 0 1080 408" role="img" aria-labelledby="title desc">
+  <title id="title">팔을 굽히기 전과 후의 비교점</title>
+  <desc id="desc">A는 어깨 끝, B는 팔꿈치 중심, C는 손목 중심이다. 위팔을 같은 위치에 둔 채 아래팔을 들어 올린 옆면 예시다.</desc>
+  <rect width="1080" height="408" fill="#F0F6F6"/>
+  <g font-family="NanumGothic" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(20 0)">
+<path d="M156 27H196L193 60L205 81L141 62L154 48Z" fill="#E0A689" stroke="none" stroke-width="2"/>
+<path d="M134 60Q162 56 193 64C205 100 270 129 235 170Q212 194 222 221Q232 252 244 288L116 298Q133 259 134 211C137 165 97 99 134 60" fill="#317E79" stroke="none" stroke-width="2"/>
+<path d="M133 204Q150 244 117 299H157Q176 218 156 166Z" fill="#165F62" stroke="none" stroke-width="2"/>
+<path d="M117 269Q172 263 240 264C260 299 241 361 243 385H108C91 325 93 309 117 269" fill="#164954" stroke="none" stroke-width="2"/>
+<path d="M115 281Q174 275 245 276" fill="none" stroke="#85A9A7" stroke-width="2"/>
+<path d="M154 76Q181 54 199 88C211 118 194 155 203 195L211 223C230 271 206 301 216 346Q225 367 222 385H192L188 347Q184 306 172 266L163 224Q154 183 149 160C140 124 135 98 154 76" fill="#E0A689" stroke="none" stroke-width="2"/>
+<path d="M154 76Q144 134 166 182Q164 204 177 228L178 255Q198 304 195 352L199 385H192L188 347Q184 306 172 266L163 224Q154 183 149 160C140 124 135 98 154 76" fill="#C9856D" stroke="none" stroke-width="2"/>
+<line x1="22" y1="207" x2="313" y2="207" stroke="#153443" stroke-width="1.7" stroke-dasharray="6 6"/>
+<text x="22" y="196" text-anchor="start" font-size="20" font-weight="normal" fill="#4A6370">허리선</text>
+<line x1="174" y1="87" x2="186" y2="225" stroke="#FFFFFF" stroke-width="4"/>
+<line x1="186" y1="225" x2="202" y2="346" stroke="#FFFFFF" stroke-width="4"/>
+<line x1="191" y1="87" x2="297" y2="87" stroke="#B53623" stroke-width="2.4"/>
+<line x1="202" y1="225" x2="297" y2="225" stroke="#B53623" stroke-width="2.4"/>
+<line x1="218" y1="346" x2="297" y2="346" stroke="#B53623" stroke-width="2.4"/>
+<line x1="291" y1="87" x2="291" y2="225" stroke="#B53623" stroke-width="2.8"/>
+<line x1="284" y1="87" x2="298" y2="87" stroke="#B53623" stroke-width="2.4"/>
+<line x1="284" y1="225" x2="298" y2="225" stroke="#B53623" stroke-width="2.4"/>
+<line x1="291" y1="225" x2="291" y2="346" stroke="#B53623" stroke-width="2.8"/>
+<line x1="284" y1="225" x2="298" y2="225" stroke="#B53623" stroke-width="2.4"/>
+<line x1="284" y1="346" x2="298" y2="346" stroke="#B53623" stroke-width="2.4"/>
+<circle cx="174" cy="87" r="16.5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="174" y="94" text-anchor="middle" font-size="20" font-weight="bold" fill="#FFFFFF">A</text>
+<circle cx="186" cy="225" r="16.5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="186" y="232" text-anchor="middle" font-size="20" font-weight="bold" fill="#FFFFFF">B</text>
+<circle cx="202" cy="346" r="16.5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="202" y="353" text-anchor="middle" font-size="20" font-weight="bold" fill="#FFFFFF">C</text>
+<text x="312" y="93" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">어깨 끝</text>
+<text x="312" y="232" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">팔꿈치 중심</text>
+<text x="312" y="353" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">손목 중심</text>
+<text x="312" y="161" text-anchor="start" font-size="22" font-weight="bold" fill="#165F62">위팔</text>
+<text x="312" y="295" text-anchor="start" font-size="22" font-weight="bold" fill="#165F62">아래팔</text>
+<text x="309" y="39" text-anchor="start" font-size="22" font-weight="bold" fill="#165F62">팔을 내렸을 때</text>
+</g>
+<line x1="532" y1="21" x2="532" y2="384" stroke="#ACBEC3" stroke-width="1.5"/>
+<g transform="translate(577 0)">
+<path d="M156 27H196L193 60L205 81L141 62L154 48Z" fill="#E0A689" stroke="none" stroke-width="2"/>
+<path d="M134 60Q162 56 193 64C205 100 270 129 235 170Q212 194 222 221Q232 252 244 288L116 298Q133 259 134 211C137 165 97 99 134 60" fill="#317E79" stroke="none" stroke-width="2"/>
+<path d="M133 204Q150 244 117 299H157Q176 218 156 166Z" fill="#165F62" stroke="none" stroke-width="2"/>
+<path d="M117 269Q172 263 240 264C260 299 241 361 243 385H108C91 325 93 309 117 269" fill="#164954" stroke="none" stroke-width="2"/>
+<path d="M115 281Q174 275 245 276" fill="none" stroke="#85A9A7" stroke-width="2"/>
+<path d="M154 76Q181 54 199 88C210 120 193 155 205 198C229 193 250 196 279 203Q313 211 314 206L348 203Q383 201 404 208Q415 215 408 220L368 220L392 231Q397 238 387 238L339 237L307 236Q273 241 237 248L181 251C156 249 159 230 155 206Q146 157 141 130Q136 95 154 76" fill="#E0A689" stroke="none" stroke-width="2"/>
+<path d="M154 76Q143 146 172 206Q173 235 200 239L309 228L334 231L387 238L339 237L307 236Q273 241 237 248L181 251C156 249 159 230 155 206Q146 157 141 130Q136 95 154 76" fill="#C9856D" stroke="none" stroke-width="2"/>
+<path d="M154 76Q136 95 141 130Q146 157 155 206" fill="none" stroke="#B53623" stroke-width="4"/>
+<line x1="174" y1="87" x2="185" y2="224" stroke="#FFFFFF" stroke-width="4"/>
+<line x1="185" y1="224" x2="307" y2="222" stroke="#FFFFFF" stroke-width="4"/>
+<path d="M199 201L208 201L208 222" fill="none" stroke="#165F62" stroke-width="2.5"/>
+<circle cx="174" cy="87" r="16.5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="174" y="94" text-anchor="middle" font-size="20" font-weight="bold" fill="#FFFFFF">A</text>
+<circle cx="185" cy="224" r="16.5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="185" y="231" text-anchor="middle" font-size="20" font-weight="bold" fill="#FFFFFF">B</text>
+<circle cx="307" cy="222" r="16.5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="307" y="229" text-anchor="middle" font-size="20" font-weight="bold" fill="#FFFFFF">C</text>
+<path d="M143 132L88 98H14" fill="none" stroke="#B53623" stroke-width="2.4"/>
+<circle cx="143" cy="132" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="14" y="85" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">위팔 뒤쪽</text>
+<path d="M207 196L269 144H385" fill="none" stroke="#B53623" stroke-width="2.4"/>
+<circle cx="207" cy="196" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="269" y="132" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">안쪽 접힘</text>
+<path d="M187 248L272 296H428" fill="none" stroke="#B53623" stroke-width="2.4"/>
+<circle cx="187" cy="248" r="5" fill="#B53623" stroke="#FFFFFF" stroke-width="2.2"/>
+<text x="272" y="324" text-anchor="start" font-size="21" font-weight="normal" fill="#153443">팔꿈치 끝</text>
+<text x="261" y="39" text-anchor="start" font-size="22" font-weight="bold" fill="#165F62">팔을 굽혔을 때</text>
+</g>
+  </g>
+</svg>
