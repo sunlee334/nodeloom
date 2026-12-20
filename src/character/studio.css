@@ -307,6 +307,23 @@
 .character-count button {
   min-width: 40px;
 }
+.character-intro {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.character-intro ol {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: #c3c0cc;
+  font-size: 13px;
+}
+.character-intro li + li {
+  margin-top: 6px;
+}
+.character-intro li::marker {
+  color: #cebcff;
+}
 .character-heading {
   margin: 16px 0 8px;
   border-top: 1px solid var(--line);
@@ -326,6 +343,27 @@
 .character-filters select,
 .character-photos select {
   max-width: 49%;
+}
+.character-topic {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.character-topic p {
+  flex: 1 1 210px;
+  margin: 0;
+  color: #c3c0cc;
+}
+.character-topic button {
+  background: #373241;
+  color: #dacbff;
+  font-size: 12px;
+}
+.character-studio .character-filter-note {
+  margin-top: 8px;
+  color: #dfd5ff;
 }
 .character-guides {
   margin-top: 10px;
@@ -411,6 +449,13 @@
   }
 }
 @media (max-width: 480px) {
+  .character-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .character-filters select {
+    max-width: 100%;
+  }
   .character-modes button {
     flex-direction: column;
     gap: 4px;

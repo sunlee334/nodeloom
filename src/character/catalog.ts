@@ -9,29 +9,61 @@ export type GuideItem = {
 }
 
 export const defaultGuideIds: string[] = ['F00', 'L45', 'B00', 'J01', 'J02', 'J03']
+export const bodyGuideIds = [
+  'J01',
+  'J02',
+  'J03',
+  'J04',
+  'J05',
+  'J06',
+  'J07',
+  'J08',
+  'J09',
+  'J10',
+  'J11',
+  'J12',
+]
 
 type Template = [id: string, titleKo: string, titleEn: string, textKo: string, textEn: string]
+type Format = { ratio: GuideItem['ratio']; instruction: string }
 
-function section(group: string, ratio: '2:3' | '3:2', templates: Template[]): GuideItem[] {
-  const format =
-    ratio === '2:3'
-      ? t('이 인물의 사실적인 사진 한 장을 만든다.', 'Make a single realistic photograph of this subject.')
-      : t(
-          '이 인물의 실사 비교 사진을 한 장에 나란히 배치한다. 지정한 변화 외에는 조명과 촬영 조건을 맞춘다.',
-          'Arrange realistic photos of this subject side by side on one sheet. Match lighting and camera settings except where specified.',
-        )
+function section(group: string, { ratio, instruction }: Format, templates: Template[]): GuideItem[] {
   return templates.map(([id, titleKo, titleEn, textKo, textEn]) => ({
     id,
     group,
     title: t(titleKo, titleEn),
-    text: format + ' ' + t(textKo, textEn),
+    text: instruction + ' ' + t(textKo, textEn),
     ratio,
   }))
 }
 
 export function guideCatalog(): GuideItem[] {
+  const portrait: Format = {
+    ratio: '2:3',
+    instruction: t(
+      '이 인물의 사실적인 사진 한 장을 만든다.',
+      'Make a single realistic photograph of this subject.',
+    ),
+  }
+  const landscape: Format = { ...portrait, ratio: '3:2' }
+  const sheet: Format = {
+    ratio: '3:2',
+    instruction: t(
+      '이 인물의 실사 비교 사진을 한 장에 나란히 배치한다. 지정한 변화 외에는 조명과 촬영 조건을 맞춘다.',
+      'Arrange realistic photos of this subject side by side on one sheet. Match lighting and camera settings except where specified.',
+    ),
+  }
+  const diagram: Format = {
+    ratio: '3:2',
+    instruction: t(
+      '이 인물의 신체 비율을 글자와 숫자 없이 한 장의 도해로 그린다.',
+      'Draw one body proportion diagram of this subject without labels or numbers.',
+    ),
+  }
+  const proportions = t('신체 검수 · J 치수와 비율', 'Body review · J Measurements and proportions')
+  const poses = t('전신 원본 · K 방향과 동작', 'Full body · K Angles and poses')
   return [
-    ...section(t('원본 · 기준 얼굴과 일상', 'Originals · Face and daily life'), '2:3', [
+    ...section(t('원본 · 기준 얼굴과 일상', 'Originals · Face and daily life'), portrait, [
       [
         'F00',
         '정면 기준',
@@ -68,7 +100,7 @@ export function guideCatalog(): GuideItem[] {
         'Catch a slight turn toward a conversation partner, with the eyes and cheeks reacting in the same instant.',
       ],
     ]),
-    ...section(t('원본 · 좌우 각도와 높이', 'Originals · Angles and height'), '2:3', [
+    ...section(t('원본 · 좌우 각도와 높이', 'Originals · Angles and height'), portrait, [
       [
         'L90',
         '왼쪽 옆얼굴',
@@ -126,7 +158,7 @@ export function guideCatalog(): GuideItem[] {
         'Tuck the chin slightly in a front view. Show the visible upper lids and where the underside of the jaw meets the neck.',
       ],
     ]),
-    ...section(t('원본 · 시선과 표정', 'Originals · Gaze and expression'), '2:3', [
+    ...section(t('원본 · 시선과 표정', 'Originals · Gaze and expression'), portrait, [
       [
         'GL',
         '시선 왼쪽',
@@ -177,7 +209,7 @@ export function guideCatalog(): GuideItem[] {
         'Show a brief, mild surprise as the brows rise slightly and the lips part.',
       ],
     ]),
-    ...section(t('원본 · 헤어라인과 양쪽 귀', 'Originals · Hairline and ears'), '2:3', [
+    ...section(t('원본 · 헤어라인과 양쪽 귀', 'Originals · Hairline and ears'), portrait, [
       [
         'H00',
         '헤어라인 정면',
@@ -214,7 +246,7 @@ export function guideCatalog(): GuideItem[] {
         'Frame the right ear in close profile. Show the inner folds and the attachment of the lobe.',
       ],
     ]),
-    ...section(t('원본 · 목선과 어깨', 'Originals · Neck and shoulders'), '2:3', [
+    ...section(t('원본 · 목선과 어깨', 'Originals · Neck and shoulders'), portrait, [
       [
         'B00',
         '상반신 정면',
@@ -237,7 +269,7 @@ export function guideCatalog(): GuideItem[] {
         'Stand at a three-quarter angle in plain clothing, right shoulder closest. Frame crown to waist to show shoulder slope and torso depth.',
       ],
     ]),
-    ...section(t('원본 · 입체감과 조명', 'Originals · Form and light'), '2:3', [
+    ...section(t('원본 · 입체감과 조명', 'Originals · Form and light'), portrait, [
       [
         'V01',
         '왼쪽 사광',
@@ -281,7 +313,14 @@ export function guideCatalog(): GuideItem[] {
         'Place the afternoon sun behind the subject. Keep a sunlit rim on the hair and soft reflected light on the eyes and cheeks.',
       ],
     ]),
-    ...section(t('얼굴 가이드 · A 인물 정체성', 'Face · A Identity'), '3:2', [
+    ...section(t('얼굴 가이드 · A 인물 정체성', 'Face · A Identity'), sheet, [
+      [
+        'A00',
+        '인물 요약',
+        'Character overview',
+        '왼쪽에 정면 얼굴을 크게 담고 오른쪽에 같은 불투명한 기본복 차림의 전신 정면, 옆면과 뒷면을 놓는다. 세 전신의 정수리와 맨발이 닿는 바닥선을 맞춘다. 정해지지 않은 치수는 추정하지 않는다.',
+        'Place a large front portrait on the left. On the right, align front, side and rear views in the same plain opaque outfit from crown to bare feet. Do not infer missing measurements.',
+      ],
       [
         'A01',
         '동일 인물 고정 특징',
@@ -298,10 +337,10 @@ export function guideCatalog(): GuideItem[] {
       ],
       [
         'A03',
-        '얼굴 점',
-        'Facial marks',
-        '정면과 좌우 볼 확대 컷에서 원본에 확인되는 점만 같은 위치에 보인다. 없는 점은 추가하지 않는다.',
-        'Pair a front view with crops of both cheeks. Keep only marks visible in the reference, in their original positions.',
+        '얼굴 점과 주근깨 분포',
+        'Facial marks and freckles',
+        '정면과 양쪽 볼, 콧등 확대 컷에서 원본에 보이는 점과 주근깨만 같은 위치에 둔다. 크기와 간격, 밀도 차이를 유지하고 새로 추가하지 않는다.',
+        'Pair a front view with crops of both cheeks and the bridge of the nose. Keep only the marks and freckles visible in the reference. Preserve their positions, sizes, spacing and density.',
       ],
       [
         'A04',
@@ -325,7 +364,7 @@ export function guideCatalog(): GuideItem[] {
         'Compare the usual look and a minimally styled front portrait. Retain natural skin texture, hairline and eye shape without retouching.',
       ],
     ]),
-    ...section(t('얼굴 가이드 · B 골격과 비율', 'Face · B Structure and proportions'), '3:2', [
+    ...section(t('얼굴 가이드 · B 골격과 비율', 'Face · B Structure and proportions'), sheet, [
       [
         'B01',
         '정면 얼굴 비율',
@@ -383,7 +422,7 @@ export function guideCatalog(): GuideItem[] {
         'Compare the width and curve from the jaw below the ear to the tip of the chin in front, profile and chin-up views.',
       ],
     ]),
-    ...section(t('얼굴 가이드 · C 눈·코·귀와 입매', 'Face · C Eyes, nose, ears and mouth'), '3:2', [
+    ...section(t('얼굴 가이드 · C 눈·코·귀와 입매', 'Face · C Eyes, nose, ears and mouth'), sheet, [
       [
         'C01',
         '눈매와 시선',
@@ -441,7 +480,7 @@ export function guideCatalog(): GuideItem[] {
         'Compare slightly parted lips and a broad smile. Show tooth spacing and the gum line only where naturally visible.',
       ],
     ]),
-    ...section(t('얼굴 가이드 · C 미간·인중과 세부 구조', 'Face · C Fine details'), '3:2', [
+    ...section(t('얼굴 가이드 · C 미간·인중과 세부 구조', 'Face · C Fine details'), sheet, [
       [
         'C09',
         '미간과 콧등의 시작점',
@@ -499,7 +538,7 @@ export function guideCatalog(): GuideItem[] {
         'Show both ears in diffuse light. Compare the subtle color of the thin rim with the thicker lobe.',
       ],
     ]),
-    ...section(t('얼굴 가이드 · D 피부와 색상', 'Face · D Skin and color'), '3:2', [
+    ...section(t('얼굴 가이드 · D 피부와 색상', 'Face · D Skin and color'), sheet, [
       [
         'D01',
         '얼굴 특징 색상표',
@@ -557,7 +596,7 @@ export function guideCatalog(): GuideItem[] {
         'Compare the ear rims and nostrils under front light and gentle backlight. Show subtle translucency only in thinner areas.',
       ],
     ]),
-    ...section(t('얼굴 가이드 · E 머리·목선과 신체', 'Face · E Hair, neck and body'), '3:2', [
+    ...section(t('얼굴 가이드 · E 머리·목선과 신체', 'Face · E Hair, neck and body'), sheet, [
       [
         'E01',
         '헤어라인과 이마',
@@ -594,7 +633,7 @@ export function guideCatalog(): GuideItem[] {
         'Enlarge the forehead, area in front of the ears and nape to show where fine strands touch the skin and cast narrow shadows.',
       ],
     ]),
-    ...section(t('장면 가이드 · F 표정과 움직임', 'Scenes · F Expression and movement'), '3:2', [
+    ...section(t('장면 가이드 · F 표정과 움직임', 'Scenes · F Expression and movement'), sheet, [
       [
         'F01',
         '표정별 얼굴',
@@ -645,7 +684,7 @@ export function guideCatalog(): GuideItem[] {
         'Show the corners of the mouth, cheeks and lower lids responding in sequence as a suppressed smile breaks through.',
       ],
     ]),
-    ...section(t('장면 가이드 · F 호흡과 일상 동작', 'Scenes · F Breathing and daily gestures'), '3:2', [
+    ...section(t('장면 가이드 · F 호흡과 일상 동작', 'Scenes · F Breathing and daily gestures'), sheet, [
       [
         'F08',
         '호흡에 따른 얼굴 변화',
@@ -696,7 +735,7 @@ export function guideCatalog(): GuideItem[] {
         'Show a candid sequence of reading, looking up and meeting a conversation partner’s gaze.',
       ],
     ]),
-    ...section(t('장면 가이드 · G 카메라와 구도', 'Scenes · G Camera and framing'), '3:2', [
+    ...section(t('장면 가이드 · G 카메라와 구도', 'Scenes · G Camera and framing'), sheet, [
       [
         'G01',
         '각도별 얼굴',
@@ -740,7 +779,7 @@ export function guideCatalog(): GuideItem[] {
         'Compare the jawline and neck folds when sitting upright and leaning forward.',
       ],
     ]),
-    ...section(t('장면 가이드 · G 환경과 스마트폰', 'Scenes · G Environment and phones'), '3:2', [
+    ...section(t('장면 가이드 · G 환경과 스마트폰', 'Scenes · G Environment and phones'), sheet, [
       [
         'G07',
         '주변 환경에 따른 피부색',
@@ -784,7 +823,7 @@ export function guideCatalog(): GuideItem[] {
         'Compare a still shot and a walking shot under mixed indoor light. Keep subtle motion blur in the moving frame.',
       ],
     ]),
-    ...section(t('장면 가이드 · H 메이크업과 가림', 'Scenes · H Makeup and occlusion'), '3:2', [
+    ...section(t('장면 가이드 · H 메이크업과 가림', 'Scenes · H Makeup and occlusion'), sheet, [
       [
         'H01',
         '메이크업 단계별 얼굴',
@@ -807,7 +846,7 @@ export function guideCatalog(): GuideItem[] {
         'Pair an open view with one partially covered by hair or a hand. Show the overlap and preserve the visible eye shape.',
       ],
     ]),
-    ...section(t('장면 가이드 · 비교 사진 세부와 촬영', 'Scenes · Detail and camera comparisons'), '3:2', [
+    ...section(t('장면 가이드 · 비교 사진 세부와 촬영', 'Scenes · Detail and camera comparisons'), sheet, [
       [
         'M01',
         '미간과 눈썹',
@@ -861,71 +900,71 @@ export function guideCatalog(): GuideItem[] {
         'M08',
         '머리와 피부의 경계',
         'Hair and skin boundary',
-        '관자놀이와 귀 앞의 머리카락을 넘기기 전후로 잔머리와 피부 경계를 확대한다.',
-        'Enlarge the hair and skin boundary at the temple and ear before and after tucking hair back.',
+        '나무 그늘에서 머리카락을 귀 뒤로 넘기기 전후로 관자놀이와 귀 앞의 잔머리와 피부 경계를 확대한다.',
+        'In the shade of a tree, enlarge the hair and skin boundary at the temple and ear before and after tucking hair back.',
       ],
       [
         'M09',
         '호흡과 운동',
         'Breath and exercise',
-        '가벼운 운동 전후의 콧방울과 입술, 목 주변을 나란히 보여 호흡 변화를 담는다.',
-        'Compare breathing around the nostrils, lips and neck before and after light exercise.',
+        '가볍게 달리기 직전과 직후의 콧방울과 입술, 목 주변을 나란히 보여 호흡 변화를 담는다.',
+        'Compare breathing around the nostrils, lips and neck just before and after a light jog.',
       ],
       [
         'M10',
         '시선과 초점',
         'Gaze and focus',
-        '가까운 손끝에서 먼 곳으로 초점을 옮길 때 홍채의 위치와 눈꺼풀 높이를 비교한다.',
-        'Compare iris position and lid height as focus shifts from a nearby fingertip to the distance.',
+        '휴대폰 화면에 닿은 손끝을 내려다보다 먼 곳으로 초점을 옮길 때 홍채의 위치와 눈꺼풀 높이를 비교한다.',
+        'Compare iris position and lid height as the subject looks down at a fingertip touching a phone screen, then focuses on a distant point.',
       ],
       [
         'M11',
         '표정이 이어지는 순간',
         'Between expressions',
-        '말하다가 웃음이 번지는 순간을 입술과 볼, 눈가가 함께 보이는 연속 컷으로 담는다.',
-        'Show lips, cheeks and eyes together as speech gives way to a smile.',
+        '대화 중 반응하기 직전부터 웃음이 번질 때까지 눈썹과 미간, 볼, 입술이 함께 보이는 연속 컷을 담는다.',
+        'Show a sequence from just before a reaction in conversation to the start of a smile. Include the brows, brow gap, cheeks and lips.',
       ],
       [
         'M12',
         '시간대와 피로',
         'Time and fatigue',
-        '아침과 하루를 마친 뒤를 같은 조명 아래 비교해 눈가와 입가의 힘이 달라지는 모습만 담는다.',
-        'Match morning and end-of-day light to isolate changes in tension around eyes and mouth.',
+        '아침에 잠에서 깬 직후와 하루를 마친 뒤를 같은 조명 아래 비교해 눈가와 입가의 힘이 달라지는 모습을 담는다.',
+        'Match the light just after waking and at the end of the day to isolate changes in tension around the eyes and mouth.',
       ],
       [
         'M13',
         '기온과 습도',
         'Temperature and humidity',
-        '서늘하고 건조한 곳과 따뜻하고 습한 곳에서 볼의 혈색과 피부 표면의 광택을 비교한다.',
-        'Compare cheek color and skin sheen in cool dry air and warm humid air.',
+        '춥고 건조한 실외와 따뜻하고 습한 실내에서 볼과 코끝, 귓불의 혈색과 피부 광택을 비교한다.',
+        'Compare skin color and sheen on the cheeks, nose tip and earlobes in cold dry air outdoors and warm humid air indoors.',
       ],
       [
         'M14',
         '압박과 접촉',
         'Pressure and contact',
-        '안경을 쓰기 전과 벗은 직후 콧등과 귀 위의 접촉 부위를 확대한다.',
-        'Enlarge contact areas on the nose and above the ears before wearing glasses and just after removing them.',
+        '첫 줄은 손에 볼을 기대기 전과 기댄 순간, 손을 뗀 직후를 비교한다. 둘째 줄은 안경을 쓰기 전과 쓴 순간, 벗은 직후의 콧등과 귀 위를 확대한다. 닿은 부분만 자연스럽게 눌렸다 돌아오게 한다.',
+        'In the top row, compare the cheek before, during and just after leaning on a hand. Below, zoom in on the nose bridge and above the ears before, during and just after wearing glasses. Show compression and recovery only at the points of contact.',
       ],
       [
         'M15',
         '일상 순간',
         'Everyday moments',
-        '컵을 들고 한 모금 마셨다가 내리는 동안 손과 입술의 접촉과 가림을 보인다.',
-        'Show how the cup and hand cover the lips as the subject lifts the cup, sips and lowers it.',
+        '창가에서 책을 읽다가 컵을 들어 한 모금 마시고 내려놓는 모습을 순서대로 담는다. 책에서 컵으로 옮겨 가는 시선과 손가락의 위치, 컵이 입술에 닿고 입매를 가리는 순간을 비교한다.',
+        'Show the subject reading by a window, lifting a cup, taking a sip and setting it down. Compare the shift of gaze from page to cup, finger placement and the moment the cup touches and covers the lips.',
       ],
       [
         'M16',
         '스마트폰 촬영',
         'Phone photography',
-        '스마트폰을 손에 들고 가까이 찍은 정면과 거리를 둔 정면에서 코와 귀의 원근을 비교한다.',
-        'Compare nose and ear perspective in close and more distant front-facing phone shots.',
+        '공원에서 스마트폰을 들고 가까이 찍은 셀카와 팔을 뻗어 찍은 셀카에서 코와 귀의 원근을 비교한다.',
+        'Compare nose and ear perspective in two park selfies, one close to the face and one at arm’s length.',
       ],
       [
         'M17',
         '생활 촬영의 흔적',
         'Candid camera effects',
-        '같은 순간을 선명한 컷과 손떨림이 조금 있는 컷으로 비교해 눈과 머리카락 가장자리의 차이를 보인다.',
-        'Compare sharp and slightly shaken views of the same moment at the eyes and hair edges.',
+        '카페 창가의 자연광과 실내 조명이 섞이는 자리에서 선명한 컷과 손떨림이 조금 있는 컷을 비교한다. 눈과 머리카락 가장자리의 차이를 보인다.',
+        'Mix window light with indoor lighting in a café. Compare the eyes and hair edges in sharp and slightly shaken views of the same moment.',
       ],
       [
         'M18',
@@ -949,7 +988,7 @@ export function guideCatalog(): GuideItem[] {
         'Compare the mouth and shoulders during relaxed morning breathing and a long exhale at day’s end.',
       ],
     ]),
-    ...section(t('검수 가이드 · I 동일 인물 확인', 'Review · I Identity checks'), '3:2', [
+    ...section(t('검수 가이드 · I 동일 인물 확인', 'Review · I Identity checks'), sheet, [
       [
         'I01',
         '좌우와 각도 검수',
@@ -1007,7 +1046,7 @@ export function guideCatalog(): GuideItem[] {
         'Compare a front view, its monochrome version and a return to color. Keep cheekbone and jaw widths consistent without color cues.',
       ],
     ]),
-    ...section(t('신체 가이드 · J 전신', 'Body · J Full length'), '2:3', [
+    ...section(t('신체 가이드 · J 전신', 'Body · J Full length'), portrait, [
       [
         'J01',
         '전신 정면',
@@ -1030,7 +1069,7 @@ export function guideCatalog(): GuideItem[] {
         'Face directly away in the same opaque outfit. Match the front camera height and distance. Include the back of the head, shoulders, waist, knees and bare feet on the floor.',
       ],
     ]),
-    ...section(t('신체 가이드 · J 체형과 움직임', 'Body · J Build and movement'), '3:2', [
+    ...section(t('신체 가이드 · J 체형과 움직임', 'Body · J Build and movement'), sheet, [
       [
         'J04',
         '방향별 전신 비율',
@@ -1093,6 +1132,154 @@ export function guideCatalog(): GuideItem[] {
         'Stride and balance',
         '불투명한 기본복 차림으로 서 있다 한 걸음 내딛는 전신을 옆에서 담아 골반과 무릎의 이동, 발의 바닥 접촉을 보인다.',
         'Show clothed full-length side views at rest and taking a step. Follow the pelvis, knees and contact of each foot with the floor.',
+      ],
+    ]),
+    ...section(proportions, diagram, [
+      [
+        'J00',
+        '신체 치수',
+        'Body measurements',
+        '불투명한 기본복을 입고 맨발로 선 정면에 바닥선을 긋는다. 바닥에서 정수리까지의 키, 다리 안쪽이 만나는 지점까지의 인심, 옆 허리까지의 아웃심, 배꼽 중심의 높이를 서로 다른 색의 선으로 구분한다. 옆 허리와 배꼽의 위치가 모두 확인되면 두 지점을 함께 확대한다. 고정 프롬프트에 지정한 치수만 비율에 반영한다. 사진에서 수치를 추정하거나 옷의 허리선을 기준으로 삼지 않는다.',
+        'Draw a floor line beneath a barefoot front view in plain opaque clothing. Use distinct colors for heights from the floor to the crown, crotch (inseam), natural side waist (outseam) and navel. Add a waist detail if both waist and navel positions are known. Base proportions only on measurements supplied in the fixed prompt. Never estimate them from a photo or use the waistband as the waist.',
+      ],
+    ]),
+    ...section(proportions, sheet, [
+      [
+        'J01C',
+        '정면 비율',
+        'Front proportions',
+        '불투명한 기본복과 맨발 차림의 정면 전신 옆에 같은 사진에서 자른 목과 양어깨, 허리와 손목 확대 컷을 둔다. 어깨 경사와 팔꿈치가 허리선에 오는 높이, 무릎에서 발목까지의 윤곽을 비교한다.',
+        'Place a barefoot full front view in plain opaque clothing beside crops of the neck and shoulders, waist and wrists from that view. Compare shoulder slope, elbow height relative to the waist and the knee-to-ankle outline.',
+      ],
+      [
+        'J02C',
+        '옆면 비율',
+        'Side proportions',
+        '불투명한 기본복과 맨발 차림의 옆면 전신 옆에 같은 사진의 턱과 목, 팔꿈치와 허리 확대 컷을 둔다. 턱과 목이 이루는 각도, 등이 허리로 들어가는 지점과 뒤꿈치 위치를 대조한다.',
+        'Place a barefoot full profile in plain opaque clothing beside matching crops of the chin and neck, elbow and waist. Check the chin-to-neck angle, the inward curve of the lower back and heel placement.',
+      ],
+      [
+        'J03C',
+        '후면 비율',
+        'Rear proportions',
+        '불투명한 기본복과 맨발 차림의 뒤쪽 전신 옆에 목덜미와 어깨, 허리와 팔꿈치를 각각 확대한다. 양어깨의 기울기와 팔과 허리 사이의 간격, 무릎 뒤부터 발목까지의 선을 대조한다.',
+        'Pair a full rear view in plain opaque clothing and bare feet with crops of the nape and shoulders, waist and elbows. Compare shoulder slope, the gaps between arms and waist, and the lines from the backs of the knees to the ankles.',
+      ],
+      [
+        'J04C',
+        '방향별 비율',
+        'Proportions across angles',
+        '같은 불투명한 기본복으로 정면, 양쪽 사선, 옆면과 뒷면 전신을 같은 크기로 놓는다. 맨발이 닿는 바닥선을 맞추고 어깨, 허리, 무릎과 발목 높이를 가는 수평 보조선으로 대조한다.',
+        'Align five full-length views in the same opaque outfit at the same scale and barefoot floor line. Use thin horizontal guides to compare shoulder, waist, knee and ankle heights across front, both three-quarter, side and back views.',
+      ],
+      [
+        'J05C',
+        '흉곽의 깊이',
+        'Rib cage depth',
+        '같은 불투명한 상의를 입고 정면, 사선, 옆면에서 목부터 골반까지 담는다. 옷깃과 소매 끝의 높이를 맞춰 정면의 어깨 폭, 사선의 옆구리와 옆면의 흉곽 깊이를 비교한다.',
+        'Frame neck to hips in the same opaque top from the front, three-quarter angle and side. Align neckline and sleeve edges to compare shoulder width, flank outline and rib cage depth.',
+      ],
+      [
+        'J07C',
+        '골반과 허리선',
+        'Pelvis and waistline',
+        '불투명한 기본복을 입고 정면, 옆면과 뒷면에서 갈비뼈 아래부터 허벅지 위까지 담는다. 팔꿈치와 손목 높이를 기준으로 허리가 가장 좁은 위치와 골반이 넓어지는 위치를 비교한다.',
+        'Frame lower ribs to upper thighs in opaque clothing from the front, side and back. Use elbow and wrist levels to locate the narrowest part of the waist and where the hips widen.',
+      ],
+      [
+        'J09C',
+        '손가락 모양',
+        'Finger shape',
+        '같은 쪽 손바닥과 손등을 같은 크기로 놓고 손잡이를 쥔 손을 옆에 둔다. 손끝의 높이 차이와 손톱 윤곽, 엄지가 손잡이에 닿는 위치와 가려지는 마디를 확대해 대조한다.',
+        'Pair matched palm and back views of one hand with a grip on a handle. Enlarge the fingertip heights, nail outlines, thumb contact point and overlapping joints.',
+      ],
+      [
+        'J10C',
+        '다리의 굴곡',
+        'Leg contours',
+        '불투명한 기본복 차림으로 곧게 선 다리를 골반부터 맨발까지 정면, 옆면과 뒷면에서 담는다. 무릎 높이를 수평선으로 맞춰 허벅지 바깥선과 종아리 안쪽 곡선이 발목으로 이어지는 모습을 비교한다.',
+        'Show straight legs from hips to bare feet in opaque clothing from the front, side and back. Align the knees with a horizontal guide. Compare the outer thigh contour and inner calf curve down to the ankle.',
+      ],
+      [
+        'J12C',
+        '무게중심',
+        'Weight transfer',
+        '불투명한 기본복을 입고 맨발로 선 순간, 무릎을 들어 한 발을 옮기는 순간, 앞발 뒤꿈치가 닿는 순간을 같은 옆면에서 담는다. 바닥선을 맞춰 골반이 지지하는 발 위로 옮겨 가는 경로를 보인다.',
+        'Show a barefoot subject in opaque clothing from the same side at rest, mid-step with the knee lifted, and at heel strike. Align the floor to show how the pelvis moves over the supporting foot.',
+      ],
+    ]),
+    ...section(poses, portrait, [
+      [
+        'K01',
+        '전신 왼쪽 사선',
+        'Full body, left three-quarter view',
+        '불투명한 기본복을 입고 화면 왼쪽을 향해 약 45° 돌아선다. 얼굴과 어깨, 골반을 함께 돌리고 팔을 편히 내린다. 수평 카메라로 정수리부터 양쪽 맨발까지 담는다.',
+        'Stand in plain opaque clothing facing about 45° toward the left edge of the frame. Turn face, shoulders and hips together. Relax the arms and frame crown to bare feet with a level camera.',
+      ],
+      [
+        'K02',
+        '전신 오른쪽 사선',
+        'Full body, right three-quarter view',
+        '불투명한 기본복을 입고 화면 오른쪽을 향해 약 45° 돌아선다. 얼굴과 어깨, 골반을 함께 돌리되 사진을 반전하지 않는다. 팔을 내리고 정수리부터 양쪽 맨발까지 담는다.',
+        'Stand in plain opaque clothing facing about 45° toward the right edge of the frame. Turn face, shoulders and hips together without mirroring. Keep arms down and include crown to bare feet.',
+      ],
+      [
+        'K03',
+        '전신 뒤 사선',
+        'Full body, rear three-quarter view',
+        '불투명한 기본복 차림으로 등을 보인 채 몸 전체를 한쪽으로 약 45° 돌린다. 뒤통수와 양쪽 어깨, 등에서 골반으로 이어지는 선과 맨발이 닿는 바닥을 모두 담는다.',
+        'Start facing away in plain opaque clothing and turn the whole body about 45° to one side. Include the back of the head, both shoulders, the line from back to hips and bare feet on the floor.',
+      ],
+      [
+        'K04',
+        '팔 들기',
+        'Arms overhead',
+        '불투명한 기본복을 입고 정면에 서서 두 팔을 머리 위로 곧게 든다. 손바닥을 서로 마주 보게 하고 어깨가 자연스럽게 올라가게 한다. 손끝부터 맨발까지 자르지 않는다.',
+        'Stand facing forward in opaque clothing. Raise both arms straight overhead with palms facing each other. Let the shoulders rise naturally and include everything from fingertips to bare feet.',
+      ],
+      [
+        'K05',
+        '앉은 정면',
+        'Seated front view',
+        '불투명한 기본복 차림으로 등받이 없는 의자에 앉은 전신을 정면에서 담는다. 양손을 허벅지에 올리고 맨발을 바닥에 붙인다. 정수리부터 발끝까지 무릎과 발목의 정렬이 보이게 한다.',
+        'Frame a full front view seated on a stool in opaque clothing. Rest hands on thighs and bare feet flat on the floor. Include crown to toes and show the alignment of knees and ankles.',
+      ],
+      [
+        'K06',
+        '앉은 옆면',
+        'Seated side view',
+        '불투명한 기본복 차림으로 등받이 없는 의자에 앉아 양손은 허벅지에, 맨발은 바닥에 둔다. 정수리부터 발끝까지 옆에서 담아 척추의 곡선과 좌판에 닿는 허벅지, 무릎 각도를 보인다.',
+        'Sit on a stool in opaque clothing with hands on thighs and bare feet flat. Frame a true profile from crown to toes to show spinal curvature, thigh contact with the seat and the knee angle.',
+      ],
+      [
+        'K07',
+        '정면 보행',
+        'Walking toward camera',
+        '불투명한 기본복을 입고 카메라를 향해 맨발로 걷는 전신을 정면에서 담는다. 앞발 뒤꿈치가 바닥에 닿고 뒷발이 앞꿈치로 밀어내는 순간에 앞다리 반대쪽 팔을 앞으로 보낸다.',
+        'Frame a full-body front view walking barefoot toward the camera in opaque clothing. Catch the leading heel touching down as the trailing toes push off and the opposite arm swings forward.',
+      ],
+      [
+        'K08',
+        '옆에서 본 조깅',
+        'Jogging in profile',
+        '불투명한 운동복을 입고 가볍게 조깅하는 전신을 옆에서 담는다. 앞무릎과 반대쪽 팔이 함께 앞으로 나오고 뒷발이 바닥을 막 떠나는 순간에 정수리와 두 발을 모두 보인다.',
+        'Capture a full profile of a light jog in opaque athletic clothing. Show the leading knee and opposite arm moving forward as the trailing foot leaves the ground. Include the crown and both feet.',
+      ],
+      [
+        'K09',
+        '체중 이동',
+        'Weight shift',
+        '불투명한 기본복을 입고 맨발로 선 전신을 정면에서 담는다. 한 다리에 체중을 싣고 다른 발을 옆으로 살짝 내밀어 무릎을 이완한다. 두 발의 접지와 골반의 기울기를 보인다.',
+        'Show a full front view standing barefoot in opaque clothing. Shift weight onto one leg, extend the other foot slightly sideways and relax its knee. Show pelvic tilt and both feet touching the floor.',
+      ],
+    ]),
+    ...section(poses, landscape, [
+      [
+        'K10',
+        '팔 펼치기',
+        'Arms outstretched',
+        '불투명한 기본복 차림으로 정면에 서서 양팔을 어깨 높이로 수평으로 펼친다. 손바닥은 아래로 향한다. 가로 한 컷에 양쪽 손끝과 정수리, 맨발이 닿는 바닥까지 여백을 두고 담는다.',
+        'Stand facing forward in opaque clothing with both arms extended sideways at shoulder height, palms down. Leave space around both sets of fingertips, the crown and bare feet in one landscape shot.',
       ],
     ]),
   ]

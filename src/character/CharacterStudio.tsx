@@ -6,10 +6,11 @@ import type { Graph, InfluencerProfile } from '../../shared/model'
 import { uid } from '../api'
 import { Dialog, type PanelProps } from '../app/Dialogs'
 import type { SaveState } from '../app/workspace'
-import { defaultGuideIds, guideCatalog, type GuideItem } from './catalog'
+import { bodyGuideIds, defaultGuideIds, guideCatalog, type GuideItem } from './catalog'
 import { characterGraph, characterIssue, photoIds, type CharacterPlan, type Identity } from './graph'
 import { PhotoPicker, Thumb, type PhotoSource } from './PhotoPicker'
 import { fixedPrompt, traitHeading, type referenceResult, type Trait } from './reference'
+import { guideTopics } from './topics'
 import { useCharacterPhotos } from './useCharacterPhotos'
 import { referenceDraft, ReferenceStudio } from './ReferenceStudio'
 import './studio.css'
@@ -86,20 +87,29 @@ function GuideList({
   update: (items: GuideItem[]) => void
 }) {
   const [group, setGroup] = useState('')
+  const [topics] = useState(guideTopics)
   const [query, setQuery] = useState('')
   const [selectedOnly, setSelectedOnly] = useState(false)
+  const topic = topics.find((entry) => entry.id === group)
+  const guides = topic
+    ? topic.ids.map((id) => catalog.find((item) => item.id === id)!)
+    : (selectedOnly ? items : catalog).filter((item) => !group || item.group === group)
   const term = query.trim().toLowerCase()
-  const visible = (selectedOnly ? items : catalog).filter(
-    (item) =>
-      (!group || item.group === group) &&
-      [item.id, item.group, item.title].join(' ').toLowerCase().includes(term),
+  const visible = guides.filter((item) =>
+    [item.id, item.group, item.title].join(' ').toLowerCase().includes(term),
   )
+  const hiddenCount = group || term ? items.filter((item) => !visible.includes(item)).length : 0
   const groups = [...new Set(catalog.map((item) => item.group))]
   function preset(ids: string[]) {
     setGroup('')
     setQuery('')
     setSelectedOnly(false)
     update(catalog.filter((item) => ids.includes(item.id)))
+  }
+  function toggle(item: GuideItem) {
+    if (items.includes(item)) return update(items.filter((entry) => entry !== item))
+    const order = topic && items.every((entry) => guides.includes(entry)) ? guides : catalog
+    update(order.filter((entry) => entry === item || items.includes(entry)))
   }
   return (
     <>
@@ -111,11 +121,7 @@ function GuideList({
           </small>
         </h3>
         <button onClick={() => preset(defaultGuideIds)}>{t('기본 세트', 'Starter set')}</button>
-        <button
-          onClick={() => preset(catalog.filter((item) => item.id.startsWith('J')).map((item) => item.id))}
-        >
-          {t('J 신체 디테일', 'J body details')}
-        </button>
+        <button onClick={() => preset(bodyGuideIds)}>{t('J 신체 디테일', 'J body details')}</button>
         <button
           aria-pressed={selectedOnly}
           onClick={() => {
@@ -132,12 +138,27 @@ function GuideList({
         <select
           aria-label={t('가이드 분류', 'Guide group')}
           value={group}
-          onChange={(e) => setGroup(e.target.value)}
+          onChange={(e) => {
+            setGroup(e.target.value)
+            if (topics.some((entry) => entry.id === e.target.value)) {
+              setSelectedOnly(false)
+              setQuery('')
+            }
+          }}
         >
-          <option value="">{t('전체 분류', 'All groups')}</option>
-          {groups.map((g) => (
-            <option key={g}>{g}</option>
-          ))}
+          <option value="">{t('전체 분류와 주제', 'All groups and topics')}</option>
+          <optgroup label={t('주제별 가이드', 'Guide topics')}>
+            {topics.map(({ id, title }) => (
+              <option key={id} value={id}>
+                {id} · {title}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label={t('가이드 분류', 'Guide groups')}>
+            {groups.map((g) => (
+              <option key={g}>{g}</option>
+            ))}
+          </optgroup>
         </select>
         <label className="search">
           <Search />
@@ -150,23 +171,34 @@ function GuideList({
           />
         </label>
       </div>
+      {topic && (
+        <div className="character-topic">
+          <p>{topic.hint}</p>
+          <button
+            onClick={() => {
+              setQuery('')
+              update(guides)
+            }}
+          >
+            {t('이 주제만 선택', 'Select only this topic')}
+          </button>
+        </div>
+      )}
+      {hiddenCount > 0 && (
+        <p className="character-filter-note">
+          {t(
+            `선택한 항목 중 ${hiddenCount}개가 이 목록에 보이지 않습니다.`,
+            `This filter hides ${hiddenCount} selected ${hiddenCount === 1 ? 'guide' : 'guides'}.`,
+          )}
+        </p>
+      )}
       <div className="character-guides">
         {!visible.length && <p>{t('일치하는 가이드가 없습니다.', 'No matching guides.')}</p>}
         {visible.map((item) => {
           const checked = items.includes(item)
           return (
             <label key={item.id} title={item.text}>
-              <input
-                type="checkbox"
-                checked={checked}
-                onChange={() =>
-                  update(
-                    catalog.filter((candidate) =>
-                      candidate === item ? !checked : items.includes(candidate),
-                    ),
-                  )
-                }
-              />
+              <input type="checkbox" checked={checked} onChange={() => toggle(item)} />
               <b>{item.id}</b>
               <span>{item.title}</span>
               <small>{item.ratio}</small>
@@ -632,12 +664,38 @@ export default function CharacterStudio({
                   ))}
                 </div>
               </div>
-              <p>
-                {t(
-                  '캔버스에서 생성한 뒤 이곳으로 돌아와 선택한 결과로 일관성 가이드를 만드세요.',
-                  'Run the generator on the canvas, then return here to make consistency guides from your chosen result.',
-                )}
-              </p>
+              {plan.mode === 'create' ? (
+                <section className="character-intro">
+                  <h3>{t('인물 생성 가이드', 'Character creation guide')}</h3>
+                  <ol>
+                    <li>
+                      {t(
+                        '사진마다 가져올 특징을 적으세요. 예를 들어 첫 사진에서는 눈매를, 둘째 사진에서는 턱선을 고릅니다.',
+                        'Choose a feature from each photo, such as the eyes from the first and the jawline from the second.',
+                      )}
+                    </li>
+                    <li>
+                      {t(
+                        '노드를 추가하고 캔버스에서 실행한 뒤 후보 한 명을 고르세요.',
+                        'Add the nodes, run the generator on the canvas and choose one candidate.',
+                      )}
+                    </li>
+                    <li>
+                      {t(
+                        '일관성 가이드에서 그 인물의 사진만 선택하세요. 전체 분류와 주제를 열고 01 · 얼굴 기준과 02 · 체형 기준부터 확인하세요.',
+                        'In Consistency guides, select only photos of that person. Open All groups and topics and start with 01 · Face references and 02 · Body references.',
+                      )}
+                    </li>
+                  </ol>
+                </section>
+              ) : (
+                <p>
+                  {t(
+                    '캔버스에서 생성한 뒤 이곳으로 돌아와 선택한 결과로 일관성 가이드를 만드세요.',
+                    'Run the generator on the canvas, then return here to make consistency guides from your chosen result.',
+                  )}
+                </p>
+              )}
             </>
           )}
         </section>
