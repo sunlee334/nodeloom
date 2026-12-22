@@ -230,6 +230,7 @@ test('장면 설명은 한글 조합 중 Enter를 무시하고 붙여넣은 빈 
   await edit.click()
   await p.keyboard.insertText('처음')
   await edit.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
+  await edit.dispatchEvent('keydown', { key: 'Enter', keyCode: 229, isComposing: false })
   await p.context().grantPermissions(['clipboard-write', 'clipboard-read'])
   await p.evaluate(() => navigator.clipboard.writeText('장면\n\n끝'))
   await p.keyboard.press('Meta+v')
@@ -237,4 +238,104 @@ test('장면 설명은 한글 조합 중 Enter를 무시하고 붙여넣은 빈 
   expect((await workspace(p)).canvases[0].nodes.at(-1)?.data.text).toBe('처음장면\n\n끝')
   await p.keyboard.press('Meta+z')
   await expect(edit).toHaveText('처음')
+})
+
+test('구형 편집 명령 없이 서식은 빼고 빈 줄을 붙여넣은 뒤 실행 취소한다', async ({ ui: p }) => {
+  await p.evaluate(() => {
+    document.execCommand = () => false
+  })
+  const edit = p.getByRole('textbox', { name: '장면 설명' })
+  await edit.click()
+  await p.keyboard.insertText('처음')
+  await p.keyboard.press('Enter')
+  await p.context().grantPermissions(['clipboard-write', 'clipboard-read'])
+  await p.evaluate(() =>
+    navigator.clipboard.write([
+      new ClipboardItem({
+        'text/plain': new Blob(['가\n\n나'], { type: 'text/plain' }),
+        'text/html': new Blob(['<b>가</b><br><br>나'], { type: 'text/html' }),
+      }),
+    ]),
+  )
+  await p.keyboard.press('Meta+v')
+  await expect(edit).toContainText('나')
+  await expect(edit.locator('b')).toHaveCount(0)
+  expect((await workspace(p)).canvases[0].nodes.at(-1)?.data.text).toBe('처음\n가\n\n나')
+  await p.keyboard.press('Meta+z')
+  expect((await workspace(p)).canvases[0].nodes.at(-1)?.data.text).toBe('처음\n')
+})
+
+test('붙여넣은 마지막 빈 줄을 다시 열고 이어서 입력할 수 있다', async ({ ui: p }) => {
+  const edit = p.getByRole('textbox', { name: '장면 설명' })
+  await edit.click()
+  await p.context().grantPermissions(['clipboard-write', 'clipboard-read'])
+  await p.evaluate(() => navigator.clipboard.writeText('첫 줄\n\n'))
+  await p.keyboard.press('Meta+v')
+  expect((await workspace(p)).canvases[0].nodes.at(-1)?.data.text).toBe('첫 줄\n\n')
+  await p.reload()
+  await edit.focus()
+  await p.keyboard.press('Meta+ArrowDown')
+  await p.keyboard.insertText('끝')
+  expect((await workspace(p)).canvases[0].nodes.at(-1)?.data.text).toBe('첫 줄\n\n끝')
+})
+
+async function replaceWithMention(p: Page) {
+  const edit = p.getByRole('textbox', { name: '장면 설명' })
+  await edit.click()
+  await p.keyboard.insertText('앞X뒤')
+  await p.keyboard.press('ArrowLeft')
+  await p.keyboard.press('Shift+ArrowLeft')
+  await p.locator('.nl-generate').getByRole('button', { name: '이미지 멘션' }).click()
+  await expect(edit).toHaveText('앞@뒤')
+  return edit
+}
+
+test('구형 편집 명령 없이 멘션 버튼으로 선택한 글자를 바꾸고 연결을 유지한다', async ({ ui: p }) => {
+  await p.evaluate(() => {
+    Reflect.deleteProperty(Document.prototype, 'execCommand')
+  })
+  const edit = await replaceWithMention(p)
+  await p.keyboard.press('Meta+z')
+  await expect(edit).toHaveText('앞X뒤')
+  expect((await workspace(p)).canvases[0].nodes.at(-1)?.data.text).toBe('앞X뒤')
+  await p.keyboard.press('Meta+Shift+z')
+  await expect(edit).toHaveText('앞@뒤')
+  await p.keyboard.insertText('모')
+  await expect(edit).toHaveText('앞@모뒤')
+  await p.keyboard.press('Meta+z')
+  await expect(edit).toHaveText('앞@뒤')
+  await p.keyboard.press('Meta+z')
+  await expect(edit).toHaveText('앞X뒤')
+  await p.keyboard.press('Meta+Shift+z')
+  await expect(edit).toHaveText('앞@뒤')
+  await p.getByRole('option').filter({ hasText: '모델' }).click()
+  await expect(edit).toHaveText('앞@모델 뒤')
+  await saved(p)
+  await p.reload()
+  await expect(edit).toHaveText('앞@모델 뒤')
+  await expect(p.locator('.react-flow__edge')).toHaveCount(4)
+})
+
+test('멘션 검색어를 취소하고 다시 실행하면 멘션 기호와 입력한 글자가 모두 복원된다', async ({ ui: p }) => {
+  const edit = await replaceWithMention(p)
+  await p.keyboard.press('Meta+z')
+  await p.keyboard.press('Meta+Shift+z')
+  await p.keyboard.insertText('모')
+  await expect(edit).toHaveText('앞@모뒤')
+  await p.keyboard.press('Meta+z')
+  await p.keyboard.press('Meta+Shift+z')
+  await expect(edit).toHaveText('앞@모뒤')
+  expect((await workspace(p)).canvases[0].nodes.at(-1)?.data.text).toBe('앞@모뒤')
+})
+
+test('멘션을 확정한 뒤 연속으로 취소하고 다시 실행해도 앞뒤 글자가 섞이지 않는다', async ({ ui: p }) => {
+  const edit = await replaceWithMention(p)
+  await p.getByRole('option').filter({ hasText: '모델' }).click()
+  await expect(edit).toHaveText('앞@모델 뒤')
+  await p.keyboard.press('Meta+z')
+  await expect(edit).toHaveText('앞@뒤')
+  await p.keyboard.press('Meta+z')
+  await p.keyboard.press('Meta+Shift+z')
+  await expect(edit).toHaveText('앞X뒤')
+  expect((await workspace(p)).canvases[0].nodes.at(-1)?.data.text).toBe('앞X뒤')
 })

@@ -296,6 +296,7 @@ export function installCanvasFiles(app: Express, dataDir: string, assets: Librar
     })
   })
   app.post('/api/canvas/import', async (req, res) => {
+    const prepare = z.literal('prepare').optional().parse(req.get('X-Canvas-Import')) !== undefined
     await temporary(async (dir) => {
       const upload = multer({
         dest: dir,
@@ -309,7 +310,6 @@ export function installCanvasFiles(app: Express, dataDir: string, assets: Librar
           resolve(req.file.path)
         }),
       )
-      const prepare = req.get('X-Canvas-Import') === 'prepare'
       const { canvas, originals } = await importCanvas(path, dir, assets, prepare ? undefined : docs)
       if (prepare) {
         if (res.destroyed) return

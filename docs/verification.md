@@ -10,11 +10,11 @@ npm run e2e
 npm audit --omit=dev
 ```
 
-The last local run passed 198 Node tests and 167 Chrome browser tests. The browser suite builds the production frontend and starts the server with temporary SQLite databases. The [canvas tests](../tests/e2e/canvas.spec.ts) check that landscape and portrait uploads fit inside the main preview and that the generator uses the same display rule. The [history tests](../tests/e2e/history.spec.ts) cover restore, undo, source selection, comparisons, version branches, duplicate saves, and delayed responses. The [API tests](../tests/api/api.test.ts) open a database created before history support and simulate a failed snapshot insert.
+The last local run passed 201 Node tests and 175 Chrome browser tests. The browser suite builds the production frontend and starts the server with temporary SQLite databases. The [canvas tests](../tests/e2e/canvas.spec.ts) check that landscape and portrait uploads fit inside the main preview and that the generator uses the same display rule. The [history tests](../tests/e2e/history.spec.ts) cover restore, undo, source selection, comparisons, version branches, duplicate saves, and delayed responses. The [API tests](../tests/api/api.test.ts) open a database created before history support and simulate a failed snapshot insert.
 
 The [canvas deletion tests](../tests/e2e/delete-canvas.spec.ts) check confirmation, duplicate names, undo, delayed saves, and the blank canvas that replaces the last one. They also reopen the workspace and check that saved versions, templates, and original images survive. The [runtime test](../tests/api/runtime.test.ts) lets a run finish after its canvas disappears. It checks that the image stays in history and a copy with matching node IDs stays unchanged.
 
-The [canvas file tests](../tests/api/portable-canvas.test.ts) compare original bytes across independent libraries. They cover missing and corrupted files, conflicting IDs, concurrent imports, and workspace limits. The [browser tests](../tests/e2e/portable-canvas.spec.ts) open a downloaded file with the picker and by dropping it on the editor. They check selection after reload, count generation requests, and close the dialog before a delayed response arrives.
+The [canvas file tests](../tests/api/portable-canvas.test.ts) compare original bytes across independent libraries. They cover missing and corrupted files, conflicting IDs, concurrent imports, and workspace limits. They also check that an absent import header still registers verified originals, while an empty or unknown mode leaves the library and workspace untouched. The [browser tests](../tests/e2e/portable-canvas.spec.ts) open a downloaded file with the picker and by dropping it on the editor. They check selection after reload, count generation requests, and close the dialog before a delayed response arrives.
 
 [Character studio tests](../tests/e2e/characters.spec.ts) create candidates from two photos, save one, reopen the profile and replace the person in a separate shot. They check reference order, explicit approval, partial uploads and closing the dialog during import. They also cover profile changes, conflicting saves, retries after editing, reuploaded photos, cross-canvas framing and late metadata responses. [Queue tests](../tests/api/runtime.test.ts) check that the server stops a guide with duplicate inputs before sending the request. [Graph tests](../tests/unit/character-graph.test.ts) inspect the compiled requests for each mode. [Catalog tests](../tests/unit/character-catalog.test.ts) check the guide codes, aspect ratios and bilingual text. The tests use simulated images, so they cannot measure visual likeness.
 
@@ -91,6 +91,12 @@ TLC 2.19 explored every ordering of the modeled steps at the sizes below. It fou
 
 Across the latest checks for each model, all 487 runs and 199 reach checks passed. The runs explored 126,402 states in total and detected all 351 deliberate protocol defects. Progress checks assume that pending operations settle and runnable callbacks eventually run. SQLite has one writer and successful commits survive process exit. The models abstract away actual browser rendering, provider execution and billing, abrupt power loss and storage corruption.
 
+## Prompt editing
+
+The [editor tests](../tests/e2e/editor-ux.spec.ts) simulate an IME that reports key code 229 after clearing its composition flag. The [prompt tests](../tests/e2e/asset-recovery.spec.ts) check blank lines, paste, and undo across a mention replacement with the legacy editing command disabled. In a separate WebKit check, undo removed both a paste and the text typed immediately before it. Redo restored both. Chrome undid the paste on its own. On WebKit, reopening the saved prompt before pasting kept the prior text intact on undo.
+
+[MentionHistory](../lean/Model/MentionHistory.lean) checks how the editor pairs extra undo events with redo events at a mention. Each skipped undo allows one matching redo to be skipped. Other input or a changed prompt resets the count. The proof assumes sequential, cancelable events and takes the text comparison as an input. The result applies to JavaScript when all counts stay at or below `2^53 - 1`. The check covered starting counts 0 through 4 and detected all eight mutations. The browser tests exercise the selection and stored text.
+
 ## Upscaler boundaries
 
 [TileCrop](../lean/Model/TileCrop.lean) proves that the output tiles cover an axis of length `2L` without gaps or overlap. The input length `L` is between 1 and 4,194,304. The starting offset is between 0 and `L + 127`. Each tile doubles in size. Lean uses signed mathematical integers. The intermediate values stay below 2⁵³ in absolute value, so JavaScript can represent them exactly.
@@ -150,6 +156,7 @@ python3 "$F/scripts/mutate.py" "$PWD/lean/Model/ArchiveBudget.mutations"
 elan run "$(cat lean/lean-toolchain)" lake --dir "$PWD/lean" env lean --run tests/api/PrintArchive.lean | node --import tsx tests/api/archive-vectors.test.mjs
 python3 "$F/scripts/mutate.py" "$PWD/lean/Model/CharacterSheet.mutations"
 elan run "$(cat lean/lean-toolchain)" lake --dir "$PWD/lean" env lean --run tests/character/PrintVectors.lean | node --import tsx tests/character/sheet-vectors.test.mjs
+python3 "$F/scripts/mutate.py" "$PWD/lean/Model/MentionHistory.mutations"
 python3 "$F/scripts/mutate.py" "$PWD/lean/Model/TileCrop.mutations"
 npm run tiles
 python3 "$F/scripts/mutate.py" "$PWD/lean/Model/WorkspaceBudget.mutations"

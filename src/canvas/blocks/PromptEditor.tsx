@@ -6,7 +6,12 @@ import { canLink } from '../../../shared/graph/engine'
 import { mentionIds, promptTokens } from '../../../shared/graph/mentions'
 import { useBlocks, type BodyProps } from './context'
 
-function readText(root: Node): string {
+function readText(root: HTMLElement) {
+  // Chromium keeps a final newline or <br> for the caret in a plaintext editor.
+  return readNode(root).replace(/\n$/, '')
+}
+
+function readNode(root: Node): string {
   if (root instanceof HTMLElement) {
     if (root.dataset.ref) return '@[' + root.dataset.ref + ']'
     if (
@@ -24,7 +29,7 @@ function readText(root: Node): string {
       previous &&
       !(previous instanceof HTMLBRElement) &&
       (child instanceof HTMLDivElement || previous instanceof HTMLDivElement)
-    return (newLine ? '\n' : '') + readText(child)
+    return (newLine ? '\n' : '') + readNode(child)
   }).join('')
 }
 
@@ -52,6 +57,12 @@ function queryAtCaret(root: HTMLElement) {
 export function PromptEditor({ id, data }: BodyProps) {
   const { graph, patch, assets, link, library, extractPrompt } = useBlocks()
   const editor = useRef<HTMLDivElement>(null)
+  const mentionEdit = useRef<{
+    range: Range
+    restore: DocumentFragment
+    text: string
+    redo: boolean
+  } | null>(null)
   const [query, setQuery] = useState<ReturnType<typeof queryAtCaret>>()
   const [highlight, setHighlight] = useState(0)
   const [tip, setTip] = useState<string>()
@@ -79,9 +90,11 @@ export function PromptEditor({ id, data }: BodyProps) {
     const root = editor.current
     if (!root) return
     if (readText(root) !== text) {
+      mentionEdit.current = null
       root.replaceChildren(
         ...tokens.map(({ text, id }) => (id ? makeTag(id) : document.createTextNode(text))),
       )
+      if (text.endsWith('\n')) root.append(document.createElement('br'))
     }
     for (const tag of root.querySelectorAll<HTMLElement>('[data-ref]')) {
       const source = images.find((n) => n.id === tag.dataset.ref)
@@ -89,6 +102,24 @@ export function PromptEditor({ id, data }: BodyProps) {
       tag.classList.toggle('nl-disconnected', !source || !connected.has(source.id))
     }
   })
+
+  useLayoutEffect(() => {
+    const root = editor.current
+    if (!root) return
+    // A grouped native undo can cross a manual mention. Pair each skipped step with its redo.
+    let skipped = 0
+    const guardHistory = (e: InputEvent) => {
+      const edit = mentionEdit.current
+      const undo = e.inputType === 'historyUndo'
+      const redo = skipped > 0 && e.inputType === 'historyRedo'
+      if ((undo || redo) && edit && !edit.redo && readText(root) === edit.text) {
+        e.preventDefault()
+        skipped += undo ? 1 : -1
+      } else skipped = 0
+    }
+    root.addEventListener('beforeinput', guardHistory)
+    return () => root.removeEventListener('beforeinput', guardHistory)
+  }, [])
 
   function sync() {
     const root = editor.current
@@ -107,19 +138,53 @@ export function PromptEditor({ id, data }: BodyProps) {
     }
     setQuery(queryAtCaret(root))
     setHighlight(0)
+    return value
+  }
+
+  function replaceMention(range: Range, replacement: DocumentFragment, redo = false) {
+    const root = editor.current
+    if (!root?.contains(range.commonAncestorContainer)) return
+    const restore = range.extractContents()
+    const last = replacement.lastChild
+    const singleText = last instanceof Text && !last.previousSibling
+    const { startContainer, startOffset } = range
+    const selection = window.getSelection()
+    if (singleText && startContainer instanceof Text) {
+      // Retain the text node referenced by the browser's typing history.
+      startContainer.insertData(startOffset, last.data)
+      range.setEnd(startContainer, startOffset + last.length)
+      selection?.collapse(startContainer, range.endOffset)
+    } else {
+      if (last) range.insertNode(replacement)
+      if (last instanceof Text) selection?.collapse(last, last.length)
+      else selection?.collapse(range.endContainer, range.endOffset)
+      if (redo && singleText) root.normalize()
+    }
+    const value = sync()
+    if (value !== undefined) mentionEdit.current = { range, restore, text: value, redo }
+  }
+
+  function startMention() {
+    const root = editor.current
+    const selection = window.getSelection()
+    if (!root || !selection) return
+    root.focus()
+    const range = selection.rangeCount ? selection.getRangeAt(0) : new Range()
+    if (!root.contains(range.commonAncestorContainer)) {
+      range.selectNodeContents(root)
+      range.collapse(false)
+    }
+    const marker = new DocumentFragment()
+    marker.append('@')
+    replaceMention(range, marker)
   }
 
   function insert(node: Block) {
-    if (!query || !editor.current?.contains(query.range.startContainer)) return
-    const { range } = query
-    range.deleteContents()
-    const tag = makeTag(node.id)
-    range.insertNode(tag)
-    const space = document.createTextNode(' ')
-    tag.after(space)
-    window.getSelection()?.collapse(space, 1)
+    if (!query || !editor.current?.contains(query.range.commonAncestorContainer)) return
+    const mention = new DocumentFragment()
+    mention.append(makeTag(node.id), ' ')
     if (!connected.has(node.id)) link(node.id, id)
-    sync()
+    replaceMention(query.range, mention)
   }
 
   const prompt = data.kind === 'prompt'
@@ -129,8 +194,7 @@ export function PromptEditor({ id, data }: BodyProps) {
       <div
         ref={editor}
         role="textbox"
-        contentEditable
-        suppressContentEditableWarning
+        contentEditable="plaintext-only"
         aria-label={prompt ? t('공통 프롬프트', 'Shared prompt') : t('장면 설명', 'Scene description')}
         aria-multiline
         data-placeholder={
@@ -143,19 +207,34 @@ export function PromptEditor({ id, data }: BodyProps) {
         }
         className="nl-edit nowheel"
         spellCheck={false}
-        onInput={sync}
-        onBlur={() => setQuery(undefined)}
-        onPaste={(e) => {
-          if (e.clipboardData.files.length) return
-          e.preventDefault()
-          document.execCommand('insertText', false, e.clipboardData.getData('text/plain'))
+        onInput={() => {
+          const edit = mentionEdit.current
+          if (edit?.redo || edit?.range.collapsed) mentionEdit.current = null
+          sync()
         }}
+        onPaste={(e) => {
+          const root = e.currentTarget
+          if (e.clipboardData.getData('text/plain').endsWith('\n') && !root.innerText.endsWith('\n'))
+            root.append('\n')
+        }}
+        onBlur={() => setQuery(undefined)}
         onClick={(e) => setQuery(queryAtCaret(e.currentTarget))}
         onMouseOver={(e) => setTip(e.target instanceof HTMLElement ? e.target.dataset.ref : undefined)}
         onMouseLeave={() => setTip(undefined)}
         onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing) return
-          if (query && e.key === 'Escape') {
+          if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
+          const edit = mentionEdit.current
+          if (
+            edit &&
+            (e.metaKey || e.ctrlKey) &&
+            e.key.toLowerCase() === 'z' &&
+            e.shiftKey === edit.redo &&
+            text === edit.text &&
+            e.currentTarget.contains(edit.range.commonAncestorContainer)
+          ) {
+            e.preventDefault()
+            replaceMention(edit.range, edit.restore, !edit.redo)
+          } else if (query && e.key === 'Escape') {
             e.preventDefault()
             e.stopPropagation()
             setQuery(undefined)
@@ -169,9 +248,6 @@ export function PromptEditor({ id, data }: BodyProps) {
           } else if (options[highlight] && ['Enter', 'Tab'].includes(e.key)) {
             e.preventDefault()
             insert(options[highlight])
-          } else if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
-            e.preventDefault()
-            document.execCommand('insertText', false, '\n')
           }
         }}
       />
@@ -186,10 +262,7 @@ export function PromptEditor({ id, data }: BodyProps) {
       <div className="nl-inline-tools">
         <button
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
-            editor.current?.focus()
-            document.execCommand('insertText', false, '@')
-          }}
+          onClick={startMention}
           title={t('이미지 멘션', 'Mention an image')}
           aria-label={t('이미지 멘션', 'Mention an image')}
         >

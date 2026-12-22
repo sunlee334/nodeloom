@@ -650,7 +650,7 @@ export function App(initial: Initial) {
       return
     }
     if (panel || photo || popup || runMenu) return
-    const text = (e.target as Element)?.closest('input,textarea,select,[contenteditable=true]')
+    const text = (e.target as Element)?.closest('input,textarea,select,[contenteditable]')
     const cmd = e.metaKey || e.ctrlKey
     if (cmd && e.key === 'Enter') {
       e.preventDefault()
@@ -700,7 +700,7 @@ export function App(initial: Initial) {
   }
   useEffect(() => {
     function onPaste(e: ClipboardEvent) {
-      if (panel || photo || (e.target as Element)?.closest('input,textarea,[contenteditable=true]')) return
+      if (panel || photo || (e.target as Element)?.closest('input,textarea,[contenteditable]')) return
       const list = Array.from(e.clipboardData?.files ?? []).filter((f) => f.type.startsWith('image/'))
       if (list.length) void files(list)
       else if (clipboard.current) paste(clipboard.current)

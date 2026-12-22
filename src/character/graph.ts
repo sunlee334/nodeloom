@@ -5,7 +5,7 @@ import type { Asset, Graph } from '../../shared/model'
 import { block, wire } from '../canvas/graph'
 import type { GuideItem } from './catalog'
 
-export type CharacterRef = { assetId: string; detail: string }
+type CharacterRef = { assetId: string; detail: string }
 export type Identity = { assetIds: string[]; prompt: string }
 export type CharacterPlan =
   | { mode: 'create' | 'change'; source?: string; references: CharacterRef[]; prompt: string; count: number }

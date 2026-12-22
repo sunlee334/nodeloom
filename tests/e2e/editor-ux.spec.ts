@@ -36,6 +36,31 @@ test('노드 추가 메뉴에서 방향키, 한글 조합, 취소와 빈 검색 
   await expect(p.locator('.nl-generate')).toHaveCount(2)
 })
 
+test('한글 조합을 끝내는 Enter로 이미지 멘션을 확정하지 않는다', async ({ ui: p }) => {
+  const prompt = p.getByRole('textbox', { name: '장면 설명' })
+  await prompt.click()
+  await p.keyboard.insertText('@모델')
+  const option = p.getByRole('option').filter({ hasText: '모델' })
+  await expect(option).toBeVisible()
+  await prompt.dispatchEvent('keydown', { key: 'Enter', keyCode: 229, isComposing: false })
+  await expect(option).toBeVisible()
+  await prompt.press('Enter')
+  await expect(option).toHaveCount(0)
+  await expect(p.locator('.react-flow__edge')).toHaveCount(4)
+})
+
+test('한글 조합을 끝내는 Enter 후에도 노드 이름을 계속 입력한다', async ({ ui: p }) => {
+  const title = p.locator('.nl-generate .nl-title')
+  await title.dblclick()
+  const field = p.getByRole('textbox', { name: '노드 이름' })
+  await field.fill('여름')
+  await field.dispatchEvent('keydown', { key: 'Enter', keyCode: 229, isComposing: false })
+  await expect(field).toBeFocused()
+  await p.keyboard.insertText(' 바다')
+  await field.press('Enter')
+  await expect(title).toHaveText('여름 바다')
+})
+
 test('입력 포트에서 검색한 노드는 호환되는 방향으로 자동 연결된다', async ({ ui: p }) => {
   const port = await p.locator('.nl-generate .target').boundingBox()
   if (!port) throw new Error('입력 포트 없음')

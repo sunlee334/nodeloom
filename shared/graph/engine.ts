@@ -72,7 +72,7 @@ export function invalidate(graph: Graph, ids: string[]): Graph {
 
 export class GraphError extends Error {}
 
-export class InputError extends GraphError {
+class InputError extends GraphError {
   readonly node: Block
   constructor(node: Block, reason: string) {
     super(`「${node.data.title}」 ${reason}`)

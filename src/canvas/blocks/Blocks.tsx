@@ -114,7 +114,7 @@ export function BlockView({ id, data: nodeData, selected, isConnectable }: NodeP
               setRenaming(false)
             }}
             onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing) return
+              if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
               if (e.key === 'Enter') e.currentTarget.blur()
               if (e.key === 'Escape') setRenaming(false)
             }}

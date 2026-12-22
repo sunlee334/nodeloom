@@ -1,0 +1,259 @@
+{
+  "format": 2,
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "module": "Model.MentionHistory",
+  "declarations": [
+    {
+      "name": "MentionHistory.Action",
+      "kind": "inductive",
+      "type": "Type",
+      "typeHash": "7051ab654d793c216d744f7920d98d672357a0efa67248ee75d146d668f60997",
+      "valueHash": "7394931778673b89c5f7db18c86f5ac2d502ec61e4a8d34a9f509669bdf57fdb"
+    },
+    {
+      "name": "MentionHistory.Action.casesOn",
+      "kind": "definition",
+      "type": "{motive : MentionHistory.Action → Sort u} → (t : MentionHistory.Action) → motive MentionHistory.Action.undo → motive MentionHistory.Action.redo → motive MentionHistory.Action.other → motive t",
+      "typeHash": "45c9b8e5001f6e0b9b3588f6c013490c9feb09459c05410c498ce81b98d600c5",
+      "valueHash": "f333d2492d4bff08c39dea62b2c70c982750deb50d59b12ef3b016ee3460bbdd"
+    },
+    {
+      "name": "MentionHistory.Action.ctorElim",
+      "kind": "definition",
+      "type": "{motive : MentionHistory.Action → Sort u} → (ctorIdx : Nat) → (t : MentionHistory.Action) → ctorIdx = t.ctorIdx → MentionHistory.Action.ctorElimType ctorIdx → motive t",
+      "typeHash": "17560c5e17eaef5f739f206713f4195b54e1d5c55fa252e771216d581d430f05",
+      "valueHash": "2f37aa0e7e114c8f5c2bd326aa6781412ae20d815dd198502a0e40a441c5232b"
+    },
+    {
+      "name": "MentionHistory.Action.ctorElimType",
+      "kind": "definition",
+      "type": "{motive : MentionHistory.Action → Sort u} → Nat → Sort (max 1 u)",
+      "typeHash": "18e353cdf7092fa98069cdcdaa41cc3075967ede2652a5086ce0cf0d000cb41d",
+      "valueHash": "67b50ea7f6f82d6ba912f6a9a9661069a10c3d4582a318db75befd6c82785834"
+    },
+    {
+      "name": "MentionHistory.Action.ctorIdx",
+      "kind": "definition",
+      "type": "MentionHistory.Action → Nat",
+      "typeHash": "e130e73d01a743fab7d46fd93f8ef93e8de92dedc531d175d4b6187b4aaf91f0",
+      "valueHash": "f8f19468b40ffe76ad536548619e7bb23f63f3ea32a4067082c3a663775dd87f"
+    },
+    {
+      "name": "MentionHistory.Action.noConfusion",
+      "kind": "definition",
+      "type": "{P : Sort v✝} → {x y : MentionHistory.Action} → x = y → MentionHistory.Action.noConfusionType P x y",
+      "typeHash": "cbefff877a7361edc1c3fe8cef4073747629d99f836b9d645611f5ea0c0138fb",
+      "valueHash": "28121117ad03cfc6fe10531654a2e6cf29388d40940d9573a82acd66ed4194e7"
+    },
+    {
+      "name": "MentionHistory.Action.noConfusionType",
+      "kind": "definition",
+      "type": "Sort v✝ → MentionHistory.Action → MentionHistory.Action → Sort v✝",
+      "typeHash": "c0d0be9771033f59297f2c2ba8b7fa0da07d53d6588e788aaa7193506e32bc38",
+      "valueHash": "7c6c3eab29f944558fefac5b000e5d0cfdf72206a83e094111b6ede6fb8dfeca"
+    },
+    {
+      "name": "MentionHistory.Action.ofNat",
+      "kind": "definition",
+      "type": "Nat → MentionHistory.Action",
+      "typeHash": "c98f3d2b65a189d8dc6e2f6f2cb0ef898f8f8d8cf50f2edc957be8f3dbc5b523",
+      "valueHash": "afa4f577586296071927643e38f01ded5d632bcc0d1c44c38c87b2acec52bb42"
+    },
+    {
+      "name": "MentionHistory.Action.ofNat_ctorIdx",
+      "kind": "theorem",
+      "type": "∀ (x : MentionHistory.Action), MentionHistory.Action.ofNat x.ctorIdx = x",
+      "typeHash": "f70d5b7142c746589a81c0288dffc35578a9e41e382efb1bf2b514e98b1e1ed8",
+      "valueHash": null
+    },
+    {
+      "name": "MentionHistory.Action.other",
+      "kind": "constructor",
+      "type": "MentionHistory.Action",
+      "typeHash": "82c109f413c34133f08405e58f7e946c1ac2285b49473ec9b99201d3b37d6554",
+      "valueHash": null
+    },
+    {
+      "name": "MentionHistory.Action.other.elim",
+      "kind": "definition",
+      "type": "{motive : MentionHistory.Action → Sort u} → (t : MentionHistory.Action) → t.ctorIdx = 2 → motive MentionHistory.Action.other → motive t",
+      "typeHash": "f48fe4de044fa9b23963f1b089e54ea781c75bbc2092227468591a76f8cf94ef",
+      "valueHash": "977975607a1b8fc33e644eb94a04cf87175f54025931aed24a86de4f550ff614"
+    },
+    {
+      "name": "MentionHistory.Action.other.sizeOf_spec",
+      "kind": "theorem",
+      "type": "sizeOf MentionHistory.Action.other = 1",
+      "typeHash": "aecd9886e0fd34d1de0b4d16e9199bd7c204542f2e3d71f9fb5258bdc5cdd107",
+      "valueHash": null
+    },
+    {
+      "name": "MentionHistory.Action.rec",
+      "kind": "recursor",
+      "type": "{motive : MentionHistory.Action → Sort u} → motive MentionHistory.Action.undo → motive MentionHistory.Action.redo → motive MentionHistory.Action.other → (t : MentionHistory.Action) → motive t",
+      "typeHash": "69d9972d32e8a32a940acdc438375c02a0f20397686df7bdd1307cde01bd2461",
+      "valueHash": null
+    },
+    {
+      "name": "MentionHistory.Action.recOn",
+      "kind": "definition",
+      "type": "{motive : MentionHistory.Action → Sort u} → (t : MentionHistory.Action) → motive MentionHistory.Action.undo → motive MentionHistory.Action.redo → motive MentionHistory.Action.other → motive t",
+      "typeHash": "45c9b8e5001f6e0b9b3588f6c013490c9feb09459c05410c498ce81b98d600c5",
+      "valueHash": "f333d2492d4bff08c39dea62b2c70c982750deb50d59b12ef3b016ee3460bbdd"
+    },
+    {
+      "name": "MentionHistory.Action.redo",
+      "kind": "constructor",
+      "type": "MentionHistory.Action",
+      "typeHash": "82c109f413c34133f08405e58f7e946c1ac2285b49473ec9b99201d3b37d6554",
+      "valueHash": null
+    },
+    {
+      "name": "MentionHistory.Action.redo.elim",
+      "kind": "definition",
+      "type": "{motive : MentionHistory.Action → Sort u} → (t : MentionHistory.Action) → t.ctorIdx = 1 → motive MentionHistory.Action.redo → motive t",
+      "typeHash": "451663d0ce074db04eff58363054a1e094d97ba097bf8fae530fcb02d083f23b",
+      "valueHash": "0ee9306f3c5ef404031dcee763f9e599bbff1ba1ccd517a254b1644670934d08"
+    },
+    {
+      "name": "MentionHistory.Action.redo.sizeOf_spec",
+      "kind": "theorem",
+      "type": "sizeOf MentionHistory.Action.redo = 1",
+      "typeHash": "ada9fcf9c8f096d84e1eb84497b0d8c4915693dd3a9447d459531aa34f591b87",
+      "valueHash": null
+    },
+    {
+      "name": "MentionHistory.Action.undo",
+      "kind": "constructor",
+      "type": "MentionHistory.Action",
+      "typeHash": "82c109f413c34133f08405e58f7e946c1ac2285b49473ec9b99201d3b37d6554",
+      "valueHash": null
+    },
+    {
+      "name": "MentionHistory.Action.undo.elim",
+      "kind": "definition",
+      "type": "{motive : MentionHistory.Action → Sort u} → (t : MentionHistory.Action) → t.ctorIdx = 0 → motive MentionHistory.Action.undo → motive t",
+      "typeHash": "103f785c631207cd7fa4c6fe93a4b0af63d255ba6260e6e1b551f272c30bb79b",
+      "valueHash": "ca4b9a156f1493a5d991ae94a17e08226ffafaec870ab3543532e605b0c57cd2"
+    },
+    {
+      "name": "MentionHistory.Action.undo.sizeOf_spec",
+      "kind": "theorem",
+      "type": "sizeOf MentionHistory.Action.undo = 1",
+      "typeHash": "012b7a05e10c1c239f6e74d4b8e5e6f252cfc87d00356496a2a41e45717f98c6",
+      "valueHash": null
+    },
+    {
+      "name": "MentionHistory.Correct",
+      "kind": "definition",
+      "type": "Nat → MentionHistory.Action → Bool → Prop",
+      "typeHash": "f9d72e5b9cee4ccb7858aac2a314349e010313ee64c6d97e88c3d4b865678596",
+      "valueHash": "3662691ba035a3529963f9d7c00585de1df10906de38afca4098a3a2a416336c"
+    },
+    {
+      "name": "MentionHistory.badSteps",
+      "kind": "definition",
+      "type": "List (Nat × MentionHistory.Action × Bool)",
+      "typeHash": "a940cd8cc0bf9f993c28a473faf09457aa55b08741b6b074832877987af9c99c",
+      "valueHash": "9b6b46eafedc5254b79ff8690717cc3b18ab99347e7ebb7495e9509a58c6a9a7"
+    },
+    {
+      "name": "MentionHistory.generated",
+      "kind": "definition",
+      "type": "List (Nat × MentionHistory.Action × Bool)",
+      "typeHash": "a940cd8cc0bf9f993c28a473faf09457aa55b08741b6b074832877987af9c99c",
+      "valueHash": "f298fd20b67cea4666e6c8f319666fdb7c489c5d215d2c2ef1592d6ef7af4d8e"
+    },
+    {
+      "name": "MentionHistory.guardHistory",
+      "kind": "definition",
+      "type": "Int → MentionHistory.Action → Bool → Bool × Int",
+      "typeHash": "31fe9385daf2c820de68dc4b4968dc9da206f07175d1822373a73f17f48ad6dc",
+      "valueHash": "142c939fe0cef90cca4e67a05d27db5720b641d967d4255dd8fbb47c5fab1717"
+    },
+    {
+      "name": "MentionHistory.inputs",
+      "kind": "definition",
+      "type": "List Nat → List (Nat × MentionHistory.Action × Bool)",
+      "typeHash": "8cabda2b79b1b344547e51660f4be11ac63e39a555fefd86a018e214a91529f7",
+      "valueHash": "f46bf70adf574c1cf5b0192f362e4b09fea1f1e061a2c0437c99394dc9b4ecfd"
+    },
+    {
+      "name": "MentionHistory.instDecidableCorrect",
+      "kind": "definition",
+      "type": "(n : Nat) → (a : MentionHistory.Action) → (b : Bool) → Decidable (MentionHistory.Correct n a b)",
+      "typeHash": "2acbb88312e4adbcef7e4cd4566a2a138c250c72a27ee03c4132f3255a35ad6a",
+      "valueHash": "b95717c1c4c80d8cb8b76aac7679a871b42cc892f4abfbde3fb8953ef73c6166"
+    },
+    {
+      "name": "MentionHistory.instDecidableEqAction",
+      "kind": "definition",
+      "type": "DecidableEq MentionHistory.Action",
+      "typeHash": "fa37efd2c982f69388465d14f2d1e4afbc4e11f4a52311449e45a8ee366a9404",
+      "valueHash": "e163890c9db0c3efff73f3c815b1b0b3111257d259925e193f755e2c89b14a44"
+    },
+    {
+      "name": "MentionHistory.instInhabitedAction",
+      "kind": "definition",
+      "type": "Inhabited MentionHistory.Action",
+      "typeHash": "781dbdb0f7f56b311705f92cea1d85c768ea4cd73965fdf46d386a5a8ce180db",
+      "valueHash": "600599a91e35d2650382064a355c38fe53dd9f323a925d83d750de42d7c78d12"
+    },
+    {
+      "name": "MentionHistory.instInhabitedAction.default",
+      "kind": "definition",
+      "type": "MentionHistory.Action",
+      "typeHash": "82c109f413c34133f08405e58f7e946c1ac2285b49473ec9b99201d3b37d6554",
+      "valueHash": "aeca59b1748ccf977dcd096618a594b1a07ccfeecec5f1f24d8325442140313d"
+    },
+    {
+      "name": "MentionHistory.instReprAction",
+      "kind": "definition",
+      "type": "Repr MentionHistory.Action",
+      "typeHash": "acc8448538ea1cf5821d77a3d69c535a709829e8b0828c8e46d1b275dbbd6965",
+      "valueHash": "c310f7e57ac86d29dbb058571f932ebe97451948dc90a7e6f25947ab54eaa942"
+    },
+    {
+      "name": "MentionHistory.instReprAction.repr",
+      "kind": "definition",
+      "type": "MentionHistory.Action → Nat → Format",
+      "typeHash": "6cfa44ad224c358b0cb0165f7a94faf0ac1139a4e7d14fa3b76d092301b1846a",
+      "valueHash": "31a0a1b4931ee2c5ffbab00674db255ef39ccadd530a6f8b3cb0c82969f3a431"
+    },
+    {
+      "name": "MentionHistory.paired",
+      "kind": "theorem",
+      "type": "∀ (n : Nat), have undo := MentionHistory.run MentionHistory.Action.undo n 0; have redo := MentionHistory.run MentionHistory.Action.redo n undo.snd; undo = (true, ↑n) ∧ redo = (true, 0) ∧ MentionHistory.guardHistory redo.snd MentionHistory.Action.redo true = (false, 0)",
+      "typeHash": "76628ec3427f886211220903a9d047b18afd5bba126ce67a6560ea2bb5427c49",
+      "valueHash": null
+    },
+    {
+      "name": "MentionHistory.printVectors",
+      "kind": "definition",
+      "type": "List (Nat × MentionHistory.Action × Bool) → IO Unit",
+      "typeHash": "615cf8d6e59a50b881c8101e22fe46cf74388f17be76fb1552e600af61bac6cb",
+      "valueHash": "f8bd461d8a2a864abb99bd2893c96aef43bb8acb3bf8ff1053fc374c018ac21d"
+    },
+    {
+      "name": "MentionHistory.run",
+      "kind": "definition",
+      "type": "MentionHistory.Action → Nat → Int → Bool × Int",
+      "typeHash": "1d6b50654285377d3a6ab05846103aa9c6790cc8f1e4936a1b8789ee18595d2a",
+      "valueHash": "42f32daa0d8743d10e1f59de383390d358bc8e9a4ff0edd99289dea37f7382cf"
+    },
+    {
+      "name": "MentionHistory.step_exact",
+      "kind": "theorem",
+      "type": "∀ (n : Nat) (a : MentionHistory.Action) (b : Bool), MentionHistory.Correct n a b",
+      "typeHash": "f169778dda6d8a412666f567f69f6cfae42ccbcf28e233957d80e2df8a7a94d1",
+      "valueHash": null
+    },
+    {
+      "name": "MentionHistory.vectors",
+      "kind": "definition",
+      "type": "List (Nat × MentionHistory.Action × Bool)",
+      "typeHash": "a940cd8cc0bf9f993c28a473faf09457aa55b08741b6b074832877987af9c99c",
+      "valueHash": "176a8863c4b1315c50edf2f5cb6acdd52b9a7d72f176b110c77692e2bb3cad2d"
+    }
+  ]
+}

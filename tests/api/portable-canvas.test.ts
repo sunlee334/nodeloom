@@ -49,13 +49,13 @@ async function instance(t: TestContext) {
         },
         body: JSON.stringify(value),
       }),
-    unpack(bytes: Uint8Array<ArrayBuffer>, prepare = false) {
+    unpack(bytes: Uint8Array<ArrayBuffer>, mode?: string) {
       const body = new FormData()
       body.append('file', new Blob([bytes]), '화보.nodeloom')
       return fetch(base + 'canvas/import', {
         method: 'POST',
         body,
-        headers: prepare ? { 'X-Canvas-Import': 'prepare' } : {},
+        headers: mode === undefined ? {} : { 'X-Canvas-Import': mode },
       })
     },
   }
@@ -381,12 +381,27 @@ test('Merge results have a separate restore limit even when the source prompt fi
   graph.edges.pop()
   const file = await download(source, graph)
   assert.equal((await dest.unpack(file)).status, 200)
-  const { canvas: copy } = await (await dest.unpack(file, true)).json()
+  const { canvas: copy } = await (await dest.unpack(file, 'prepare')).json()
   const next = { active: copy.id, canvases: [copy], templates: [] }
   assert.equal((await dest.put(next, '0', copy.id)).status, 200)
   const restored = await (await dest.get('workspace')).json()
   assert.equal(restored.canvases[0].nodes.at(-1).data.resultText.length, text.length)
 })
+
+for (const mode of ['other', '']) {
+  test(`an unsupported import mode ${JSON.stringify(mode)} cannot register originals`, async (t) => {
+    const src = await instance(t)
+    const dst = await instance(t)
+    const img = await src.assets.save(await image('blue').png().toBuffer(), 'photo.png', {})
+    const file = await download(src, canvas({ kind: 'image', title: 'Reference', assetId: img.id }))
+    const response = await dst.unpack(file, mode)
+    assert.equal(response.status, 400)
+    assert.deepEqual(dst.assets.list(), [])
+    assert.deepEqual(await readdir(join(dst.dir, 'originals')), [])
+    assert.deepEqual(await readdir(join(dst.dir, 'thumbnails')), [])
+    assert.equal(await (await dst.get('workspace')).json(), null)
+  })
+}
 
 test('a prepared copy registers originals only with its accepted workspace write', async (t) => {
   const src = await instance(t)
@@ -397,7 +412,7 @@ test('a prepared copy registers originals only with its accepted workspace write
   const before = { active: original.id, canvases: [original], templates: [], cursor: 0 }
   assert.equal((await dst.put(before, '0')).status, 200)
   const prepare = async () => {
-    const res = await dst.unpack(file, true)
+    const res = await dst.unpack(file, 'prepare')
     assert.equal(res.status, 200)
     const { canvas: copy } = await res.json()
     const next = { ...before, active: copy.id, canvases: [original, copy] }
@@ -449,7 +464,7 @@ test('a failed thumbnail link removes only originals created by this import', as
     { kind: 'image', title: 'kept', assetId: existing.id },
   )
   const file = await download(src, graph)
-  const { canvas: copy } = await (await dst.unpack(file, true)).json()
+  const { canvas: copy } = await (await dst.unpack(file, 'prepare')).json()
   const oldPath = dst.assets.get(existing.id).path
   const before = await readdir(join(dst.dir, 'originals'))
   const thumbs = join(dst.dir, 'thumbnails')

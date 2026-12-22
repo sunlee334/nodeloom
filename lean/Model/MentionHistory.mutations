@@ -1,0 +1,31 @@
+mutation let the first extra undo go through
+-   let undo := action == .undo
++   let undo := skipped > 0 && action == .undo
+
+mutation block redo without a skipped undo
+-   let redo := skipped > 0 && action == .redo
++   let redo := skipped >= 0 && action == .redo
+
+mutation omit the last matching redo
+-   let redo := skipped > 0 && action == .redo
++   let redo := skipped > 1 && action == .redo
+
+mutation ignore a changed mention
+-   if (undo || redo) && boundary then
++   if undo || redo then
+
+mutation consume other input as a redo
+-   let redo := skipped > 0 && action == .redo
++   let redo := skipped > 0 && action != .undo
+
+mutation remember only the latest skipped undo
+-     (true, skipped + (if undo then 1 else -1))
++     (true, if undo then 1 else skipped - 1)
+
+mutation never consume a skipped step
+-     (true, skipped + (if undo then 1 else -1))
++     (true, skipped + (if undo then 1 else 0))
+
+mutation leave stale credit after unrelated input
+-   else (false, 0)
++   else (false, skipped)
