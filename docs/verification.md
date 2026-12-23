@@ -10,7 +10,7 @@ npm run e2e
 npm audit --omit=dev
 ```
 
-The last local run passed 201 Node tests and 175 Chrome browser tests. The browser suite builds the production frontend and starts the server with temporary SQLite databases. The [canvas tests](../tests/e2e/canvas.spec.ts) check that landscape and portrait uploads fit inside the main preview and that the generator uses the same display rule. The [history tests](../tests/e2e/history.spec.ts) cover restore, undo, source selection, comparisons, version branches, duplicate saves, and delayed responses. The [API tests](../tests/api/api.test.ts) open a database created before history support and simulate a failed snapshot insert.
+The last local run passed 229 Node tests and 179 Chrome browser tests. The browser suite builds the production frontend and starts the server with temporary SQLite databases. The [canvas tests](../tests/e2e/canvas.spec.ts) check that landscape and portrait uploads fit inside the main preview and that the generator uses the same display rule. The [history tests](../tests/e2e/history.spec.ts) cover restore, undo, source selection, comparisons, version branches, duplicate saves, and delayed responses. The [API tests](../tests/api/api.test.ts) open a database created before history support and simulate a failed snapshot insert.
 
 The [canvas deletion tests](../tests/e2e/delete-canvas.spec.ts) check confirmation, duplicate names, undo, delayed saves, and the blank canvas that replaces the last one. They also reopen the workspace and check that saved versions, templates, and original images survive. The [runtime test](../tests/api/runtime.test.ts) lets a run finish after its canvas disappears. It checks that the image stays in history and a copy with matching node IDs stays unchanged.
 
@@ -26,7 +26,11 @@ The [queue API tests](../tests/api/runtime.test.ts) cover duplicate acceptance, 
 
 [Queue controls](../tests/e2e/queue-controls.spec.ts) check the selected branch, switching canvases while a submission is pending, and stopping before or after acceptance. When the first stop request fails, a second click targets the same pending run even if another tab submits a new run on the same canvas. [Recovery tests](../tests/api/queue-recovery.test.ts) cover interrupted All batches, delayed approval, forced regeneration with existing image history, unsupported models, and the separate limits for input, output and plan data. [Workspace tests](../tests/e2e/workspace-recovery.spec.ts) check lost save replies, undo after a result arrives, copying a previous document and viewing older text. [Image and editor tests](../tests/e2e/asset-recovery.spec.ts) exercise out-of-order uploads, restoration after reopening, source identification and consecutive line breaks.
 
+The [Reels browser tests](../tests/e2e/reels.spec.ts) distinguish a shared post from a direct file, reuse a profile, edit a request after accepting its estimate, reload an accepted job and compare a preview with its download. They also check the empty timeline after deleting the last clip. The [server tests](../tests/reels/routes.test.ts) delay and repeat approvals, restart the service and try concurrent result imports. The [provider tests](../tests/reels/engines.test.ts) intercept network requests. Live generation quality, provider charges, third-party embeds and installed ComfyUI nodes remain unverified.
+
 ### Docker checks
+
+With networking disabled, the production Reels image started on Node 24.15, selected the Korean Noto CJK font and imported a synthetic MP4. Two 501 ms clips with a Korean caption rendered as a 1080×1920 video lasting 1 second. Preview and download returned identical bytes.
 
 Separate from the automated suite, three authorized live requests used Codex CLI 0.179.0 with GPT-6.3-Astra and low reasoning effort. The text check took 2.61 s, generation took 16.12 s and reference editing took 18.44 s. The two synthetic 1,254 × 1,254 images retained a white background while the center changed from blue to orange. These single observations establish tool availability. They provide no estimate of sustained provider speed or allowance. Cancellation and rate limits used test doubles. A separate empty volume exercised the logged-out path. The live session remained signed in, so live revocation and token expiry were outside the test.
 
@@ -38,6 +42,12 @@ See [runtime measurements](runtime-benchmarks.md) for the timing methodology and
 
 | How to reproduce | What went wrong | What the regression test checks |
 | --- | --- | --- |
+| Join eight 501 ms clips. Use blue only for the last one. | Rounding every cut independently delayed the final transition until 3.733 s. | [Media tests](../tests/reels/media.test.ts) sample red at 3.45 s and blue at 3.6 s with and without sound. The [renderer](../server/reels/media.ts#L211) aligns both streams to cumulative frame boundaries. |
+| Copy a library after adding a movie and a song. | Migrating the database without the files left unusable media entries. | [Migration tests](../tests/api/migration.test.ts) verify that the [inventory](../server/storage/migration.ts#L230) includes registered files, rejects missing or altered files and skips private staging data. |
+| Interrupt a file upload before the generation POST or lose the response after dispatch. | Both paths warned about possible charges. | The [engine](../server/reels/engines.ts#L103) now separates preparation from dispatch. Tests require zero generation POSTs after upload failure. A missing receipt after dispatch remains uncertain across restarts. |
+| Refresh two generation receipts simultaneously or fetch an expired result. | The second request bypassed the local processing limit and HTTP 410 left the job pending. | The [refresh tests](../tests/reels/routes.test.ts) check that one import owns the processor, another can retry later and a confirmed expiry ends polling. |
+| Clear the start time, delete the last clip or replace both profile photos. | Edits changed an unrelated field, restored a deleted clip or retained an obsolete profile description. | [Editor tests](../tests/reels/editor.test.ts) check independent time fields, selection after removal and preservation of manual descriptions. |
+| Load the production server using Node without a TypeScript compiler. | A parameter property in a new error class prevented startup. | [The startup test](../tests/reels/engines.test.ts) imports the complete server with Node's native type stripping. |
 | Save a canvas after disconnecting a photo, previewing an image in Select or exceeding the result limit. Open a file while another tab saves. | Old photos leaked into the file, previews changed, oversized files failed to reopen and a rejected copy could appear saved. | [API tests](../tests/api/portable-canvas.test.ts) inspect the archive, both size limits and rollback on disk errors. [Browser tests](../tests/e2e/portable-canvas.spec.ts) check explicit approval, failed saves, undo and reload. |
 | Stop a direct request while the server prepares a reference. | The SDK could still start an external request. | [Direct cancellation](../tests/api/direct-abort.test.ts) checks for zero dispatches after a stop and signal propagation during a call. |
 | Delay the first run list after acceptance or retry an older run. | A completed run hid the Stop button and the inspector could miss new history. | [Queue controls](../tests/e2e/queue-controls.spec.ts) retain the accepted ID. [Queue tests](../tests/e2e/queue.spec.ts) verify Stop and both history entries. |
@@ -87,9 +97,11 @@ TLC 2.19 explored every ordering of the modeled steps at the sizes below. It fou
 | [RuntimeQueue](../tla/RuntimeQueue.tla) · up to 5 runs, 2 crashes, 2 retries and 2 local slots | One GPT slot. A committed reply is reused. Uncertain delivery requires a new confirmation. One dependent sample follows each request. | 41/41 | 13/13 | 43,146 | 19/19 |
 | [PreflightPause](../tla/PreflightPause.tla) · 1 GPT slot and up to 2 independent runs | Local ticket failures and explicit busy refusals let independent work proceed. Unknown outcomes pause GPT dispatch. The bridge, timers and scheduler eventually make progress. | 21/21 | 8/8 | 498 | 14/14 |
 | [ResultAttach](../tla/ResultAttach.tla) · 1 node, up to 5 runs, 3 tabs and 2 crashes | Only the owner with matching inputs attaches a result. Stale saves replay changes or fail. The model excludes undo and edits that restore identical input values. | 34/34 | 9/9 | 41,094 | 20/20 |
-| [DataTransfer](../tla/DataTransfer.tla) · 0 to 5 files, up to 2 interruptions | One migration process, stopped writers and atomic local links and renames. An interrupted copy remains private or has fully published. | 36/36 | 6/6 | 1,178 | 18/18 |
+| [DataTransfer](../tla/DataTransfer.tla) · 0 to 5 files, up to 2 interruptions | One offline migration, atomic links and renames, accurate record and file checks for images and indexed Reels media. An interrupted copy remains private or has fully published. | 36/36 | 6/6 | 1,178 | 18/18 |
+| [ReelConsent](../tla/ReelConsent.tla) · 1 browser dialog, up to 5 reviews, 1 active request | Paid approval covers the current review only. Editing, closing, failed replies and duplicate clicks cannot authorize another plan. User events flush between renders and every server review receives a fresh ID. | 17/17 | 6/6 | 2,220 | 11/11 |
+| [ReelApproval](../tla/ReelApproval.tla) · 1 reviewed ID, up to 5 approvals, 5 refresh requests and 2 restarts | A single server sends at most one authorized generation POST per ID. Losing the receipt cannot cause replay. A successful result appears once. A crash between rename and commit can leave an unindexed file. | 42/42 | 8/8 | 16,631 | 16/16 |
 
-Across the latest checks for each model, all 487 runs and 199 reach checks passed. The runs explored 126,402 states in total and detected all 351 deliberate protocol defects. Progress checks assume that pending operations settle and runnable callbacks eventually run. SQLite has one writer and successful commits survive process exit. The models abstract away actual browser rendering, provider execution and billing, abrupt power loss and storage corruption.
+Across the latest checks for each model, all 625 runs and 246 reach checks passed. The runs explored 212,315 states in total and detected all 449 deliberate protocol defects. Progress checks assume that pending operations settle and runnable callbacks eventually run. SQLite has one writer and successful commits survive process exit. The models abstract away actual browser rendering, provider execution and billing, abrupt power loss and storage corruption.
 
 ## Prompt editing
 
@@ -137,6 +149,15 @@ The [browser tests](../tests/e2e/character-reference.spec.ts) run simulated anal
 
 Lean checked 56 declarations and four witnesses. The checks detected all 12 mutations. The [differential tests](../tests/character/sheet-vectors.test.mjs) matched all 16 boundaries and 1,000 fixed-seed cases. The [catalog test](../tests/unit/character-sheet.test.ts) also checks each shot for every nonempty guide size up to the catalog size.
 
+## Reels timing and estimates
+
+Lean proved both models for every input under their listed assumptions. It checked concrete examples satisfying each theorem's assumptions and replayed the declarations through its kernel. The [TypeScript comparisons](../tests/reels/) use boundary cases and 1,000 fixed-seed vectors per model. They test how faithfully the models represent the code.
+
+| Model | Guarantee and bounds | Matching vectors | Defects detected |
+| --- | --- | ---: | ---: |
+| [ReelLimits](../lean/Model/ReelLimits.lean) | For media lasting 500–180,000 integer milliseconds, the selected range satisfies the exact mode limits and the generation estimate uses whole seconds. The model accepts signed integers beyond the JavaScript safe range as test inputs to the rejection guard. Fractional values, non-finite numbers and actual billing are excluded. | 1,021/1,021 | 12/12 |
+| [ReelFrames](../lean/Model/ReelFrames.lean) | For clips of at least 500 ms in a timeline up to 90,000 ms, each cumulative endpoint rounds to the nearest 30 fps frame, ties up. Every clip has at least 15 frames and the total is at most 2,700. Integer products fit exactly in JavaScript numbers. The proof includes unreachable positive prefixes shorter than 500 ms and excludes FFmpeg execution. | 1,016/1,016 | 7/7 |
+
 ## Reproduce the formal checks
 
 Set `F` to the installation directory of the `formal-verify` skill. Start in the repository root.
@@ -152,6 +173,10 @@ do
 	python3 "$F/scripts/mutate.py" "${matrix%.matrix}.mutations"
 done
 bash "$F/scripts/lean-check.sh" "$PWD/lean"
+python3 "$F/scripts/mutate.py" "$PWD/lean/Model/ReelLimits.mutations"
+elan run "$(cat lean/lean-toolchain)" lake --dir "$PWD/lean" env lean --run tests/reels/PrintVectors.lean | node tests/reels/reel-vectors.test.mjs
+python3 "$F/scripts/mutate.py" "$PWD/lean/Model/ReelFrames.mutations"
+elan run "$(cat lean/lean-toolchain)" lake --dir "$PWD/lean" env lean --run tests/reels/PrintFrames.lean | node tests/reels/frames-vectors.test.mjs
 python3 "$F/scripts/mutate.py" "$PWD/lean/Model/ArchiveBudget.mutations"
 elan run "$(cat lean/lean-toolchain)" lake --dir "$PWD/lean" env lean --run tests/api/PrintArchive.lean | node --import tsx tests/api/archive-vectors.test.mjs
 python3 "$F/scripts/mutate.py" "$PWD/lean/Model/CharacterSheet.mutations"

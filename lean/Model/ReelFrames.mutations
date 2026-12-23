@@ -1,0 +1,27 @@
+mutation frame rate changed to 24 fps
+- def frameAt (ms : Nat) : Nat := (ms * 30 + 500) / 1000
++ def frameAt (ms : Nat) : Nat := (ms * 24 + 500) / 1000
+
+mutation half-frame ties round down
+- def frameAt (ms : Nat) : Nat := (ms * 30 + 500) / 1000
++ def frameAt (ms : Nat) : Nat := (ms * 30 + 499) / 1000
+
+mutation truncate to whole frames
+- def frameAt (ms : Nat) : Nat := (ms * 30 + 500) / 1000
++ def frameAt (ms : Nat) : Nat := ms * 30 / 1000
+
+mutation round each clip up independently
+-   frameAt (beforeMs + durationMs) - frameAt beforeMs
++   (durationMs * 30 + 999) / 1000
+
+mutation round each clip to nearest independently
+-   frameAt (beforeMs + durationMs) - frameAt beforeMs
++   frameAt durationMs
+
+mutation omit preceding boundary
+-   frameAt (beforeMs + durationMs) - frameAt beforeMs
++   frameAt (beforeMs + durationMs)
+
+mutation trim one frame too early
+-   frameAt (beforeMs + durationMs) - frameAt beforeMs
++   frameAt (beforeMs + durationMs) - frameAt beforeMs - 1

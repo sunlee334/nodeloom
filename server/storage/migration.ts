@@ -3,11 +3,13 @@ import fs, { constants } from 'node:fs'
 import { basename, dirname, join, resolve, sep } from 'node:path'
 import { backup, DatabaseSync } from 'node:sqlite'
 import sharp from 'sharp'
+import { z } from 'zod'
 import type { Asset, Canvas, Graph, Job, Reply, Workspace } from '../../shared/model.ts'
 import type { CanvasVersion, RunSnapshot } from '../../shared/history.ts'
+import type { ReelMedia, ReelRun } from '../../shared/reels.ts'
 
 const database = 'nodeloom.sqlite'
-const folders = ['originals', 'thumbnails']
+const imageFolders = ['originals', 'thumbnails']
 const stat = (path: string) => fs.lstatSync(path, { throwIfNoEntry: false })
 
 function requireValid(condition: unknown, message: string): asserts condition {
@@ -125,6 +127,17 @@ function checkRecords(db: DatabaseSync, counts: Record<string, number>, files: M
   function image(id: string | undefined) {
     if (id !== undefined) requireValid(assets.has(id), 'Missing asset reference: ' + id)
   }
+  if (counts.reel_runs) {
+    for (const row of db.prepare('SELECT id,data FROM reel_runs').iterate()) {
+      const run: ReelRun = JSON.parse(String(row.data))
+      requireValid(run.id === row.id, 'Reel run ID mismatch')
+      image(run.draft.faceId)
+      image(run.draft.bodyId)
+      const video = (id: string) => files.has(join('reels', z.uuid().parse(id) + '.mp4'))
+      requireValid(video(run.draft.mediaId), 'Missing reel reference')
+      if (run.state === 'done') requireValid(run.result && video(run.result.id), 'Missing reel result')
+    }
+  }
   function graph(g: Graph) {
     const ids = new Set(g.nodes.map((n) => n.id))
     requireValid(ids.size === g.nodes.length, 'Duplicate node ID')
@@ -202,7 +215,7 @@ function checkRecords(db: DatabaseSync, counts: Record<string, number>, files: M
 
 function inventory(dir: string) {
   const files = new Map<string, number>()
-  for (const folder of folders) {
+  for (const folder of imageFolders) {
     const path = directory(join(dir, folder))
     for (const name of fs.readdirSync(path).sort()) {
       if (!/^[a-f0-9]{64}\.(png|jpeg|webp)$/.test(name)) continue
@@ -214,7 +227,23 @@ function inventory(dir: string) {
   return files
 }
 
-function pending(stage: string, source: string) {
+function addReelFiles(db: DatabaseSync, source: string, files: Map<string, number>) {
+  const dir = directory(join(source, 'reels'))
+  for (const row of db.prepare('SELECT id,data FROM reel_media').iterate()) {
+    const item: ReelMedia = JSON.parse(String(row.data))
+    const id = z.uuid().parse(row.id)
+    requireValid(
+      item.id === id && ['video', 'generated', 'export', 'music'].includes(item.kind),
+      'Invalid reel media record',
+    )
+    const name = id + (item.kind === 'music' ? '.m4a' : '.mp4')
+    const file = regular(join(dir, name))
+    requireValid(file.size > 0, 'Empty reel file: ' + name)
+    files.set(join('reels', name), file.size)
+  }
+}
+
+function pending(stage: string, source: string, folders: string[]) {
   const marker = join(stage, 'origin')
   const payload = join(stage, 'data')
   if (!stat(stage)) {
@@ -238,9 +267,10 @@ function independent(from: string, to: string) {
   requireValid(original.dev !== copy.dev || original.ino !== copy.ino, 'Target shares a file with the source')
 }
 
-async function verifyImages(
+async function verifyFiles(
   source: string,
   dest: string | undefined,
+  folders: string[],
   files: Map<string, number>,
   temporary: string,
   verify: boolean,
@@ -260,7 +290,7 @@ async function verifyImages(
     const checksum = digest(from, copy ? temporary : undefined)
     if (dirname(name) === 'originals') {
       requireValid(checksum === basename(name).split('.')[0], 'Corrupt original: ' + name)
-    } else {
+    } else if (dirname(name) === 'thumbnails') {
       const thumbnail = sharp(from, { limitInputPixels: 640 * 640, failOn: 'warning' })
       requireValid((await thumbnail.metadata()).format === 'webp', 'Invalid thumbnail: ' + name)
       await thumbnail.resize(1, 1).raw().toBuffer()
@@ -272,7 +302,8 @@ async function verifyImages(
       copied++
     }
     independent(from, to)
-    requireValid(digest(to) === checksum, 'Destination image differs: ' + name)
+    const kind = dirname(name) === 'reels' ? 'media' : 'image'
+    requireValid(digest(to) === checksum, 'Destination ' + kind + ' differs: ' + name)
   }
   return copied
 }
@@ -292,16 +323,10 @@ export async function migrate(input: string, output: string, mode: 'copy' | 'ver
   if (verify) directory(target)
   const files = inventory(source)
   const dbPath = join(source, database)
-  const bytes = [...files.values()].reduce((sum, size) => sum + size, 0)
   const dbBytes = regular(dbPath).size + (stat(dbPath + '-wal')?.size ?? 0)
   const space = fs.statfsSync(parent)
   const availableBytes = space.bavail * space.bsize
-  const retained = !verify && mode === 'copy' && stat(stage) ? pending(stage, source) : undefined
-  const remaining = retained
-    ? [...files].reduce((sum, [file, size]) => sum + (stat(join(retained, file))?.isFile() ? 0 : size), 0)
-    : bytes
-  const requiredBytes = dbBytes * 4 + (verify ? 0 : remaining)
-  requireValid(availableBytes >= requiredBytes, 'Insufficient free space. Required bytes: ' + requiredBytes)
+  requireValid(availableBytes >= dbBytes * 4, 'Insufficient free space for database snapshot')
 
   const scratch = fs.mkdtempSync(join(parent, '.nodeloom-snapshot-'))
   try {
@@ -310,10 +335,26 @@ export async function migrate(input: string, output: string, mode: 'copy' | 'ver
     const db = new DatabaseSync(saved)
     try {
       const records = inspect(db)
+      if (records.counts.reel_media) addReelFiles(db, source, files)
       checkRecords(db, records.counts, files)
+      const folders = records.counts.reel_media ? [...imageFolders, 'reels'] : imageFolders
+      const bytes = [...files.values()].reduce((sum, size) => sum + size, 0)
+      const retained = !verify && mode === 'copy' && stat(stage) ? pending(stage, source, folders) : undefined
+      const remaining = retained
+        ? [...files].reduce((sum, [file, size]) => sum + (stat(join(retained, file))?.isFile() ? 0 : size), 0)
+        : bytes
+      const requiredBytes = dbBytes * 4 + (verify ? 0 : remaining)
+      requireValid(
+        availableBytes >= requiredBytes,
+        'Insufficient free space. Required bytes: ' + requiredBytes,
+      )
       const report = { ...records, files: files.size, bytes, requiredBytes, availableBytes }
-      const dest = verify ? target : mode === 'check' ? undefined : (retained ?? pending(stage, source))
-      const copied = await verifyImages(source, dest, files, join(scratch, 'image'), verify)
+      const dest = verify
+        ? target
+        : mode === 'check'
+          ? undefined
+          : (retained ?? pending(stage, source, folders))
+      const copied = await verifyFiles(source, dest, folders, files, join(scratch, 'file'), verify)
       if (!dest) {
         requireValid(snapshot(source) === before, 'Source changed. Stop the server and retry.')
         return { status: 'checked', ...report }

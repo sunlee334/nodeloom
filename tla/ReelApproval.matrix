@@ -1,0 +1,57 @@
+spec ReelApproval.tla
+check INVARIANTS TypeOK Approved SubmitOnce HasReceipt Exclusive OneResult
+reach Duplicate | overlapping-approval
+reach CutError | prepare-error
+reach MissingReceipt | lost-response
+reach Restarted | restart-submission
+reach Overlap | polling-overlap
+reach RetrySucceeded | temporary-error
+reach Unindexed | interrupted-file
+reach FinishedAfterClose | closed-dialog
+
+run no-approval          | Calls=0 Checks=1 Crashes=0 FailAt={}
+run no-poll              | Calls=1 Checks=0 Crashes=0 FailAt={}
+run single               | Calls=1 Checks=1 Crashes=0 FailAt={}
+run overlapping-approval | Calls=2 Checks=0 Crashes=0 FailAt={}
+run prepare-error        | Calls=1 Checks=0 Crashes=0 FailAt={"cut"}
+run lost-response        | Calls=1 Checks=0 Crashes=0 FailAt={"network"}
+run restart-submission   | Calls=1 Checks=0 Crashes=1 FailAt={}
+run polling-overlap      | Calls=1 Checks=2 Crashes=0 FailAt={}
+run temporary-error      | Calls=1 Checks=2 Crashes=0 FailAt={"poll"}
+run interrupted-file     | Calls=1 Checks=1 Crashes=1 FailAt={}
+run closed-dialog        | Calls=1 Checks=1 Crashes=0 FailAt={"close"}
+run two-retries          | Calls=3 Checks=1 Crashes=2 FailAt={}
+run five-approvals       | Calls=5 Checks=0 Crashes=0 FailAt={}
+run three-refreshes      | Calls=1 Checks=3 Crashes=0 FailAt={}
+run five-refreshes       | Calls=1 Checks=5 Crashes=0 FailAt={}
+run retry-lost           | Calls=2 Checks=0 Crashes=0 FailAt={"network"}
+run retry-cut            | Calls=2 Checks=0 Crashes=0 FailAt={"cut"}
+run retry-disconnect     | Calls=2 Checks=0 Crashes=0 FailAt={"close"}
+run crash-receipt        | Calls=1 Checks=0 Crashes=1 FailAt={"network"}
+run crash-cut            | Calls=1 Checks=0 Crashes=1 FailAt={"cut"}
+run crash-disconnect     | Calls=1 Checks=1 Crashes=1 FailAt={"close"}
+run crash-query          | Calls=1 Checks=1 Crashes=1 FailAt={"poll"}
+run crash-rejection      | Calls=1 Checks=1 Crashes=1 FailAt={"engine"}
+run retry-refresh        | Calls=2 Checks=2 Crashes=0 FailAt={}
+run restart-refresh      | Calls=1 Checks=2 Crashes=1 FailAt={}
+run failed-job           | Calls=1 Checks=2 Crashes=0 FailAt={"engine"}
+run transient-then-fail  | Calls=1 Checks=2 Crashes=0 FailAt={"poll","engine"}
+run close-cut            | Calls=1 Checks=0 Crashes=0 FailAt={"close","cut"}
+run close-loss           | Calls=1 Checks=0 Crashes=0 FailAt={"close","network"}
+run close-rejected       | Calls=1 Checks=1 Crashes=0 FailAt={"close","engine"}
+run close-during-poll    | Calls=1 Checks=1 Crashes=0 FailAt={"close","poll"}
+run close-repeated-poll  | Calls=1 Checks=2 Crashes=0 FailAt={"close"}
+
+spec ReelApproval.tla
+check PROPERTIES Settled Quarantined
+run completion           | Calls=1 Checks=1 Crashes=0 FailAt={}
+run progress-crash       | Calls=1 Checks=1 Crashes=2 FailAt={}
+run progress-duplicate   | Calls=2 Checks=1 Crashes=0 FailAt={}
+run progress-concurrent  | Calls=1 Checks=2 Crashes=0 FailAt={}
+run progress-preparation | Calls=1 Checks=0 Crashes=0 FailAt={"cut"}
+run progress-timeout     | Calls=1 Checks=0 Crashes=0 FailAt={"network"}
+run progress-disconnect  | Calls=1 Checks=1 Crashes=0 FailAt={"close"}
+run progress-status      | Calls=1 Checks=1 Crashes=0 FailAt={"poll"}
+run progress-rejected    | Calls=1 Checks=1 Crashes=0 FailAt={"engine"}
+# Detect a replay of an uncertain result on a further restart.
+run quarantine-restart   | Calls=1 Checks=0 Crashes=1 FailAt={"network"}

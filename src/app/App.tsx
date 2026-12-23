@@ -38,6 +38,7 @@ import {
   Layers3,
   MousePointer2,
   Clapperboard,
+  Film,
   UserRoundPen,
   Hand,
 } from 'lucide-react'
@@ -81,6 +82,7 @@ import { restoreGraph } from '../studio/recipes'
 import { mentionIds } from '../../shared/graph/mentions'
 import { forkVersion, freeSpace } from '../studio/restore'
 import type { RestoreRequest } from '../../shared/history'
+const ReelsStudio = lazy(() => import('../reels/ReelsStudio'))
 const CharacterStudio = lazy(() => import('../character/CharacterStudio'))
 const ReferenceSheet = lazy(() => import('../character/ReferenceSheet'))
 const nodeTypes = { block: BlockView }
@@ -106,6 +108,7 @@ type Panel =
   | 'versions'
   | 'director'
   | 'characters'
+  | 'reels'
   | 'characterSheet'
   | 'review'
 type Popup = NodeMenu | { mode: 'actions'; id: string; at: XYPosition }
@@ -863,6 +866,16 @@ export function App(initial: Initial) {
           <span>{t('캐릭터', 'Characters')}</span>
         </button>
         <button
+          className="reels-btn"
+          onClick={() => open('reels')}
+          title={t('릴스 스튜디오', 'Reels studio')}
+          aria-label={t('릴스 스튜디오', 'Reels studio')}
+          aria-haspopup="dialog"
+        >
+          <Film />
+          <span>{t('릴스', 'Reels')}</span>
+        </button>
+        <button
           className="studio-btn"
           disabled={busy}
           onClick={() => open('results')}
@@ -1286,6 +1299,25 @@ export function App(initial: Initial) {
             />
           </Suspense>
         </Dialog>
+      )}
+      {panel === 'reels' && (
+        <Suspense
+          fallback={
+            <div className="toast" role="status">
+              {t('릴스 스튜디오를 여는 중…', 'Opening Reels studio…')}
+            </div>
+          }
+        >
+          <ReelsStudio
+            canvas={canvas}
+            profiles={w.profiles ?? []}
+            assets={assets}
+            paged={initial.runtime}
+            addAssets={addAssets}
+            close={close}
+            feedback={feedback}
+          />
+        </Suspense>
       )}
       {panel === 'characters' && (
         <Suspense

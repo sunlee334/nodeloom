@@ -1,12 +1,13 @@
 ---- MODULE DataTransfer ----
-(* Source read at 34a2b1fd0333845244963451374cf1a61b361544 plus local
-   server/migrate.ts (1-23, blob a504ea255de653522410b922e279e48056ab4a6a)
-   and server/storage/migration.ts (blob 001618bdac6311e8c75abcfce4e5e875cbf114a3).
-   migrate (279-357) copies an offline store, or verifies an existing target.
-   digest, snapshot, inspect, checkRecords and inventory (32-214) read the source.
-   pending (216-232) installs the origin marker. independent and verifyImages
-   (234-277) check each new or retained file. Backup and source reread precede
-   the sole public rename. A retry after rename verifies the existing target.
+(* Source read at c7aa5520bc940185943239193f177ffa1f55746d plus local
+   server/storage/migration.ts (blob a9e2156c6fc182bc62696eab691c4955a2991b6a).
+   server/migrate.ts (1-23) calls migrate (311-399) for offline stores.
+   digest, snapshot, inspect, checkRecords, inventory and addReelFiles
+   (34-244) read the source. Images counts image files and indexed reel media.
+   pending (246-262) installs the marker. independent and verifyFiles
+   (264-309) check retained and new files. Media use byte equality without
+   image decoding. Backup and source reread precede the sole public rename.
+   A retry after rename verifies the existing target.
 
    One CLI at a time, disjoint paths and no other writer. LateWrite tests one
    extra DB commit between the initial and final reads. It cannot race either

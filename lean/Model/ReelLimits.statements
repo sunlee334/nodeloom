@@ -1,0 +1,455 @@
+{
+  "format": 2,
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "module": "Model.ReelLimits",
+  "declarations": [
+    {
+      "name": "ReelLimits.Allowed",
+      "kind": "definition",
+      "type": "ReelLimits.Selection → Prop",
+      "typeHash": "12a61a8c601dc0f54c5abcecc7b9c07659354dbb10f1a9f79707f5cddd9c74f3",
+      "valueHash": "5db0636597abadba0c3696d9a075d7ba03665a80f0b9bb93bce807d073398ece"
+    },
+    {
+      "name": "ReelLimits.Mode",
+      "kind": "inductive",
+      "type": "Type",
+      "typeHash": "7051ab654d793c216d744f7920d98d672357a0efa67248ee75d146d668f60997",
+      "valueHash": "1c013ecbe8a97cedb22b5621baf9ffb9a3827a15ec0bed095a0555ac59f31641"
+    },
+    {
+      "name": "ReelLimits.Mode.casesOn",
+      "kind": "definition",
+      "type": "{motive : ReelLimits.Mode → Sort u} → (t : ReelLimits.Mode) → motive ReelLimits.Mode.edit → motive ReelLimits.Mode.motion → motive ReelLimits.Mode.replace → motive ReelLimits.Mode.style → motive t",
+      "typeHash": "64421d27b9cf97475c594142d9ee4137fbdb4870e67d44adbcea2183f00db10a",
+      "valueHash": "f75093964e0dc97a3e64405b64a2b1d29a1344abf0b53d9000fafc95b03545ee"
+    },
+    {
+      "name": "ReelLimits.Mode.ctorElim",
+      "kind": "definition",
+      "type": "{motive : ReelLimits.Mode → Sort u} → (ctorIdx : Nat) → (t : ReelLimits.Mode) → ctorIdx = t.ctorIdx → ReelLimits.Mode.ctorElimType ctorIdx → motive t",
+      "typeHash": "bcd281527220d47a4d9d5321f82819090431eec66ee318f0e84fd369f3d93d66",
+      "valueHash": "2e4617c139293869591f26bf99c137cb0594adcea76ac165e0f949974bbd9930"
+    },
+    {
+      "name": "ReelLimits.Mode.ctorElimType",
+      "kind": "definition",
+      "type": "{motive : ReelLimits.Mode → Sort u} → Nat → Sort (max 1 u)",
+      "typeHash": "78ec432e55032010d91b86fa5a1ff77d1eb8b9bf1a2e95b57f890bee05c87f96",
+      "valueHash": "393561f145fbca57769ba8c3af199841b4cc9458c758599340f8e3335b1b6c05"
+    },
+    {
+      "name": "ReelLimits.Mode.ctorIdx",
+      "kind": "definition",
+      "type": "ReelLimits.Mode → Nat",
+      "typeHash": "0dfceb80b14ad324c03de08e6a92e00a57e3a839372751d4d7e00d7377003427",
+      "valueHash": "ca7b7c86ab81fef90a697abf5113a278233e851da47af6c8e9957f8131ab71ea"
+    },
+    {
+      "name": "ReelLimits.Mode.edit",
+      "kind": "constructor",
+      "type": "ReelLimits.Mode",
+      "typeHash": "bb950ea419ffe78793a0f851f1885a04e5a6030d03aabcca495abc7caefea153",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.Mode.edit.elim",
+      "kind": "definition",
+      "type": "{motive : ReelLimits.Mode → Sort u} → (t : ReelLimits.Mode) → t.ctorIdx = 0 → motive ReelLimits.Mode.edit → motive t",
+      "typeHash": "a45869fc2704825da5162591a6b9adff09a511281fe4b88dee467f1ba320ccb0",
+      "valueHash": "2ea93249f93cf49f4c28172a3da3637c47da1722588ac8789fd8fee14192da6c"
+    },
+    {
+      "name": "ReelLimits.Mode.edit.sizeOf_spec",
+      "kind": "theorem",
+      "type": "sizeOf ReelLimits.Mode.edit = 1",
+      "typeHash": "069d6cb243b0ebc43d612f5f6d2c43ff55d30b68f9613ba9bf217c3998705663",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.Mode.motion",
+      "kind": "constructor",
+      "type": "ReelLimits.Mode",
+      "typeHash": "bb950ea419ffe78793a0f851f1885a04e5a6030d03aabcca495abc7caefea153",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.Mode.motion.elim",
+      "kind": "definition",
+      "type": "{motive : ReelLimits.Mode → Sort u} → (t : ReelLimits.Mode) → t.ctorIdx = 1 → motive ReelLimits.Mode.motion → motive t",
+      "typeHash": "7495394a3f741434773a8a349a831bdd2df003782ece5a7da897515e9e0fe6d5",
+      "valueHash": "926f819df30fc3e2d9329ab36758d8fca0e7b8be77d7d718d4d0ebdbf2bc6c07"
+    },
+    {
+      "name": "ReelLimits.Mode.motion.sizeOf_spec",
+      "kind": "theorem",
+      "type": "sizeOf ReelLimits.Mode.motion = 1",
+      "typeHash": "f52c7e89de08997568e89a150e5bc549076a53d627143a597593a15ce751e913",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.Mode.noConfusion",
+      "kind": "definition",
+      "type": "{P : Sort v✝} → {x y : ReelLimits.Mode} → x = y → ReelLimits.Mode.noConfusionType P x y",
+      "typeHash": "89aab730dc5021705887fe48f63ba93c33d8fe4ac3e5eddbca3e862acb60cf5f",
+      "valueHash": "88e849234928238e6d11aeedc22b715f55db9cc2c00bbef90a8ce80dd33bab7b"
+    },
+    {
+      "name": "ReelLimits.Mode.noConfusionType",
+      "kind": "definition",
+      "type": "Sort v✝ → ReelLimits.Mode → ReelLimits.Mode → Sort v✝",
+      "typeHash": "5b72ad36ceae55c2e261d7c64a162ff066c5f01b51989b977bcce4b0ffc2a024",
+      "valueHash": "fadcc313e09fc55550e7f4de889767fba38de9bbdee7f6f6d416a894f0d46be3"
+    },
+    {
+      "name": "ReelLimits.Mode.ofNat",
+      "kind": "definition",
+      "type": "Nat → ReelLimits.Mode",
+      "typeHash": "50c113ce9a80e522466733d4394801c71a873abd915df67f74cd52ca34ecc793",
+      "valueHash": "ef97b75a0752c74b4da1a53f5c43b2e30dfa4a8ca1906de3e48dc9f24cbbbeb6"
+    },
+    {
+      "name": "ReelLimits.Mode.ofNat_ctorIdx",
+      "kind": "theorem",
+      "type": "∀ (x : ReelLimits.Mode), ReelLimits.Mode.ofNat x.ctorIdx = x",
+      "typeHash": "a8a4e8d3a928eff877fbe1a804f763da3c766937b79b1b4065a20babddc2dc7c",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.Mode.rec",
+      "kind": "recursor",
+      "type": "{motive : ReelLimits.Mode → Sort u} → motive ReelLimits.Mode.edit → motive ReelLimits.Mode.motion → motive ReelLimits.Mode.replace → motive ReelLimits.Mode.style → (t : ReelLimits.Mode) → motive t",
+      "typeHash": "000323c53859e1a4ede971078cb8102fd3e54ba927984b82b45bff421f249830",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.Mode.recOn",
+      "kind": "definition",
+      "type": "{motive : ReelLimits.Mode → Sort u} → (t : ReelLimits.Mode) → motive ReelLimits.Mode.edit → motive ReelLimits.Mode.motion → motive ReelLimits.Mode.replace → motive ReelLimits.Mode.style → motive t",
+      "typeHash": "64421d27b9cf97475c594142d9ee4137fbdb4870e67d44adbcea2183f00db10a",
+      "valueHash": "f75093964e0dc97a3e64405b64a2b1d29a1344abf0b53d9000fafc95b03545ee"
+    },
+    {
+      "name": "ReelLimits.Mode.replace",
+      "kind": "constructor",
+      "type": "ReelLimits.Mode",
+      "typeHash": "bb950ea419ffe78793a0f851f1885a04e5a6030d03aabcca495abc7caefea153",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.Mode.replace.elim",
+      "kind": "definition",
+      "type": "{motive : ReelLimits.Mode → Sort u} → (t : ReelLimits.Mode) → t.ctorIdx = 2 → motive ReelLimits.Mode.replace → motive t",
+      "typeHash": "dc22c9af68dd85d985ee15fa84e1588ef4b0a250b607fbc7b49f7489ff49f5b8",
+      "valueHash": "f38b878afc9206930e0e9854159cbb30a1a17b7fd37d4be1d0cd42486569d91d"
+    },
+    {
+      "name": "ReelLimits.Mode.replace.sizeOf_spec",
+      "kind": "theorem",
+      "type": "sizeOf ReelLimits.Mode.replace = 1",
+      "typeHash": "1185cca8aedfa982bb11732bd502f7c3c630744b6f0226d225b7ab99c0f6f682",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.Mode.style",
+      "kind": "constructor",
+      "type": "ReelLimits.Mode",
+      "typeHash": "bb950ea419ffe78793a0f851f1885a04e5a6030d03aabcca495abc7caefea153",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.Mode.style.elim",
+      "kind": "definition",
+      "type": "{motive : ReelLimits.Mode → Sort u} → (t : ReelLimits.Mode) → t.ctorIdx = 3 → motive ReelLimits.Mode.style → motive t",
+      "typeHash": "4b98e051b77ec617d3037d5c723d4de6cc8b42e4162a053f937a914a789d4d82",
+      "valueHash": "3917d9727f68f04a03a53922436d7360673dde149286ee6b65dafca71ef017e1"
+    },
+    {
+      "name": "ReelLimits.Mode.style.sizeOf_spec",
+      "kind": "theorem",
+      "type": "sizeOf ReelLimits.Mode.style = 1",
+      "typeHash": "8d2d1b89121a3cad8e7c0be4fbc187307f6e02bb78ae69d72c96fd9d5deff50c",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.Priced",
+      "kind": "definition",
+      "type": "ReelLimits.Selection → Prop",
+      "typeHash": "12a61a8c601dc0f54c5abcecc7b9c07659354dbb10f1a9f79707f5cddd9c74f3",
+      "valueHash": "7781592d6105a6ab88679a2fab38c65dfb26d404919fadfc391f5dd20b296153"
+    },
+    {
+      "name": "ReelLimits.Selection",
+      "kind": "inductive",
+      "type": "Type",
+      "typeHash": "7051ab654d793c216d744f7920d98d672357a0efa67248ee75d146d668f60997",
+      "valueHash": "533f57443968c6d7e88f339bca3a73569dfd5deaf34e9daa3e7667670dc9628a"
+    },
+    {
+      "name": "ReelLimits.Selection.casesOn",
+      "kind": "definition",
+      "type": "{motive : ReelLimits.Selection → Sort u} → (t : ReelLimits.Selection) → ((mode : ReelLimits.Mode) → (startMs endMs durationMs : Int) → motive { mode := mode, startMs := startMs, endMs := endMs, durationMs := durationMs }) → motive t",
+      "typeHash": "52ab9ca9b12a496b72a4fee7ac14a4c310777d951e2df9617ea323664b0a0057",
+      "valueHash": "a5e3c037cbc36a273084b92e62023b6dd69bfde6c9aacc2f4ce145cabfb638c4"
+    },
+    {
+      "name": "ReelLimits.Selection.ctorIdx",
+      "kind": "definition",
+      "type": "ReelLimits.Selection → Nat",
+      "typeHash": "66c935d6533bea5fd700586052da7e3df03628d2f390b4a848be24a84566fc00",
+      "valueHash": "5240aaf17cc59e4dbc32d71893b50fdebaf1014977bdbaa4b2fea7a5b950ffbb"
+    },
+    {
+      "name": "ReelLimits.Selection.durationMs",
+      "kind": "definition",
+      "type": "ReelLimits.Selection → Int",
+      "typeHash": "25ec4c1617ab070ffbdd182bc7d660718f48e6b3f059dae81789af9aed5c00b8",
+      "valueHash": "795b1e3b7f861825ac6877f8ceb226405b0df7da4b5aa7e618f92191961c0dc8"
+    },
+    {
+      "name": "ReelLimits.Selection.endMs",
+      "kind": "definition",
+      "type": "ReelLimits.Selection → Int",
+      "typeHash": "25ec4c1617ab070ffbdd182bc7d660718f48e6b3f059dae81789af9aed5c00b8",
+      "valueHash": "bc5845291720044ed35d418fef2fbfa024884628f4b46d89534c242f37d3ab30"
+    },
+    {
+      "name": "ReelLimits.Selection.mk",
+      "kind": "constructor",
+      "type": "ReelLimits.Mode → Int → Int → Int → ReelLimits.Selection",
+      "typeHash": "d031fdf91d98d878f489775ffea1b05eb5e01c7b7c9caf040f2a524e898ccd9e",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.Selection.mk.inj",
+      "kind": "theorem",
+      "type": "∀ {mode : ReelLimits.Mode} {startMs endMs durationMs : Int} {mode_1 : ReelLimits.Mode} {startMs_1 endMs_1 durationMs_1 : Int}, { mode := mode, startMs := startMs, endMs := endMs, durationMs := durationMs } = { mode := mode_1, startMs := startMs_1, endMs := endMs_1, durationMs := durationMs_1 } → mode = mode_1 ∧ startMs = startMs_1 ∧ endMs = endMs_1 ∧ durationMs = durationMs_1",
+      "typeHash": "5e7cfa3e9325a54bd6d527d5ef35798d5860815c66289b6f18493fffcea2d6fd",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.Selection.mk.injEq",
+      "kind": "theorem",
+      "type": "∀ (mode : ReelLimits.Mode) (startMs endMs durationMs : Int) (mode_1 : ReelLimits.Mode) (startMs_1 endMs_1 durationMs_1 : Int), ({ mode := mode, startMs := startMs, endMs := endMs, durationMs := durationMs } = { mode := mode_1, startMs := startMs_1, endMs := endMs_1, durationMs := durationMs_1 }) = (mode = mode_1 ∧ startMs = startMs_1 ∧ endMs = endMs_1 ∧ durationMs = durationMs_1)",
+      "typeHash": "bc1d3b2339a888e146c3e4c3a79a9ef11a975fab89875cd2295b7fde66f26141",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.Selection.mk.noConfusion",
+      "kind": "definition",
+      "type": "{P : Sort u} → {mode : ReelLimits.Mode} → {startMs endMs durationMs : Int} → {mode' : ReelLimits.Mode} → {startMs' endMs' durationMs' : Int} → { mode := mode, startMs := startMs, endMs := endMs, durationMs := durationMs } = { mode := mode', startMs := startMs', endMs := endMs', durationMs := durationMs' } → (mode = mode' → startMs = startMs' → endMs = endMs' → durationMs = durationMs' → P) → P",
+      "typeHash": "89d058e777f99a9687d0c7f044427c472560d2e845e9fcb98eafc708873b9439",
+      "valueHash": "4aeec71afe35de6ff181b879c7f911db98ad05f7f18603293f1eb15ad72930d3"
+    },
+    {
+      "name": "ReelLimits.Selection.mk.sizeOf_spec",
+      "kind": "theorem",
+      "type": "∀ (mode : ReelLimits.Mode) (startMs endMs durationMs : Int), sizeOf { mode := mode, startMs := startMs, endMs := endMs, durationMs := durationMs } = 1 + sizeOf mode + sizeOf startMs + sizeOf endMs + sizeOf durationMs",
+      "typeHash": "dbf7a141755ae0b66c325c5f4416d351d480623f267209cdee551278ba01b4ff",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.Selection.mode",
+      "kind": "definition",
+      "type": "ReelLimits.Selection → ReelLimits.Mode",
+      "typeHash": "3352372ba094bb1ca97f6f156f787aef9e685b418d3e532e97fc76f6de0540cc",
+      "valueHash": "af79600d26cde8a32c3c4d56640f6a1367259cbe077a2d28d24be7616998b563"
+    },
+    {
+      "name": "ReelLimits.Selection.noConfusion",
+      "kind": "definition",
+      "type": "{P : Sort u} → {t t' : ReelLimits.Selection} → t = t' → ReelLimits.Selection.noConfusionType P t t'",
+      "typeHash": "59ef1d3a58a0e6a0e13e9ea7baa83e89aa3e163f7966895e9daff3c572a70bdc",
+      "valueHash": "c1bccce9b86a5c6c2931349642e86d506b32d6821b2de769e11e98789cacee66"
+    },
+    {
+      "name": "ReelLimits.Selection.noConfusionType",
+      "kind": "definition",
+      "type": "Sort u → ReelLimits.Selection → ReelLimits.Selection → Sort u",
+      "typeHash": "3edc7248a87ba0a8a47c235b178298e5d7c62c3bafbdb96c49345886910f3ae7",
+      "valueHash": "9993dde3fa14c73fd56eb71247755c41d19fb45845e6096a862d3df76d9d9a2d"
+    },
+    {
+      "name": "ReelLimits.Selection.rec",
+      "kind": "recursor",
+      "type": "{motive : ReelLimits.Selection → Sort u} → ((mode : ReelLimits.Mode) → (startMs endMs durationMs : Int) → motive { mode := mode, startMs := startMs, endMs := endMs, durationMs := durationMs }) → (t : ReelLimits.Selection) → motive t",
+      "typeHash": "4e122dbdab7ed3e731556b4c59c3eef9071a0c26aaa86f91d6d5de44776040b5",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.Selection.recOn",
+      "kind": "definition",
+      "type": "{motive : ReelLimits.Selection → Sort u} → (t : ReelLimits.Selection) → ((mode : ReelLimits.Mode) → (startMs endMs durationMs : Int) → motive { mode := mode, startMs := startMs, endMs := endMs, durationMs := durationMs }) → motive t",
+      "typeHash": "52ab9ca9b12a496b72a4fee7ac14a4c310777d951e2df9617ea323664b0a0057",
+      "valueHash": "d7f5c624b2352e743ea2bd823690b55fe4cb8f4267fa5edd0cb7a67570a7113f"
+    },
+    {
+      "name": "ReelLimits.Selection.startMs",
+      "kind": "definition",
+      "type": "ReelLimits.Selection → Int",
+      "typeHash": "25ec4c1617ab070ffbdd182bc7d660718f48e6b3f059dae81789af9aed5c00b8",
+      "valueHash": "6f67ceb29d31ef59823adbc4437eb0c2e545b8a0eea8b58de5ef626584bf9034"
+    },
+    {
+      "name": "ReelLimits.badInputs",
+      "kind": "definition",
+      "type": "List ReelLimits.Selection",
+      "typeHash": "9d55bbfafc6a218cb2af4255fad3183d676754936fd4ce1ff46df389ebb7bca1",
+      "valueHash": "2e1e381de5136b983d1feafc42fe32185668fa7f015fb7270ea86ba197ad04ca"
+    },
+    {
+      "name": "ReelLimits.bounded",
+      "kind": "definition",
+      "type": "List ReelLimits.Selection",
+      "typeHash": "9d55bbfafc6a218cb2af4255fad3183d676754936fd4ce1ff46df389ebb7bca1",
+      "valueHash": "756488b7e35b91dd23d5a909c1c6ef2f5576a0dcf1e3769d2570f6122aeff87a"
+    },
+    {
+      "name": "ReelLimits.generated",
+      "kind": "definition",
+      "type": "List ReelLimits.Selection",
+      "typeHash": "9d55bbfafc6a218cb2af4255fad3183d676754936fd4ce1ff46df389ebb7bca1",
+      "valueHash": "bedf620d780da9f817382f1d297f8e1ef09759f1e2a2c957319088c272ca4821"
+    },
+    {
+      "name": "ReelLimits.instDecidableAllowed",
+      "kind": "definition",
+      "type": "(r : ReelLimits.Selection) → Decidable (ReelLimits.Allowed r)",
+      "typeHash": "e169a1cde6145fcd4859cb52420c421641dfb0bf28b8bcb20f3a0278bbe9521e",
+      "valueHash": "94449733078d5b775b09d49c7796a08d9e707bdebdcf2dfa8a3e469869fe097d"
+    },
+    {
+      "name": "ReelLimits.instDecidableEqMode",
+      "kind": "definition",
+      "type": "DecidableEq ReelLimits.Mode",
+      "typeHash": "3fce1aec3f868318e11c88aa80f900cac752f47e3ea7cf2b695db9432417e09e",
+      "valueHash": "d7abf18fcd4aa273b3436f75775bf07e0da50293e68fce18651d81db2ecd5739"
+    },
+    {
+      "name": "ReelLimits.instDecidablePriced",
+      "kind": "definition",
+      "type": "(r : ReelLimits.Selection) → Decidable (ReelLimits.Priced r)",
+      "typeHash": "7e9608ff28f6a92b3a7fe9dc4bf5ec05c9fd41321f65267d3b6a14a63afa0e10",
+      "valueHash": "23ed83266331582c320235cf806144aa88928124ae325b752767fcb7483fc16f"
+    },
+    {
+      "name": "ReelLimits.instInhabitedMode",
+      "kind": "definition",
+      "type": "Inhabited ReelLimits.Mode",
+      "typeHash": "da06210dc2f0edfa4971e666694bb09c644f5985ccbb056c36897f1a6ccb59a7",
+      "valueHash": "5091c99cf702395d8dde32f20f988957afbddcfa3e457707637042833de29536"
+    },
+    {
+      "name": "ReelLimits.instInhabitedMode.default",
+      "kind": "definition",
+      "type": "ReelLimits.Mode",
+      "typeHash": "bb950ea419ffe78793a0f851f1885a04e5a6030d03aabcca495abc7caefea153",
+      "valueHash": "58a536f870bbb893646edfd1ffe14a37e749324889c4356509aade83f53bd9a2"
+    },
+    {
+      "name": "ReelLimits.instReprMode",
+      "kind": "definition",
+      "type": "Repr ReelLimits.Mode",
+      "typeHash": "fbc67ad526394047bdc968abb2fa17a9c078421275592628487ed4aa1749735d",
+      "valueHash": "88ea22bddac4825106e0db8d6af13eb6312f8fb85bfdd7a65c2191022b4a6aab"
+    },
+    {
+      "name": "ReelLimits.instReprMode.repr",
+      "kind": "definition",
+      "type": "ReelLimits.Mode → Nat → Format",
+      "typeHash": "79e31c4f2cf218fbfcc557dabe942026b398102e35352270fcb877c9fddefe2c",
+      "valueHash": "8379c98b674051d6eebe21026c3fa5f0bc635a2503ec04511139c2cdf547ef8e"
+    },
+    {
+      "name": "ReelLimits.instReprSelection",
+      "kind": "definition",
+      "type": "Repr ReelLimits.Selection",
+      "typeHash": "f0df0d814c3d2aa46a4c1a8ef2828829a982b88d51e0fb2244cf731d447dfd6d",
+      "valueHash": "969263a5b3ed6caf6b31cea0cd3cacc81ddc959026e57c3a301808d9e4180121"
+    },
+    {
+      "name": "ReelLimits.instReprSelection.repr",
+      "kind": "definition",
+      "type": "ReelLimits.Selection → Nat → Format",
+      "typeHash": "9e876244c757ec9438c62547fddcf1da1f8020962b0429c493b4c61cb4032e4b",
+      "valueHash": "17233e719fb676763aec37a2e01db0923ac48046e8794782628863d46cd3fe00"
+    },
+    {
+      "name": "ReelLimits.isSafeInteger",
+      "kind": "definition",
+      "type": "Int → Bool",
+      "typeHash": "6f7708db5ef8adc218dce9415df2e408cd882e4149e09912ff2d5f34cfbc6ab7",
+      "valueHash": "1c95d04832ad88c38b82885e1cb1d533a9135f1910e1c1a668ba0ed78c6e9d07"
+    },
+    {
+      "name": "ReelLimits.modes",
+      "kind": "definition",
+      "type": "List ReelLimits.Mode",
+      "typeHash": "61d3003268d0adf0357c316739cc8b567b87a7c11bb069256394bb0c708f8ea8",
+      "valueHash": "4a383251fc07e6b81e0aab95211bc2aac3bf82f97012623ae0b1c0322073945c"
+    },
+    {
+      "name": "ReelLimits.price_exact",
+      "kind": "theorem",
+      "type": "∀ (r : ReelLimits.Selection), r.mode ≠ ReelLimits.Mode.edit → ReelLimits.validRange r = true → ReelLimits.Priced r",
+      "typeHash": "6753b57bd561b53b4c125af486836c4d0a1f7b10ccf159019ade443e999e6923",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.price_exact.witness",
+      "kind": "theorem",
+      "type": "∃ r, r.mode ≠ ReelLimits.Mode.edit ∧ ReelLimits.validRange r = true",
+      "typeHash": "e18361d012e002980730ec67522f422e4a20ef8a73b6e951333989f7e485f53d",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.printVectors",
+      "kind": "definition",
+      "type": "List ReelLimits.Selection → IO Unit",
+      "typeHash": "eb1f7b654caae9b2a122ddba2f8c707b36b79f3ebdb0f6c888726744395eb36e",
+      "valueHash": "fce56e6529c247ade6c8a8c2b057b7c630c1bb1d3c8097b8c1ea46f478b5ee27"
+    },
+    {
+      "name": "ReelLimits.quoteMillis",
+      "kind": "definition",
+      "type": "Bool → ReelLimits.Selection → Int",
+      "typeHash": "fdac9b03d38d02bdcba9f4eea856c54ffbb9939fde3128257f20f625ede04238",
+      "valueHash": "4e41c6b21a57dec9886f502aabb0620fc94340e15d3fb0a71767356ebd34a01e"
+    },
+    {
+      "name": "ReelLimits.range_exact",
+      "kind": "theorem",
+      "type": "∀ (r : ReelLimits.Selection), 500 ≤ r.durationMs ∧ r.durationMs ≤ 180000 → (ReelLimits.validRange r = true ↔ ReelLimits.Allowed r)",
+      "typeHash": "021b2f38944ca29ae295e8508cd8d3821980d102cb15adc17d27f7c45c81c668",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.range_exact.witness",
+      "kind": "theorem",
+      "type": "∃ r, 500 ≤ r.durationMs ∧ r.durationMs ≤ 180000",
+      "typeHash": "8a44fc0f9baa2cdf58a494437c58edfb40f358d980230f604a6868ebca8622df",
+      "valueHash": null
+    },
+    {
+      "name": "ReelLimits.signedDraw",
+      "kind": "definition",
+      "type": "Nat → Int",
+      "typeHash": "b59121b90c1d0cdc5e37506971b0da1417f8dec5768c0a3cf978c3e414387e0f",
+      "valueHash": "ca417acf36895d22483a7c94b10e8b125119750344ed508fb924865534338fa9"
+    },
+    {
+      "name": "ReelLimits.validRange",
+      "kind": "definition",
+      "type": "ReelLimits.Selection → Bool",
+      "typeHash": "b8c8ed73758c8abf792c348c1a76338a96af161f3f57006034cfe201bc2694e2",
+      "valueHash": "061f7fd81aa38a936e3cd69fa4a0d900a1f9ec3790690019bae41a81b0ee07cf"
+    },
+    {
+      "name": "ReelLimits.vectors",
+      "kind": "definition",
+      "type": "List ReelLimits.Selection",
+      "typeHash": "9d55bbfafc6a218cb2af4255fad3183d676754936fd4ce1ff46df389ebb7bca1",
+      "valueHash": "370a8e72a89a12883973eb5c349dde7331b66d18f7f4247ffe8d42e6fb5077f9"
+    }
+  ]
+}

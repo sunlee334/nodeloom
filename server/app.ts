@@ -11,6 +11,8 @@ import { rates } from '../shared/price.ts'
 import { documents } from './storage/documents.ts'
 import { fitsWorkspace, outputBytes, workspaceLimit } from './storage/workspaceSize.ts'
 import { installRuntime } from './runtime/routes.ts'
+import { installReels } from './reels/routes.ts'
+import type { ReelEngines } from './reels/engines.ts'
 import { library } from './storage/assets.ts'
 import { installCanvasFiles } from './storage/portableCanvas.ts'
 import { canvas, gptChoice, historyStore, readSnapshot, template, versionInput } from './storage/history.ts'
@@ -59,7 +61,7 @@ const planLimit = 32 * 1024 ** 2
 const versionMetadataLimit = 8 * 1024
 const tooLarge = '작업 데이터는 16MB까지 보낼 수 있습니다. 캔버스 크기를 줄이세요.'
 
-export function createApp(dataDir: string, subscription?: Subscription) {
+export function createApp(dataDir: string, subscription?: Subscription, reels?: ReelEngines) {
   const app = express()
   app.disable('x-powered-by')
   mkdirSync(dataDir, { recursive: true, mode: 0o700 })
@@ -117,6 +119,7 @@ export function createApp(dataDir: string, subscription?: Subscription) {
   app.put('/api/workspace', readDocument)
   app.post('/api/versions', readDocument)
   app.use('/api', express.json({ limit: workspaceLimit }))
+  installReels(app, db, resolve(dataDir), assets, reels)
 
   app.get('/api/workspace', (_req, res) => {
     const value = docs.get()

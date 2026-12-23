@@ -6,15 +6,17 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import type { AddressInfo } from 'node:net'
 import { createApp } from '../../server/app'
+import type { ReelEngines } from '../../server/reels/engines'
 import type { Subscription } from '../../server/subscription'
 import type { Workspace } from '../../shared/model'
 
-export const test = base.extend<{ ui: Page; subscription?: Subscription }>({
+export const test = base.extend<{ ui: Page; subscription?: Subscription; reels?: ReelEngines }>({
   subscription: [undefined, { option: true }],
-  ui: async ({ page, subscription }, use) => {
+  reels: [undefined, { option: true }],
+  ui: async ({ page, subscription, reels }, use) => {
     const dir = await mkdtemp(join(tmpdir(), 'nodeloom-e2e-'))
     delete process.env.OPENAI_API_KEY
-    const server = createApp(dir, subscription).use(express.static('dist')).listen(0, '127.0.0.1')
+    const server = createApp(dir, subscription, reels).use(express.static('dist')).listen(0, '127.0.0.1')
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.setDefaultTimeout(5500)

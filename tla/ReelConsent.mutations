@@ -1,0 +1,66 @@
+mutation allow one extra request beyond the modeled bound
+detects TypeOK
+only empty
+- /\ n < Attempts
++ /\ n <= Attempts
+
+mutation close without relinquishing the request controller
+detects Owned
+only close-waiting
+- /\ ~closed /\ closed' = TRUE /\ controller' = FALSE
++ /\ ~closed /\ closed' = TRUE /\ UNCHANGED controller
+
+mutation skip the paid confirmation guard
+detects Approved
+only second-click
+- /\ Reviewing /\ Available /\ (~Billable \/ acknowledged = n)
++ /\ Reviewing /\ Available
+
+mutation carry a prior checkbox forward across same-price edits
+detects Approved
+only same-price
+- /\ view' = "review" /\ acknowledged' = 0
++ /\ view' = "review" /\ acknowledged' = IF checked > 0 THEN n ELSE 0
+
+mutation send the first reviewed ID even after replacing the draft
+detects Approved
+only same-price
+- /\ posts' = Append(posts, n)
++ /\ posts' = Append(posts, 1)
+
+mutation ignore an unavailable engine
+detects Approved
+only no-engine
+- /\ Reviewing /\ Available /\ (~Billable \/ acknowledged = n)
++ /\ Reviewing /\ (~Billable \/ acknowledged = n)
+
+mutation reject a local request until a hidden checkbox is clicked
+detects reach:LocalSent
+- /\ Reviewing /\ Available /\ (~Billable \/ acknowledged = n)
++ /\ Reviewing /\ Available /\ acknowledged = n
+
+mutation allow a duplicate approval while busy
+detects Once
+only second-click
+- /\ posts' = IF controller THEN posts ELSE Append(posts, n)
++ /\ posts' = Append(posts, n)
+
+mutation resubmit a lost approval instead of reading history
+detects Once
+only missing-response
+- /\ UNCHANGED <<n, acknowledged, controller, closed, history>>
++ /\ posts' = Append(posts, n)
++   /\ UNCHANGED <<n, acknowledged, controller, closed, checked, clicks, repeated>>
+
+mutation retry from a late callback after closing
+detects Once
+only close-waiting
+- /\ UNCHANGED <<ui, controller, closed, history>>
++ /\ posts' = IF pc = "approve" THEN Append(posts, n) ELSE posts
++   /\ UNCHANGED <<ui, controller, closed, checked, clicks, repeated>>
+
+mutation never finish the catalog read after an approval error
+detects Settled
+only settle-history
+- /\ ~closed /\ pc \in {"approve", "lookup"}
++ /\ ~closed /\ pc = "approve"

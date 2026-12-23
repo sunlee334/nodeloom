@@ -1,0 +1,102 @@
+mutation report unexpected status on preparation failure
+detects TypeOK
+only prepare-error
+- /\ EndApproval(i, "failed")
++ /\ EndApproval(i, "error")
+
+mutation omit explicit approval validation
+detects Approved
+only no-poll
+- /\ IF ~valid \/ row # "none" \/ ~reviewed \/ rendering
++ /\ IF row # "none" \/ ~reviewed \/ rendering
+
+mutation accept an expired plan ID after restart
+detects Approved
+only restart-submission
+- /\ IF ~valid \/ row # "none" \/ ~reviewed \/ rendering
++ /\ IF ~valid \/ row # "none" \/ rendering
+
+mutation while awaiting an acknowledgment the same handler resubmits
+detects SubmitOnce
+only overlapping-approval
+- /\ CanRun /\ apc[i] = "cut"
+-   /\ sends' = sends + 1 /\ wire' = "request"
++ /\ CanRun /\ apc[i] \in {"cut", "wait"}
++   /\ sends' = sends + 1 /\ wire' = "request"
+
+mutation record a pending job without its receipt
+detects HasReceipt
+only no-poll
+- /\ receipt' = (result = "pending")
++ /\ receipt' = FALSE
+
+mutation acknowledge the job before the provider has accepted
+detects HasReceipt
+only no-poll
+- /\ CanRun /\ apc[i] = "wait" /\ wire = "reply"
++ /\ CanRun /\ apc[i] = "wait"
+
+mutation do not guard refresh while another poll for this key is in flight
+detects Exclusive
+only polling-overlap
+- /\ IF row # "pending" \/ ~receipt \/ polling \/ rendering
++ /\ IF row # "pending" \/ ~receipt \/ rendering
+
+mutation forget to release the local rendering flag after submission
+detects Exclusive
+only no-poll
+- /\ rendering' = FALSE
+-   /\ UNCHANGED <<host, reviewed, pollers, store, authorized, remote>>
++ /\ UNCHANGED <<rendering, host, reviewed, pollers, store, authorized, remote>>
+
+mutation mark done before inserting the result in the library
+detects OneResult
+only single
+- /\ row' = "done" /\ media' = media + 1
++ /\ row' = "done" /\ UNCHANGED media
+
+mutation register a duplicate catalog entry for a single poll
+detects OneResult
+only polling-overlap
+- /\ row' = "done" /\ media' = media + 1
++ /\ row' = "done" /\ media' = media + 2
+
+mutation publish the media outside the transaction even on rollback
+detects OneResult
+only temporary-error
+- /\ online /\ ppc[j] = "renamed" /\ "poll" \in FailAt
+-   /\ ChangePoll(j, "error")
++ /\ online /\ ppc[j] = "renamed" /\ "poll" \in FailAt
++   /\ media' = media + 1 /\ ppc' = [ppc EXCEPT ![j] = "error"]
++   /\ UNCHANGED <<host, local, polling, row, receipt, authorized, remote>>
+
+mutation leave an interrupted submission blocking indefinitely
+detects Settled
+only progress-crash
+- /\ row' = IF row = "submitting" THEN "uncertain" ELSE row
++ /\ UNCHANGED row
+
+mutation skip the polling finally block on error
+detects Settled
+only progress-status
+- /\ polling' = FALSE
+-   /\ UNCHANGED <<host, local, store, authorized, remote>>
++ /\ polling' = (ppc[j] = "error")
++   /\ UNCHANGED <<host, local, store, authorized, remote>>
+
+mutation a restart queues an uncertain request for processing
+detects Quarantined
+only quarantine-restart
+- /\ row' = IF row = "submitting" THEN "uncertain" ELSE row
++ /\ row' = IF row = "submitting" THEN "uncertain" ELSE IF row = "uncertain" THEN "pending" ELSE row
+
+mutation prevent a retry after a transient refresh error
+detects reach:RetrySucceeded
+- /\ IF row # "pending" \/ ~receipt \/ polling \/ rendering
++ /\ IF row # "pending" \/ ~receipt \/ polling \/ rendering \/ (\E k \in Refreshes : ppc[k] = "retry")
+
+mutation allow refresh to start during submission cleanup
+detects Exclusive
+only polling-overlap
+- /\ IF row # "pending" \/ ~receipt \/ polling \/ rendering
++ /\ IF row # "pending" \/ ~receipt \/ polling

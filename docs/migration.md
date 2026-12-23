@@ -32,7 +32,9 @@ node server/migrate.ts --verify "$old" "$new"
 
 The tool reads the SQLite database and its write-ahead log into private scratch space and uses SQLite backup there. It checks integrity and foreign keys, validates asset, version, job, and graph references, and compares a fingerprint of the schema and every database row. This preserves prompts, settings, templates, versions, snapshots, and incomplete requests without executing a job.
 
-It checks original SHA-256 hashes against their filenames, decodes thumbnails, and compares all copied image files byte for byte by digest. Multiple assets may reference one file. Only the database and content-addressed originals and thumbnails move to the new store. Connection tickets, Codex credentials, logs, and unrelated files stay out of the copy.
+It checks original SHA-256 hashes against their filenames, decodes thumbnails and compares all copied files by digest. Multiple assets may reference one file. Connection tickets, Codex credentials, logs and unrelated files stay out of the copy.
+
+The tool also copies the MP4 and M4A files registered in `reel_media` from `reels/`. It checks the references in generation history and rejects missing files, symbolic links, hard links to source files and altered copies. It skips temporary render directories and unregistered media. Older image-only libraries can migrate without a `reels/` directory. Fetch pending results before moving the library if possible. A remote job that has yet to finish still needs the original provider configuration after the move.
 
 The new directory appears only after the staged copy passes verification. An interrupted copy can resume with the same command while the source remains unchanged. The tool rechecks existing files in the sibling `.nodeloom-transfer` directory. If the destination already exists, the command verifies it without replacing files. If the source changed or a file differs, keep both directories intact and use a fresh destination after investigating. A forced process exit can leave a private `.nodeloom-snapshot-*` or `.nodeloom-transfer.init-*` directory beside the target. Treat it as sensitive data.
 

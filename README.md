@@ -1,6 +1,6 @@
 # Nodeloom
 
-Nodeloom is a local, single-user image workflow editor for Apple Silicon Macs. Connect reference images and prompts on a canvas, compare variations, and use a result as the starting point for the next image.
+Nodeloom is a local, single-user image and video editor for Apple Silicon Macs. Connect reference images and prompts on a canvas, compare variations, and use a result as the starting point for the next image or a short video.
 
 Each generation and upscale saves the inputs and connections behind it. You can reopen a result and restore its workflow without running it again. The interface supports English and Korean.
 
@@ -11,6 +11,8 @@ Each generation and upscale saves the inputs and connections behind it. You can 
 | What you want to do | What you need |
 | --- | --- |
 | Explore the sample, import and organize images, compare results, upscale 2×, or restore a workflow | The local app. No account or API key required. |
+| [Edit and export a Reel](#make-a-reel) | A local MP4 or MOV, or an accessible video file URL. Editing runs on your machine. |
+| Generate a clip from character photos and a reference video | A separately billed fal.ai key or a configured local ComfyUI workflow. |
 | Generate or edit images, analyze a reference, or refine a prompt | A ChatGPT account with access to the relevant Codex tools. Approved requests send the compiled prompt and any attached images to OpenAI and use your subscription allowance. |
 
 ## Quick start
@@ -106,6 +108,17 @@ Click the canvas name in the top bar and choose **Insert influencer ad template*
 Use **Ad director** to create a fictional adult portrait, save a profile, and plan up to five shots with the same product. Each inserted shot is an editable **Image Generator**. Adding nodes does not send a request.
 
 In **Ad review and export**, compare the selected draft with its references. For exact packaging artwork, overlay a transparent product PNG, mask the areas covered by fingers, and download a 1080 × 1350 or 1080 × 1920 PNG. Download your edits before closing the dialog. See the [Korean campaign guide](docs/influencer-campaigns.md) for the full workflow.
+
+## Make a Reel
+
+Open **Reels** in the toolbar. A shared Instagram, YouTube Shorts or TikTok link lets you view the post when the platform permits it. To work with the footage, upload an MP4 or MOV you have permission to use, or enter a direct HTTPS file URL that allows browser access.
+
+1. Select a profile or choose a face and full-body photo from the library. Pick **Motion transfer**, **Replace subject**, or **Match style** and select a range. To edit an existing video directly, choose **Edit this video**.
+2. For generation, review the exact references, instructions and price estimate. Set `FAL_KEY` on the server and restart it, or [configure ComfyUI](docs/reels-comfy.md). Approval sends the two photos, a silent clip and the prompt to the selected engine.
+3. In **History**, click **Check status** to fetch the completed clip. Anyone with a fal media link can access the file. The app requests [24-hour expiry](https://fal.ai/docs/documentation/model-apis/media-expiration), so retrieve the result promptly.
+4. In **Edit & export**, trim and order clips, add timed captions and music, then render and download the same 1080×1920 MP4 you previewed. Save your render before closing the studio. The timeline is temporary.
+
+See the [Korean Reels guide](docs/reels-studio.md) for engine setup, limits and recovery.
 
 ## Node reference
 
@@ -229,7 +242,7 @@ Use one server per data directory and one browser tab for editing. Check the sav
 
 New runs store one canvas and the settings that changed for execution. This server can resume older runs. Before downgrading, finish pending work and restore a backup compatible with the older server. Older servers cannot resume runs saved in the new format.
 
-Stop the server and Mac helper before copying the data directory. Include `nodeloom.sqlite`, its companion files, `originals/`, and `thumbnails/`. Exclude any leftover `.nodeloom-chatgpt.json` ticket. Results and versions refer to stored images. Identical image bytes share a file.
+Stop the server and Mac helper before copying the data directory. Include `nodeloom.sqlite`, its companion files, `originals/`, `thumbnails/` and `reels/`. Exclude any leftover `.nodeloom-chatgpt.json` ticket. Results and versions refer to stored images. Identical image bytes share a file.
 
 | Input | Limit |
 | --- | --- |
@@ -238,6 +251,9 @@ Stop the server and Mac helper before copying the data directory. Include `nodel
 | Compiled prompt | 32,000 characters |
 | Generation | 1–10 images per request at 1:1, 3:2, or 2:3 |
 | Local 2× upscale | 4,194,304 input pixels per image |
+| Reels video or music | 200 MiB per file, 0.5–180 seconds |
+| Reels generation | 3–30 whole seconds for motion transfer, 3–15 for subject replacement and style |
+| Local video export | 8 clips, 8 timed captions and 90 seconds total at 30 fps |
 
 ### Troubleshooting
 
@@ -267,6 +283,7 @@ The native server also has an explicit `NODELOOM_PROVIDER=api` mode that reads `
 | Area | Source |
 | --- | --- |
 | React app, autosave, and asset library | [`src/app/`](src/app/) |
+| Reels studio and generation requests | [`src/reels/`](src/reels/), [`shared/reels.ts`](shared/reels.ts), [`server/reels/`](server/reels/) |
 | React Flow nodes, layout, and connections | [`src/canvas/`](src/canvas/) |
 | Queue controls, history, and restore | [`src/runs/`](src/runs/), [`src/studio/`](src/studio/) |
 | Node definitions, prompt compilation, and execution rules | [`shared/graph/`](shared/graph/) |

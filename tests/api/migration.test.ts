@@ -254,3 +254,28 @@ test('missing snapshot targets and foreign keys block cutover', async (t) => {
   await assert.rejects(migrate(source, target), /Foreign key/)
   assert.equal(fs.existsSync(target), false)
 })
+
+test('migration checks the files registered by Reels studio and omits unrelated media and private staging files', async (t) => {
+  const { source, target, db } = await fixture(t)
+  const id = crypto.randomUUID()
+  const song = crypto.randomUUID()
+  const dir = join(source, 'reels')
+  fs.mkdirSync(dir)
+  fs.mkdirSync(join(dir, '.stage-stale'))
+  fs.writeFileSync(join(dir, crypto.randomUUID() + '.mp4'), 'not registered')
+  db.exec('CREATE TABLE reel_media (id TEXT PRIMARY KEY, data TEXT NOT NULL)')
+  const insert = db.prepare('INSERT INTO reel_media VALUES(?,?)')
+  insert.run(id, JSON.stringify({ id, kind: 'export' }))
+  insert.run(song, JSON.stringify({ id: song, kind: 'music' }))
+  const video = id + '.mp4',
+    music = song + '.m4a'
+  fs.writeFileSync(join(dir, video), 'movie')
+  await assert.rejects(migrate(source, target, 'check'), /Missing/)
+  fs.writeFileSync(join(dir, music), 'song')
+  const result = await migrate(source, target)
+  assert.equal('copied' in result && result.copied, 4)
+  assert.deepEqual(fs.readdirSync(join(target, 'reels')).sort(), [video, music].sort())
+  assert.equal((await migrate(source, target, 'verify')).status, 'verified')
+  fs.writeFileSync(join(target, 'reels', video), 'wrong')
+  await assert.rejects(migrate(source, target, 'verify'), /differs/)
+})

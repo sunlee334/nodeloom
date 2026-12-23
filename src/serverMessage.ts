@@ -2,6 +2,48 @@ import { language } from '../shared/i18n'
 
 // Server errors can also come from requests saved by older versions.
 const translations: Record<string, string> = {
+  '파일 한 개를 200MB 이내로 올리세요.': 'Upload one file up to 200 MB.',
+  '미디어 파일을 선택하세요.': 'Choose a media file.',
+  '선택한 영상 엔진의 설정과 모드 지원 여부를 확인하세요.':
+    'Check the video engine configuration and supported modes.',
+  '다른 영상 처리 중입니다. 잠시 후 다시 시도하세요.': 'Another video is being processed. Try again later.',
+  '검토한 요청이 만료되었습니다. 다시 검토하세요.': 'This request expired. Review it again.',
+  '참고 영상을 준비하지 못했습니다.': 'Could not prepare the reference video.',
+  '생성 자료를 준비하지 못했습니다. 파일과 엔진 설정을 확인하세요.':
+    'Could not prepare generation inputs. Check your files and engine settings.',
+  '영상 보관 기한이 만료되었습니다. 제공자의 작업 내역을 확인하세요.':
+    'The video expired. Check your provider’s request history.',
+  '영상 엔진이 생성을 완료하지 못했습니다.': 'The video engine could not finish generation.',
+  '결과를 가져오지 못했습니다. 다시 생성하지 말고 상태를 확인하세요.':
+    'Could not retrieve the video. Check the status again to avoid a second charge.',
+  '영상 길이와 선택 구간을 확인하세요.': 'Check the video duration and selected range.',
+  '생성 지시가 2,500자를 넘습니다. 외형이나 장면 설명을 줄이세요.':
+    'The instructions exceed 2,500 characters. Shorten the character or scene description.',
+  '전체 편집 길이는 90초까지입니다.': 'The edit can be up to 90 seconds long.',
+  '음악 파일을 선택하세요.': 'Choose an audio file.',
+  '영상 범위 내에서 자막을 겹치지 않게 시간순으로 지정하세요.':
+    'Place captions in time order within the video, without overlaps.',
+  '자막을 표시할 수 없습니다. 입력한 글자와 시스템 글꼴을 확인하세요.':
+    'Could not render the captions. Check the text and installed fonts.',
+  '생성 접수를 확인하지 못했습니다. 다시 생성하기 전에 제공자의 작업 내역과 과금을 확인하세요.':
+    'Could not confirm submission. Check the provider’s jobs and charges before generating again.',
+  '영상을 찾지 못했습니다.': 'Video not found.',
+  '로컬 미디어 파일을 찾지 못했습니다.': 'Local media file not found.',
+  'FFmpeg와 FFprobe 설치를 확인하세요.': 'Check your FFmpeg and FFprobe installation.',
+  '미디어 처리 시간이 초과되었습니다. 짧은 파일을 사용하세요.':
+    'Media processing timed out. Try a shorter file.',
+  '파일을 처리할 수 없습니다. 미디어 형식과 재생 상태를 확인하세요.':
+    'Could not process the file. Check the format and playback.',
+  '영상과 음악은 파일당 최대 200MB까지 지원합니다.': 'Each video or audio file can be up to 200 MB.',
+  '비어 있지 않은 미디어 파일을 선택하세요.': 'Choose a non-empty media file.',
+  'MP4 또는 MOV 영상을 선택하세요.': 'Choose an MP4 or MOV video.',
+  '0.5초에서 180초 사이의 파일을 선택하세요.': 'Choose a file lasting 0.5 to 180 seconds.',
+  '영상 해상도나 가로세로 비율을 확인하세요.': 'Check the video resolution and aspect ratio.',
+  '미디어 길이가 일치하지 않습니다. 원본 파일을 확인하세요.':
+    'The duration changed during conversion. Check the original file.',
+  '참고 영상은 각 변이 720~3840픽셀이어야 합니다.':
+    'The reference width and height must each be between 720 and 3,840 pixels.',
+  '완성 영상의 크기와 오디오를 확인할 수 없습니다.': 'Could not verify the exported dimensions or audio.',
   '서로 다른 사진을 선택하세요.': 'Choose different photos for each input.',
   '특징 추출에는 사진을 최대 15장까지 사용할 수 있습니다.': 'Use up to 15 photos for trait extraction.',
   '작업 상태가 변경되었습니다. 다시 확인하세요.': 'The run changed. Review it again.',

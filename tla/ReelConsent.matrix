@@ -1,0 +1,28 @@
+spec ReelConsent.tla
+check INVARIANTS TypeOK Owned Approved Once
+reach FreshReview | same-price
+reach LocalSent | local-only
+reach Duplicate | second-click
+reach Rejected | refused-plan
+reach Recovering | missing-response
+reach Aborted | close-waiting
+run empty            | Attempts=0 Paid={} Unavailable={} FailAt={}
+run same-price       | Attempts=2 Paid={1,2} Unavailable={} FailAt={}
+run local-only       | Attempts=1 Paid={} Unavailable={} FailAt={}
+run second-click     | Attempts=1 Paid={1} Unavailable={} FailAt={}
+run refused-plan     | Attempts=1 Paid={} Unavailable={} FailAt={"review"}
+run missing-response | Attempts=1 Paid={1} Unavailable={} FailAt={"approve"}
+run close-waiting    | Attempts=1 Paid={} Unavailable={} FailAt={}
+run no-engine        | Attempts=1 Paid={} Unavailable={1} FailAt={}
+run mixed-engines    | Attempts=3 Paid={1,3} Unavailable={2} FailAt={}
+run edit-again       | Attempts=5 Paid={1,2,4} Unavailable={} FailAt={}
+run both-failures    | Attempts=2 Paid={} Unavailable={} FailAt={"review","approve"}
+run disabled-failure | Attempts=2 Paid={} Unavailable={2} FailAt={"review"}
+run disabled-later   | Attempts=2 Paid={} Unavailable={2} FailAt={"approve"}
+run paid-rejected    | Attempts=1 Paid={1} Unavailable={} FailAt={"review"}
+
+spec ReelConsent.tla
+check PROPERTY Settled
+run settle-paid      | Attempts=1 Paid={1} Unavailable={} FailAt={}
+run settle-review    | Attempts=1 Paid={} Unavailable={} FailAt={"review"}
+run settle-history   | Attempts=1 Paid={} Unavailable={} FailAt={"approve"}

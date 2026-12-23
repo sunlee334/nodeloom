@@ -1,0 +1,119 @@
+{
+  "format": 2,
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "module": "Model.ReelFrames",
+  "declarations": [
+    {
+      "name": "ReelFrames.Aligned",
+      "kind": "definition",
+      "type": "Nat → Nat → Prop",
+      "typeHash": "e50036c52e8b67b8e2a10a32f04d19357d710e45eefc21f720ca06c55e7b2975",
+      "valueHash": "ade3cd53033363433798176968e53e2404455eac998f0d4817bdaa23381f21f9"
+    },
+    {
+      "name": "ReelFrames.Nearest",
+      "kind": "definition",
+      "type": "Nat → Prop",
+      "typeHash": "85188b788f2cc7ffc0697e9cfe2f7dac91d54a4f76d224f8cc8c1c1c442a3ac2",
+      "valueHash": "b30c6b8384d087d31a1abeca909f74cc3d7b7d9bb40f3e634f64412dfde8ae1e"
+    },
+    {
+      "name": "ReelFrames.badBoundary",
+      "kind": "definition",
+      "type": "Option Nat",
+      "typeHash": "151c00b2261d5f745ade6cb10ac47c743f1ff8419df2d49c838e340a203d3a6d",
+      "valueHash": "dd07365cba3c1bdcd09065bfe7476ad2d11fa3d8af597eff329c9b9dee1c0cbe"
+    },
+    {
+      "name": "ReelFrames.badClip",
+      "kind": "definition",
+      "type": "Option (Nat × Nat)",
+      "typeHash": "613abe481a0996130c3b0fa80276cb77dd6ed9b8a3c317cd4560dc7abc463487",
+      "valueHash": "9d99469d3cecc7dea913bd26f01fec5f7ec82149a460ee1a677d130c607c5276"
+    },
+    {
+      "name": "ReelFrames.bounded",
+      "kind": "definition",
+      "type": "List (Nat × Nat)",
+      "typeHash": "f36ec9eb1a6a03a4acca1f7bda790d433ce7445fb9242f15bbbbd83596b845d6",
+      "valueHash": "65b0b0a5a3ca50eadc0253deb2b2a7e3b1f8d4be4b24879cdc0dc2e9e652f422"
+    },
+    {
+      "name": "ReelFrames.clip_step",
+      "kind": "theorem",
+      "type": "∀ (s d : Nat), 500 ≤ d → s + d ≤ 90000 → ReelFrames.Aligned s d",
+      "typeHash": "364dfe9b3440918cc201731734804df8c89bacb2aad834090a5c72c242b9ae00",
+      "valueHash": null
+    },
+    {
+      "name": "ReelFrames.clip_step.witness",
+      "kind": "theorem",
+      "type": "∃ s d, 500 ≤ d ∧ s + d ≤ 90000",
+      "typeHash": "2be11cce38c8a2d64a87774059d6c69f0269afb60d0e610a0a1a34d37b502d21",
+      "valueHash": null
+    },
+    {
+      "name": "ReelFrames.frameAt",
+      "kind": "definition",
+      "type": "Nat → Nat",
+      "typeHash": "b0daede91b19891ab3d5bbe05dacfb82e7cb4224508a7a8f802ed9e92691c058",
+      "valueHash": "905596e29c1b11eb9fcbab577356a8726519c70ed97ed2fa9608b6fda695ab9a"
+    },
+    {
+      "name": "ReelFrames.framesForClip",
+      "kind": "definition",
+      "type": "Nat → Nat → Nat",
+      "typeHash": "3a69e0b0cacda23f393d4dd6c28202c835b7eff105acdfd3c9206e6eec8b7251",
+      "valueHash": "8270c59443b28a2aca0f7422134d8341d24e6cd909de40624fe5601395b4688d"
+    },
+    {
+      "name": "ReelFrames.generated",
+      "kind": "definition",
+      "type": "List (Nat × Nat)",
+      "typeHash": "f36ec9eb1a6a03a4acca1f7bda790d433ce7445fb9242f15bbbbd83596b845d6",
+      "valueHash": "39dc035c9f3a616f8bf298dbbed009357296400de4e60d1fdc6a43bbde14fda6"
+    },
+    {
+      "name": "ReelFrames.instDecidableAligned",
+      "kind": "definition",
+      "type": "(s d : Nat) → Decidable (ReelFrames.Aligned s d)",
+      "typeHash": "202cf03d8bde65812935e7df866a84e85aafd3ba4b5489d92f1f73267c924f78",
+      "valueHash": "f87553f2721d2c648360d1786d97ee94e62894a2216fea5f8e1867d3cc749d94"
+    },
+    {
+      "name": "ReelFrames.instDecidableNearest",
+      "kind": "definition",
+      "type": "(ms : Nat) → Decidable (ReelFrames.Nearest ms)",
+      "typeHash": "022a4258d8eb6440fa79cb3dc8b9baff3544779eceaa0dcff478d2056b703308",
+      "valueHash": "0ae334508fdb818263a2ff8caaa8325a148c0f3f1409805393bd50c81ed90909"
+    },
+    {
+      "name": "ReelFrames.nearest_frame",
+      "kind": "theorem",
+      "type": "∀ (ms : Nat), ms ≤ 90000 → ReelFrames.Nearest ms",
+      "typeHash": "e9677c1541b0062cd466cb435395c4cea0794a52b78b4a0875b57a07bc0a8a4c",
+      "valueHash": null
+    },
+    {
+      "name": "ReelFrames.nearest_frame.witness",
+      "kind": "theorem",
+      "type": "∃ ms, ms ≤ 90000",
+      "typeHash": "96a5116b9656a31ea412c6ef3af0dfd30e740202918cf57d9854d4281ec251c7",
+      "valueHash": null
+    },
+    {
+      "name": "ReelFrames.printVectors",
+      "kind": "definition",
+      "type": "List (Nat × Nat) → IO Unit",
+      "typeHash": "d39b630914d2964b832c51a229b25f591bfe3ccbedee9548d2ff06721087680b",
+      "valueHash": "3944740d6c3bd81ef3e70bdaf81c4b9af3d8ceed29ef0dd7eea838d262434a70"
+    },
+    {
+      "name": "ReelFrames.vectors",
+      "kind": "definition",
+      "type": "List (Nat × Nat)",
+      "typeHash": "f36ec9eb1a6a03a4acca1f7bda790d433ce7445fb9242f15bbbbd83596b845d6",
+      "valueHash": "2257cd949191bc70616e50b9506d50d95e883134ff25585d565bcd599d0bd270"
+    }
+  ]
+}

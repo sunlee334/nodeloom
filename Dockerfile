@@ -11,6 +11,8 @@ FROM base
 ENV NODE_ENV=production \
     NODELOOM_DATA=/data \
     NODELOOM_HOST=0.0.0.0
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk fontconfig \
+    && rm -rf /var/lib/apt/lists/*
 RUN install -d -m 700 -o node -g node /data
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./

@@ -11,6 +11,7 @@ services:
         target: /data
     environment:
       NODELOOM_CHATGPT_HOST: host.docker.internal
+      FAL_KEY: "${FAL_KEY:-}"
       TZ: "${TZ:-Asia/Seoul}"
     healthcheck:
       test:

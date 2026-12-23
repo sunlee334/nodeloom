@@ -1,0 +1,47 @@
+mutation refuse valid long selections by narrowing the endpoint guard to 16 bits
+- def isSafeInteger (n : Int) : Bool := decide (-(2^53 - 1) ≤ n ∧ n ≤ 2^53 - 1)
++ def isSafeInteger (n : Int) : Bool := decide (-(2^16 - 1) ≤ n ∧ n ≤ 2^16 - 1)
+
+mutation allow starts before the first frame
+- isSafeInteger r.startMs && isSafeInteger r.endMs && r.startMs ≥ 0 && r.endMs ≤ r.durationMs &&
++ isSafeInteger r.startMs && isSafeInteger r.endMs && r.startMs ≥ -1 && r.endMs ≤ r.durationMs &&
+
+mutation allow a clip one millisecond past the source
+- isSafeInteger r.startMs && isSafeInteger r.endMs && r.startMs ≥ 0 && r.endMs ≤ r.durationMs &&
++ isSafeInteger r.startMs && isSafeInteger r.endMs && r.startMs ≥ 0 && r.endMs ≤ r.durationMs + 1 &&
+
+mutation refuse clips ending on the final frame
+- isSafeInteger r.startMs && isSafeInteger r.endMs && r.startMs ≥ 0 && r.endMs ≤ r.durationMs &&
++ isSafeInteger r.startMs && isSafeInteger r.endMs && r.startMs ≥ 0 && r.endMs < r.durationMs &&
+
+mutation allow shorter edits than supported
+- if r.mode = .edit then decide (length ≥ 500 ∧ length ≤ 90000)
++ if r.mode = .edit then decide (length ≥ 499 ∧ length ≤ 90000)
+
+mutation reject a valid 90 second edit
+- if r.mode = .edit then decide (length ≥ 500 ∧ length ≤ 90000)
++ if r.mode = .edit then decide (length ≥ 500 ∧ length < 90000)
+
+mutation generate a two second clip
+- else decide (length ≥ 3000 ∧ length ≤ (if r.mode = .motion then 30000 else 15000) ∧ length % 1000 = 0)
++ else decide (length ≥ 2000 ∧ length ≤ (if r.mode = .motion then 30000 else 15000) ∧ length % 1000 = 0)
+
+mutation reduce the motion ceiling by one second
+- else decide (length ≥ 3000 ∧ length ≤ (if r.mode = .motion then 30000 else 15000) ∧ length % 1000 = 0)
++ else decide (length ≥ 3000 ∧ length ≤ (if r.mode = .motion then 29000 else 15000) ∧ length % 1000 = 0)
+
+mutation apply the motion limit to style and replace
+- else decide (length ≥ 3000 ∧ length ≤ (if r.mode = .motion then 30000 else 15000) ∧ length % 1000 = 0)
++ else decide (length ≥ 3000 ∧ length ≤ (if r.mode = .motion then 30000 else 30000) ∧ length % 1000 = 0)
+
+mutation accept partial seconds
+- else decide (length ≥ 3000 ∧ length ≤ (if r.mode = .motion then 30000 else 15000) ∧ length % 1000 = 0)
++ else decide (length ≥ 3000 ∧ length ≤ (if r.mode = .motion then 30000 else 15000))
+
+mutation use a different price for paid requests
+- if paid then ((r.endMs - r.startMs) / 1000) * 126 else 0
++ if paid then ((r.endMs - r.startMs) / 1000) * 125 else 0
+
+mutation charge for local generation
+- if paid then ((r.endMs - r.startMs) / 1000) * 126 else 0
++ if paid then ((r.endMs - r.startMs) / 1000) * 126 else 1

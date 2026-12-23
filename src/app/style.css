@@ -262,6 +262,7 @@ input[type='checkbox'] {
 }
 .library-btn,
 .character-btn,
+.reels-btn,
 .studio-btn {
   font-size: 13px;
 }
@@ -1010,6 +1011,9 @@ input[type='checkbox'] {
   }
 }
 @media (max-width: 1100px) {
+  .reels-btn span {
+    display: none;
+  }
   .canvas-tools .dock {
     gap: 1px;
     padding: 5px;
@@ -1157,6 +1161,17 @@ input[type='checkbox'] {
   .toolbar button.quick-add:not(:disabled)[title]:after {
     max-width: 72vw;
     white-space: normal;
+  }
+}
+@media (max-width: 390px) {
+  .topbar button:not(.run-btn button, .stop) {
+    padding-inline: 4px;
+  }
+  .topbar .language-picker {
+    padding-inline: 4px;
+  }
+  .topbar .run-btn button {
+    padding-inline: 6px;
   }
 }
 @media (max-width: 340px) {
