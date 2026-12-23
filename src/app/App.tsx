@@ -47,6 +47,7 @@ import { language, setLanguage, t } from '../../shared/i18n'
 import { BlockView } from '../canvas/blocks/Blocks'
 import { BlockContext } from '../canvas/blocks/context'
 import { api, byId, msg, uid, usd } from '../api'
+import { uploadImages } from '../uploadImages'
 import { invalidate, canLink } from '../../shared/graph/engine'
 import { NodePalette, NodeToolbar, type AddPoint, type NodeMenu } from './NodePalette'
 import {
@@ -351,7 +352,11 @@ export function App(initial: Initial) {
     paste(graph, freeSpace(now(), graph))
     fit()
   }
-  function newBlock(
+  function newBlock(kind: Kind, pos?: XYPosition, source?: string, dest?: string) {
+    insertBlock(kind, pos, source, dest)
+    close()
+  }
+  function insertBlock(
     kind: Kind,
     pos?: XYPosition,
     source?: string,
@@ -359,10 +364,9 @@ export function App(initial: Initial) {
     partial: Partial<Data> = {},
   ) {
     const g = now()
-    if (kind === 'group' && g.nodes.some((n) => n.selected && !n.parentId && n.data.kind !== 'group')) {
-      commit(group(g))
-      close()
-      return
+    if (kind === 'group') {
+      const grouped = group(g)
+      if (grouped) return commit(grouped)
     }
     const origin = pos ?? center()
     const added = block(kind, origin.x - (pos ? 0 : 125), origin.y - (pos ? 0 : 110), partial)
@@ -387,7 +391,6 @@ export function App(initial: Initial) {
       )
     if (dest) next.edges.push(wire(added, dest))
     commit(dest ? invalidate(next, [dest]) : next)
-    close()
     if (pos)
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
@@ -429,21 +432,24 @@ export function App(initial: Initial) {
     fit()
   }
   function addImage(a: Asset, dest?: string, pos?: XYPosition) {
+    if (insertImage(a, dest, pos)) close()
+  }
+  function insertImage(a: Asset, dest?: string, pos?: XYPosition) {
     const g = now(),
       to = g.nodes.find((n) => n.id === dest)
-    if (dest && !to) return
+    if (dest && !to) return false
     if (to?.data.kind === 'image') {
       replacements.current.delete(g.id + '\0' + to.id)
       patch(to.id, { assetId: a.id, title: title(a), ...(a.id !== to.data.assetId && { product: undefined }) })
-      close()
-      return
+      return true
     }
     if (to)
       pos = {
         x: to.position.x - 340,
         y: to.position.y + 285 * g.edges.filter((e) => e.target === dest).length,
       }
-    newBlock('image', pos, undefined, dest, { assetId: a.id, title: title(a) })
+    insertBlock('image', pos, undefined, dest, { assetId: a.id, title: title(a) })
+    return true
   }
   async function files(list: File[], dest?: string, pos?: XYPosition) {
     if (!list.length) return
@@ -453,26 +459,26 @@ export function App(initial: Initial) {
       ? original + '\0' + dest
       : undefined
     const token = Symbol()
+    const ownsTarget = () => !key || replacements.current.get(key) === token
     if (key) replacements.current.set(key, token)
     close()
     try {
-      for (const [i, file] of list.entries()) {
-        const item = await api.upload(file)
+      let inserted = false
+      const error = await uploadImages(list, (item, i) => {
         addAssets([item])
-        if (now().id !== original || (key && replacements.current.get(key) !== token)) continue
-        addImage(
-          item,
-          dest,
+        if (now().id !== original || !ownsTarget()) return
+        const at =
           pos || list.length > 1
             ? { x: start.x + 280 * (i % 3), y: start.y + 360 * Math.floor(i / 3) }
-            : undefined,
-        )
-      }
-      if (list.length > 1) fit()
+            : undefined
+        if (insertImage(item, dest, at)) inserted = true
+      })
+      if (inserted && list.length > 1 && now().id === original) fit()
+      if (error && ownsTarget()) toast(error)
     } catch (e) {
-      if (!key || replacements.current.get(key) === token) toast(msg(e))
+      if (ownsTarget()) toast(msg(e))
     } finally {
-      if (key && replacements.current.get(key) === token) replacements.current.delete(key)
+      if (key && ownsTarget()) replacements.current.delete(key)
     }
   }
   function pop(menu: Popup) {
@@ -1347,6 +1353,7 @@ export function App(initial: Initial) {
       <Director
         key={canvas.id}
         visible={panel === 'director'}
+        saveState={saveState}
         workspace={w}
         assets={assets}
         insert={insertWorkflow}
@@ -1426,6 +1433,7 @@ export function App(initial: Initial) {
       )}
       {(panel === 'results' || panel === 'versions') && (
         <ResultStudio
+          feedback={feedback}
           canvas={{ ...canvas, viewport: flow.getViewport() }}
           workspace={w}
           assets={assets}
@@ -1459,16 +1467,12 @@ export function App(initial: Initial) {
       )}
       {panel === 'template' && (
         <SaveTemplate
-          count={selected.length || canvas.nodes.length}
+          canvas={canvas}
           close={close}
-          submit={(name, refs) => {
-            const graph = copyGraph(
-              subset(canvas, selected.length ? selected : canvas.nodes),
-              undefined,
-              true,
-              refs,
-            )
-            change({ ...w, templates: [...w.templates, { ...graph, id: uid(), name }] })
+          feedback={feedback}
+          submit={(name, graph) => {
+            const workspace = latest.current
+            change({ ...workspace, templates: [...workspace.templates, { ...graph, id: uid(), name }] })
             close()
             toast(
               t(
@@ -1480,7 +1484,7 @@ export function App(initial: Initial) {
         />
       )}
       {panel === 'help' && (
-        <Dialog title={t('캔버스 사용법', 'Canvas shortcuts')} close={close}>
+        <Dialog title={t('캔버스 사용법', 'Canvas shortcuts')} close={close} feedback={feedback}>
           <dl className="editor-keys">
             {[
               ['A', t('노드 추가', 'Add node')],
@@ -1538,6 +1542,7 @@ export function App(initial: Initial) {
       )}
       {panel === 'run' && proposal && (
         <RunApproval
+          feedback={feedback}
           title={commands[proposal.options.scope]}
           proposal={proposal}
           canvas={canvas}

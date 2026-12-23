@@ -1,0 +1,56 @@
+mutation write an unknown status while waiting
+detects TypeOK
+only in-flight
+- saveState' = "saving"
++ saveState' = "pending"
+
+mutation lose the local selection on submit
+detects SuccessConfirmed
+only success
+- profile' = "next"
++ profile' = "draft"
+
+mutation omit the timer callback for a dirty draft
+detects SaveReturns
+only in-flight
+- pc = "debounce" /\ dirty
++ pc = "debounce" /\ ~dirty
+
+mutation treat a conflict as a generic failure
+detects reach:Conflict
+- Reply = 409 -> "conflict"
++ Reply = 409 -> "failed"
+
+mutation discard the dirty draft on service failure
+detects reach:Failed
+- dirty' = (Reply # 200)
++ dirty' = (Reply = 409)
+
+mutation restore Director's local reference check without the save result
+detects NoPendingConfirmation
+only in-flight
+- ShowSaved(p, ps, state) == p \in ps /\ state = "saved"
++ ShowSaved(p, ps, state) == p \in ps
+
+mutation confirm the profile on a transient error
+detects NoRejectedConfirmation
+only unavailable
+- ShowSaved(p, ps, state) == p \in ps /\ state = "saved"
++ ShowSaved(p, ps, state) == p \in ps /\ state \in {"saved", "failed"}
+
+mutation show success for a conflicting save
+detects NoRejectedConfirmation
+only conflict
+- ShowSaved(p, ps, state) == p \in ps /\ state = "saved"
++ ShowSaved(p, ps, state) == p \in ps /\ state \in {"saved", "conflict"}
+
+mutation confirm a new draft when the earlier revision is acknowledged
+detects EditUnconfirmed
+only edit-during-save
+- confirmed' = ShowSaved(profile, profiles, saveState')
++ confirmed' = ShowSaved("next", profiles, saveState')
+
+mutation lock local edits during the request
+detects reach:Edited
+- pc = "sent" /\ profile = "next"
++ pc = "sent" /\ profile = "draft"

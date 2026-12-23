@@ -3,17 +3,16 @@ import { nodeCatalog } from '../../shared/graph/nodeTypes'
 import { t } from '../../shared/i18n'
 import type { Asset, Canvas, Scope } from '../../shared/model'
 import { usd } from '../api'
-import { Dialog } from '../app/Dialogs'
+import { Dialog, type PanelProps } from '../app/Dialogs'
 import type { useExecution } from './useExecution'
 import './approval.css'
 
-type Props = {
+type Props = PanelProps & {
   title: string
   proposal: NonNullable<ReturnType<typeof useExecution>['proposal']>
   canvas: Canvas
   subscription: boolean
   assets: Record<string, Asset>
-  close: () => void
   confirm: () => void
 }
 
@@ -47,7 +46,16 @@ function destination(cost: number, subscription: boolean) {
   }
 }
 
-export function RunApproval({ title, proposal, canvas, subscription, assets, close, confirm }: Props) {
+export function RunApproval({
+  title,
+  proposal,
+  canvas,
+  subscription,
+  assets,
+  close,
+  feedback,
+  confirm,
+}: Props) {
   const { count, options, optimized } = proposal
   const { label, icon: Icon, detail, price } = destination(count.cost, subscription)
   const targets: Record<Scope, string> = {
@@ -63,7 +71,7 @@ export function RunApproval({ title, proposal, canvas, subscription, assets, clo
     .filter(Boolean)
     .map((asset) => asset.width + '×' + asset.height)
   return (
-    <Dialog title={title} close={close}>
+    <Dialog title={title} close={close} feedback={feedback}>
       <div className="run-approval">
         <div className="approval-scope">
           <div>

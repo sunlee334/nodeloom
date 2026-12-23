@@ -1,9 +1,10 @@
 ---- MODULE LostSaveAck ----
 (*
-  Source read at 3f069295a1a8b186b5e30b3f5d2dde70f2d59f1a plus local changes.
-  src/api.ts:11-16,212-228 observe, save, writer, sequence
-  src/app/workspace.ts:66-95,111-121 change, flush, dirty, sending, timer
-  server/app.ts:132-174 PUT /api/workspace
+  Source read at 79d34f23b52788839783c7948618f02dcaefb838 plus local changes.
+  src/api.ts:9-16,174-190 observe, save, writer, sequence
+  src/http.ts:4-43 request, ApiError and json
+  src/app/workspace.ts:67-96,112-122 change, flush, dirty, sending, timer
+  server/app.ts:135-176 PUT /api/workspace
   server/storage/documents.ts:49-92 save, write, last, followsLostReply
   server/storage/transaction.ts:3-13 atomic
 

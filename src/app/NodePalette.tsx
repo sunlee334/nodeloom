@@ -20,6 +20,7 @@ import {
 import { canLink } from '../../shared/graph/engine'
 import { nodeCatalog } from '../../shared/graph/nodeTypes'
 import { t } from '../../shared/i18n'
+import { searchText } from '../../shared/search'
 import { kinds, type Graph, type Kind } from '../../shared/model'
 import { block } from '../canvas/graph'
 import { showModal } from './Dialogs'
@@ -165,10 +166,10 @@ export function NodePalette({
       ? t('연결할 노드 추가', 'Add a connected node')
       : t('노드 추가', 'Add node')
   const all = useMemo(() => entries(graph, menu), [graph, menu])
-  const term = query.trim().toLowerCase()
+  const term = searchText(query.trim())
   const matches = all.filter(({ kind, title }) => {
     const type = nodeCatalog[kind]
-    return [title, kind, type.title, type.description].some((text) => text.toLowerCase().includes(term))
+    return [title, kind, type.title, type.description].some((text) => searchText(text).includes(term))
   })
   const current = matches[active] ? active : 0
   function choose(index: number) {

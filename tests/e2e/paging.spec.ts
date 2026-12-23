@@ -67,6 +67,43 @@ test('라이브러리는 보이는 행만 렌더링하고 다음 페이지에서
   expect(pages).toEqual([0, 80])
 })
 
+test('긴 폴더와 태그를 검색할 때 한글 분리나 대소문자 변환으로 길이 제한에 걸리지 않는다', async ({
+  ui: p,
+}) => {
+  const folder = '각'.repeat(256)
+  const tag = '박'.repeat(86)
+  const query = folder + ' ' + tag
+  const expanding = Array.from({ length: 5 }, (_, i) => 'İ'.repeat(110) + i)
+  const assets: Asset[] = await (await p.request.get(new URL('/api/assets', p.url()).href)).json()
+  const photo = assets[0]
+  const edited = await p.request.patch(new URL('/api/assets/' + photo.id, p.url()).href, {
+    data: { folder, tags: [tag, ...expanding] },
+  })
+  await expect(edited).toBeOK()
+  await p.locator('.library-btn').click()
+  const search = p.getByLabel('라이브러리 검색')
+  const results = p.locator('.assets .photo')
+  for (const word of [query, query.normalize('NFD'), expanding.join(' ')]) {
+    await search.fill('')
+    await expect(results).toHaveCount(4)
+    const response = p.waitForResponse('**/api/library?*')
+    await search.fill(word)
+    expect((await response).status()).toBe(200)
+    await expect(results).toHaveText([photo.name])
+    await expect(search).toHaveValue(word)
+  }
+})
+
+test('이미지 목록이 누락된 응답을 받으면 오류를 표시하고 다시 요청한다', async ({ ui: p }) => {
+  await p.route('**/api/library?*', (route) => route.fulfill({ json: { total: 4 } }), { times: 1 })
+  await p.locator('.library-btn').click()
+  const alert = p.getByRole('alert')
+  await expect(alert).toContainText('이미지를 불러올 수 없습니다.')
+  await alert.getByRole('button', { name: '다시 시도' }).click()
+  await expect(p.locator('.assets .photo')).toHaveCount(4)
+  await expect(alert).toHaveCount(0)
+})
+
 test('검색어를 바꿔도 늦은 응답이 덮어쓰지 않고 실패한 필터는 재시도한다', async ({ ui: p }) => {
   let resume!: () => void
   const pending = new Promise<void>((resolve) => {

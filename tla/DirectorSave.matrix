@@ -1,0 +1,13 @@
+spec DirectorSave.tla
+check INVARIANTS TypeOK NoPendingConfirmation NoRejectedConfirmation EditUnconfirmed SuccessConfirmed
+check PROPERTY SaveReturns
+reach Pending | in-flight
+reach Accepted | success
+reach Conflict | conflict
+reach Failed | unavailable
+reach Edited | edit-during-save
+run in-flight | Reply=200
+run success | Reply=200
+run edit-during-save | Reply=200
+run conflict | Reply=409
+run unavailable | Reply=503

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { upsertProfile } from '../../src/character/profiles'
 import { block, copyGraph, wire } from '../../src/canvas/graph'
 import { estimate, invalidate, requestPreview } from '../../shared/graph/engine'
 import {
@@ -9,6 +10,18 @@ import {
   productAnalysisGraph,
   shotList,
 } from '../../src/campaign/graph'
+
+test('a draft missing from the workspace can be saved again and retries retain its position and id', () => {
+  const draft = { id: 'draft', name: '하늘', appearance: '단발', assetIds: ['portrait'] }
+  const other = { ...draft, id: 'other', name: '새벽' }
+  const saved = upsertProfile([other], draft)
+  assert.deepEqual(saved, [other, draft])
+  const revised = { ...draft, appearance: '긴 머리' }
+  const profiles = upsertProfile([...saved, { ...other, id: 'last' }], revised)
+  assert.deepEqual(profiles, [other, revised, { ...other, id: 'last' }])
+  assert.equal(profiles[1], revised)
+  assert.equal(saved[1], draft)
+})
 
 test('an editable portrait starter makes three fictional adult candidates without consuming references', () => {
   const graph = portraitGraph('짧은 머리 @[hair]')

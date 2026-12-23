@@ -8,6 +8,7 @@ test('전체 버전은 뷰포트·선택·그룹·멘션을 유지하면서 독�
   const prompt = block('prompt', 400, 50, { text: '@[' + input.id + '] 웃는 얼굴' })
   input.selected = prompt.selected = true
   const graph = group({ nodes: [input, prompt], edges: [wire(input, prompt.id)] })
+  assert.ok(graph)
   graph.nodes[0].selected = false
   graph.nodes[2].selected = true
   const viewport = { x: -27, y: 309, zoom: 1.2 }

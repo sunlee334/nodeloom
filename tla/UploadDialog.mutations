@@ -1,0 +1,65 @@
+mutation route Character Studio to a wrong panel
+detects TypeOK
+only insert-error
+- panel' = "characters"
++ panel' = "settings"
+
+mutation forget to release replacement token on failure
+detects TokenOwned
+only replace-error
+- /\ uploadPC' = "failure"
+-           /\ token' = FALSE
++ /\ uploadPC' = "failure"
++           /\ UNCHANGED token
+
+mutation skip insertion
+detects ImageEffect
+only insert-draft
+- effect' = "insert"
++ effect' = "none"
+
+mutation drop successful replacement callback
+detects Finishes
+only replace-progress
+- Success /\ Replace /\ token
++ Success /\ Replace /\ ~token
+
+mutation prevent editing while an upload is pending
+detects reach:DraftPending
+- Pending /\ userPC = "opened"
++ ~Pending /\ userPC = "opened"
+
+mutation restore unconditional close after successful insertion
+detects PanelPreserved
+only insert-open
+- AfterImage == UNCHANGED studio
++ AfterImage == /\ panel' = "none"
++               /\ prompt' = ""
+
+mutation restore unconditional close after successful replacement
+detects DraftPreserved
+only replace-draft
+- AfterImage == UNCHANGED studio
++ AfterImage == /\ panel' = "none"
++               /\ prompt' = ""
+
+mutation reset prompt without dismissing the dialog
+detects DraftPreserved
+only insert-draft
+- AfterImage == UNCHANGED studio
++ AfterImage == /\ UNCHANGED panel
++               /\ prompt' = ""
+
+mutation take the live selection after the upload replaces it
+detects TemplateScope
+only insert-template
+- /\ effect' = "insert"
+-           /\ UNCHANGED source
++ /\ effect' = "insert"
++           /\ source' = IF panel = "template" THEN "image" ELSE source
+
+mutation omit the template snapshot at mount
+detects TemplateScope
+only replace-template
+- source' = "original"
++ source' = "none"

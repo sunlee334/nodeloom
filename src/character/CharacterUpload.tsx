@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Upload } from 'lucide-react'
 import { t } from '../../shared/i18n'
 import type { Asset } from '../../shared/model'
-import { api, msg } from '../api'
+import { uploadImages } from '../uploadImages'
 
 type Props = {
   addAssets: (assets: Asset[]) => void
@@ -21,19 +21,15 @@ export function CharacterUpload({ addAssets, onUploaded }: Props) {
     setPending(true)
     setError('')
     const uploaded: Asset[] = []
-    const errors: string[] = []
-    for (const file of files) {
-      try {
-        uploaded.push(await api.upload(file))
-      } catch (reason) {
-        errors.push(file.name + ' · ' + msg(reason))
-      }
-      if (!input.isConnected) break
-    }
+    const error = await uploadImages(
+      files,
+      (item) => uploaded.push(item),
+      () => input.isConnected,
+    )
     if (uploaded.length) addAssets(uploaded)
     if (!input.isConnected) return
     if (uploaded.length) onUploaded(uploaded)
-    setError(errors.join(' · '))
+    setError(error)
     setPending(false)
   }
 

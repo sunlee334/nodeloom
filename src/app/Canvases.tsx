@@ -15,12 +15,13 @@ import {
   Image as ImageIcon,
 } from 'lucide-react'
 import { t } from '../../shared/i18n'
+import { searchText } from '../../shared/search'
 import { api, msg } from '../api'
 import { availableCanvasName } from '../../shared/canvas'
-import { copyGraph, empty } from '../canvas/graph'
+import { copyGraph, empty, selection, subset } from '../canvas/graph'
 import type { Workspace, Canvas, Graph, Template } from '../../shared/model'
 import { campaignGraph } from '../campaign/graph'
-import { Dialog, type Close, type PanelProps } from './Dialogs'
+import { Dialog, type PanelProps } from './Dialogs'
 
 export type CanvasFileState = 'opening' | 'downloading' | 'saving' | { error: string }
 
@@ -109,9 +110,9 @@ export function Canvases({
       setLoading(false)
     }
   }
-  const term = query.trim().toLowerCase()
-  const canvases = w.canvases.filter((c) => (c.project + ' ' + c.name).toLowerCase().includes(term))
-  const templates = w.templates.filter((template) => template.name.toLowerCase().includes(term))
+  const term = searchText(query.trim())
+  const canvases = w.canvases.filter((c) => searchText(c.project + ' ' + c.name).includes(term))
+  const templates = w.templates.filter((template) => searchText(template.name).includes(term))
   const searchLabel = t('캔버스, 템플릿 검색', 'Search canvases and templates')
   const trimmed = name.trim()
   const changed = trimmed !== current.name
@@ -331,19 +332,25 @@ export function Canvases({
   )
 }
 export function SaveTemplate({
-  count,
+  canvas,
   submit,
   close,
-}: { count: number; submit: (name: string, refs: boolean) => void } & Close) {
+  feedback,
+}: { canvas: Canvas; submit: (name: string, graph: Graph) => void } & PanelProps) {
+  const [source] = useState(() => {
+    const selected = selection(canvas)
+    return subset(canvas, selected.length ? selected : canvas.nodes)
+  })
+  const count = source.nodes.length
   const [name, setName] = useState(''),
     [refs, setIncludeRefs] = useState(true)
   return (
-    <Dialog title={t('Flow 템플릿 저장', 'Save flow template')} close={close}>
+    <Dialog title={t('Flow 템플릿 저장', 'Save flow template')} close={close} feedback={feedback}>
       <form
         className="stack"
         onSubmit={(e) => {
           e.preventDefault()
-          if (name.trim()) submit(name.trim(), refs)
+          if (name.trim()) submit(name.trim(), copyGraph(source, undefined, true, refs))
         }}
       >
         <p>

@@ -2,27 +2,28 @@ import { useEffect, useRef, useState } from 'react'
 import type { Asset } from '../../shared/model'
 import { msg } from '../api'
 import { t } from '../../shared/i18n'
-import { serverMessage } from '../serverMessage'
+import { libraryText } from '../../shared/search'
+import { request as requestApi } from '../http'
 
 type Page = { items: Asset[]; total: number; next?: string }
 type Request = { query: string; cursor?: string }
 
-function libraryFilter(search: string, filter: string) {
-  const term = search.trim().normalize().toLowerCase()
+function libraryFilter(term: string, filter: string) {
   return (a: Asset) => {
     return (
       (filter === 'all' ||
         (filter === 'favorites' && a.favorite) ||
         (filter === 'generated' && a.model && !a.sample) ||
         (filter === 'samples' && a.sample)) &&
-      [a.name, a.folder, ...a.tags].join(' ').normalize().toLowerCase().includes(term)
+      libraryText(a).includes(term)
     )
   }
 }
 
 export function useLibrary(assets: Asset[], paged: boolean, search: string, filter: string) {
-  const query = new URLSearchParams({ search, filter }).toString()
-  const matches = libraryFilter(search, filter)
+  const keyword = search.trim().normalize()
+  const query = new URLSearchParams({ search: keyword, filter }).toString()
+  const matches = libraryFilter(keyword.toLowerCase(), filter)
   const [result, setResult] = useState<Page & { query: string; matches: typeof matches }>()
   const revision = useRef(0)
   const [request, setRequest] = useState<Request>()
@@ -45,20 +46,14 @@ export function useLibrary(assets: Asset[], paged: boolean, search: string, filt
       const start = revision.current
       const params = new URLSearchParams(query)
       if (cursor) params.set('cursor', cursor)
-      const response = await fetch('/api/library?' + params, { signal })
-      const body = await response.json()
-      if (!response.ok)
-        throw new Error(
-          body?.error
-            ? serverMessage(body.error)
-            : t('이미지를 불러올 수 없습니다.', 'Could not load images.'),
-        )
+      const fallback = t('이미지를 불러올 수 없습니다.', 'Could not load images.')
+      const page = await requestApi<Page>('library?' + params, { signal, fallback })
       if (signal.aborted) return
       if (start !== revision.current) {
         setRequest({ query, cursor })
         return
       }
-      const page: Page = body
+      if (!Array.isArray(page?.items)) throw new Error(fallback)
       setResult((previous) => ({
         ...page,
         query,

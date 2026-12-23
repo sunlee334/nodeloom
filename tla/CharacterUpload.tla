@@ -1,9 +1,9 @@
 ---- MODULE CharacterUpload ----
 (*
-  Source read at c95a60f674f97413bca40c142aded17a47f2e066.
-  src/character/CharacterUpload.tsx:12-56
-    CharacterUpload, importPhotos, files, pending, uploaded, errors, error,
-    input.isConnected, api.upload, addAssets, onUploaded.
+  Source read at 79d34f23b52788839783c7948618f02dcaefb838 plus local changes.
+  src/character/CharacterUpload.tsx:12-34 CharacterUpload, importPhotos,
+    pending, uploaded, error, input.isConnected, addAssets and onUploaded.
+  src/uploadImages.ts:4-21 uploadImages, active, api.upload, onUpload and errors.
 
   One dialog and one selection. Positions identify files, assets and error
   messages. Any subset of FailAt may reject. Each discrete event sees the

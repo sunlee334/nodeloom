@@ -22,7 +22,10 @@ import {
   X,
 } from 'lucide-react'
 import { api, download, msg, uid, usd } from '../api'
+import { searchText } from '../../shared/search'
+import { referencedAssets } from '../../shared/canvas'
 import { language, t } from '../../shared/i18n'
+import type { PanelProps } from '../app/Dialogs'
 import { ImageGrid, smallThumb } from '../app/ImageGrid'
 import { ImageViewer } from '../app/ImageViewer'
 import { effortLabel } from '../app/GPTPicker'
@@ -44,10 +47,10 @@ function graphCounts(nodes: number, edges: number) {
   )
 }
 
-function catalog(recipes: Recipe[], assets: StudioProps['assets']) {
+function catalog(index: HistoryIndex, canvas: StudioProps['canvas'], initialAssetId?: string) {
   const byOutput = new Map<string, Recipe>()
   const children = new Map<string, string[]>()
-  for (const recipe of recipes) {
+  for (const recipe of index.recipes) {
     for (const id of recipe.outputs) byOutput.set(id, recipe)
     for (const id of recipe.job.images) {
       const outputs = children.get(id) ?? []
@@ -55,11 +58,13 @@ function catalog(recipes: Recipe[], assets: StudioProps['assets']) {
       children.set(id, outputs)
     }
   }
-  const ids = new Set([...byOutput.keys(), ...children.keys(), ...Object.keys(assets)])
-  return { items: [...ids].map((id) => assets[id]).filter(Boolean), byOutput, children }
+  const ids = new Set([...byOutput.keys(), ...children.keys(), ...referencedAssets([canvas])])
+  for (const { preview } of index.versions) if (preview) ids.add(preview)
+  if (initialAssetId) ids.add(initialAssetId)
+  return { ids, byOutput, children }
 }
 
-export function ResultStudio(props: StudioProps) {
+export function ResultStudio({ feedback, ...props }: StudioProps & PanelProps) {
   const { initialTab, initialAssetId, close, assets, addAssets } = props
   const dialog = useRef<HTMLDialogElement>(null)
   const locked = useRef(false)
@@ -233,6 +238,7 @@ export function ResultStudio(props: StudioProps) {
           )}
         </div>
       )}
+      {feedback}
     </dialog>
   )
 }
@@ -244,29 +250,32 @@ function Results(
     versions: (canvasId: string) => void
   },
 ) {
-  const { assets, index, selected, select } = props
+  const { assets, index, canvas, initialAssetId, selected, select } = props
   const [query, search] = useState('')
   const [comparing, compare] = useState<string>()
   const title = useRef<HTMLHeadingElement>(null)
-  const { items, byOutput, children } = useMemo(() => catalog(index.recipes, assets), [index.recipes, assets])
-  const term = query.trim().toLowerCase()
+  const { ids, byOutput, children } = useMemo(
+    () => catalog(index, canvas, initialAssetId),
+    [index, canvas, initialAssetId],
+  )
+  const items = useMemo(() => [...ids].map((id) => assets[id]).filter(Boolean), [ids, assets])
+  const term = searchText(query.trim())
   const visible = term
     ? items.filter((a) => {
         const recipe = byOutput.get(a.id)
-        return [
-          a.name,
-          ...a.tags,
-          a.folder,
-          a.model,
-          a.prompt,
-          recipe?.job.prompt,
-          recipe?.job.model,
-          recipe?.project,
-          recipe?.canvasName,
-        ]
-          .join(' ')
-          .toLowerCase()
-          .includes(term)
+        return searchText(
+          [
+            a.name,
+            ...a.tags,
+            a.folder,
+            a.model,
+            a.prompt,
+            recipe?.job.prompt,
+            recipe?.job.model,
+            recipe?.project,
+            recipe?.canvasName,
+          ].join(' '),
+        ).includes(term)
       })
     : items
   const activeIndex = Math.max(
@@ -296,6 +305,7 @@ function Results(
           <input
             type="search"
             aria-label={t('결과 검색', 'Search results')}
+            aria-describedby="studio-scope"
             placeholder={t('프롬프트, 이름, 모델 검색', 'Prompt, name, model')}
             value={query}
             onChange={(e) => search(e.target.value)}
@@ -317,6 +327,12 @@ function Results(
             </button>
           )}
         </div>
+        <small id="studio-scope">
+          {t(
+            '현재 캔버스, 생성 기록, 버전 미리보기와 직접 연 이미지를 검색합니다. 모든 원본은 라이브러리에서 찾을 수 있습니다.',
+            'Search this canvas, run history, version previews and images opened here. Find all originals in the library.',
+          )}
+        </small>
         <ImageGrid className="studio-grid" items={visible} key={query} activeIndex={activeIndex}>
           {(a) => (
             <button

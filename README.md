@@ -183,13 +183,15 @@ You can close the dialog while Nodeloom prepares the file. During the final save
 
 ## Find and reuse results
 
-The node gallery lets you choose a result in place. In **Library**, search by name, folder, or tag, then use the side panel to inspect the image or add it to your canvas. **Reset filters** returns to the full library.
+The node gallery lets you choose a result in place. In **Library**, search by name, folder, or tag, then use the side panel to inspect the image or add it to your canvas. **Reset filters** returns to the full library. When you import several images, Nodeloom identifies files it cannot read and continues with the rest.
 
 Folder and tag edits stay with each image while you search, change filters, or switch images. Click **Save** for each image you want to update. Closing the library discards unsaved edits.
 
 When you open the library from an **Image** node, choosing an asset fills the empty node or replaces its image. From a node that accepts references, the same action adds a connected **Image** node. Double-clicking an asset performs the action shown in the side panel.
 
-In **Result Studio**, search by prompt, model, canvas, name, or tag. Use `←` and `→` outside the search box to step through matches. Follow the reference and derived images to see how a result changed.
+**Result Studio** searches the current canvas, inputs and outputs from generation history, saved version previews, and the image you opened directly. For other originals, search **Library**.
+
+Search results by prompt, model, canvas, name, or tag. Use `←` and `→` outside the search box to step through matches. Follow the reference and derived images to see how a result changed.
 
 Double-click a node preview, choose **View original** in Library, or click the large image in Result Studio. Press `0` to fit the image, `1` for 100%, or `2` for 200%. Drag to pan when zoomed in. Press `Esc` to return to the same selection.
 
@@ -201,7 +203,7 @@ Double-click a node preview, choose **View original** in Library, or click the l
 | A generation or upscale | **Restore** copies the recorded inputs and connections to the current canvas or a new one. **Latest inputs** is available when the original nodes, groups, and input order still match. |
 | A request | **Settings only** restores the final prompt, ordered references, and settings. Older results need a saved request record. |
 | A whole canvas | Save a named version under **Canvas versions**. Opening it creates a new canvas with its layout, connections, selections, and viewport. |
-| A reusable flow | Use **Save template** for a selection or the whole canvas. Optionally include references. Templates omit run history. Insert them from **Manage canvases**. |
+| A reusable flow | **Save template** captures the selection when the dialog opens. With nothing selected, it captures the whole canvas. You can include references. Templates omit run history. Insert them from **Manage canvases**. |
 
 Nodeloom records the inputs, upstream nodes, and effective settings for new generations and upscales. Restoring a result creates a copy without submitting a job. Imports and sample images have no generation record.
 

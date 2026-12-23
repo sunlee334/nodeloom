@@ -1,8 +1,8 @@
 ---- MODULE SaveConflict ----
-(* Source read at 3f069295a1a8b186b5e30b3f5d2dde70f2d59f1a plus local changes.
-   src/api.ts:17-49,212-228 request, ApiError and save.
-   src/app/workspace.ts:41-120,122-131 downloadDraft and useWorkspace.
-   src/app/App.tsx:682-685,759-765,895-901 manual save and downloadDraft(latest.current).
+(* Source read at 79d34f23b52788839783c7948618f02dcaefb838 plus local changes.
+   src/http.ts:4-37 request, ApiError and src/api.ts:174-190 save.
+   src/app/workspace.ts:42-131 downloadDraft and useWorkspace.
+   src/app/App.tsx:692-696,768-780,915-922 manual save and downloadDraft(latest.current).
    Ordinary autosaves. CanvasCommit covers file imports. One live tab before reload. Only persistent edits with distinct immutable
    identities. edits counts user changes and seen records the edit number
    when the catch received a 409, independently of the blocked ref.

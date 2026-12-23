@@ -1,12 +1,12 @@
 ---- MODULE VersionHistory ----
 (*
-  Source read at 2748e290cc2837cbd4973f91b1f5c9b86893cba7 plus local changes.
-  server/storage/history.ts:61-68,113-140,148-154 canvas_versions, saveVersion, version
-  server/app.ts:35-43,193-194 createApp, GET and POST /api/versions
-  src/api.ts:8-32,84-90,123 request, saveVersion, version and uid
-  src/studio/ResultStudio.tsx:62-239,840-1003 act, dialog, locked, Versions, retryId, index
-  src/app/App.tsx:412-487,1161-1178 restore, selectCanvas and current canvas
-  src/studio/restore.ts:4-14 forkVersion, src/app/workspace.ts:136-141 switchTo
+  Source read at 79d34f23b52788839783c7948618f02dcaefb838 plus local changes.
+  server/storage/history.ts:91-100,143-166,174-178 canvas_versions, saveVersion, version
+  server/app.ts:64-81,120,275-286 createApp, GET and POST /api/versions
+  src/http.ts:4-43 request and src/api.ts:116-117,208 saveVersion, version and uid
+  src/studio/ResultStudio.tsx:66-241,871-1030 act, dialog, locked, Versions, retryId, index
+  src/app/App.tsx:494-498,549-620,1435-1451 restore, selectCanvas and current canvas
+  src/studio/restore.ts:4-14 forkVersion, src/app/workspace.ts:157-161 switchTo
 
   One mounted dialog after history loads. No other tabs or writers. A JS
   turn acquires locked before fetch. Dismissal can precede any continuation.

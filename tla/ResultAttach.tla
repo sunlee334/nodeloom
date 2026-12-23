@@ -1,14 +1,15 @@
 ---- MODULE ResultAttach ----
 (*
-   Source read at 34a2b1fd0333845244963451374cf1a61b361544 plus local changes.
-   server/storage/runs.ts:65-82,99-136,153-178  changeFor, create, save, owner, append
-   server/storage/documents.ts:21-98  changes, write, save, revision, attach
-   server/storage/transaction.ts:3-13  atomic
-   shared/runtime.ts:34-101  inputsKey, applyChange, mergeFeed
-   server/app.ts:114-153  workspace GET and PUT
-   src/api.ts:8-35,139-156  revision, observe, save
-   src/app/workspace.ts:67-104  flush, receive, dirty, latest
-   src/runs/useQueue.ts:51-105  refresh and serialized event reads
+   Source read at 79d34f23b52788839783c7948618f02dcaefb838 plus local changes.
+   server/storage/runs.ts:95-112,128-163,183-212 changeFor, create, save, owner, append
+   server/storage/documents.ts:20-104 changes, write, save, revision, attach
+   server/storage/transaction.ts:3-13 atomic
+   shared/runtime.ts:36-119 inputsKey, applyChange, mergeFeed
+   server/app.ts:124-176 workspace GET and PUT
+   src/api.ts:9-16,174-190 revision, observe, save
+   src/http.ts:4-43 request, ApiError and json
+   src/app/workspace.ts:67-111 flush, receive, dirty, latest
+   src/runs/useQueue.ts:67-113 refresh and serialized event reads
 
    One node, one workspace. Run IDs increase at approval. Each accepted
    run has one finished output to deliver in arbitrary order. These are

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Images, Plus, ScanEye, ScanFace, Search, UserRoundPen, UserRoundPlus, X } from 'lucide-react'
 import { t } from '../../shared/i18n'
+import { searchText } from '../../shared/search'
 import { photoKey } from '../../shared/graph/campaign'
 import type { Graph, InfluencerProfile } from '../../shared/model'
 import { uid } from '../api'
@@ -11,6 +12,7 @@ import { characterGraph, characterIssue, photoIds, type CharacterPlan, type Iden
 import { PhotoPicker, Thumb, type PhotoSource } from './PhotoPicker'
 import { fixedPrompt, traitHeading, type referenceResult, type Trait } from './reference'
 import { guideTopics } from './topics'
+import { profileNameTaken, upsertProfile } from './profiles'
 import { useCharacterPhotos } from './useCharacterPhotos'
 import { referenceDraft, ReferenceStudio } from './ReferenceStudio'
 import './studio.css'
@@ -94,9 +96,9 @@ function GuideList({
   const guides = topic
     ? topic.ids.map((id) => catalog.find((item) => item.id === id)!)
     : (selectedOnly ? items : catalog).filter((item) => !group || item.group === group)
-  const term = query.trim().toLowerCase()
+  const term = searchText(query.trim())
   const visible = guides.filter((item) =>
-    [item.id, item.group, item.title].join(' ').toLowerCase().includes(term),
+    searchText([item.id, item.group, item.title].join(' ')).includes(term),
   )
   const hiddenCount = group || term ? items.filter((item) => !visible.includes(item)).length : 0
   const groups = [...new Set(catalog.map((item) => item.group))]
@@ -390,9 +392,7 @@ export default function CharacterStudio({
       })
     }
   }
-  const duplicate = source.profiles.some(
-    (profile) => profile.id !== submitted?.id && profile.name === name.trim(),
-  )
+  const duplicate = profileNameTaken(source.profiles, name, submitted?.id)
   const conflict = typeof saveState === 'object' && saveState.kind === 'conflict'
   const canSave =
     !saving &&
@@ -410,11 +410,7 @@ export default function CharacterStudio({
       assetIds: plan.assetIds,
       appearance: plan.prompt,
     }
-    saveProfiles(
-      submitted
-        ? source.profiles.map((p) => (p.id === profile.id ? profile : p))
-        : [...source.profiles, profile],
-    )
+    saveProfiles(upsertProfile(source.profiles, profile))
     setSubmitted(profile)
     if (promptSource?.kind !== 'analysis') setPromptSource({ kind: 'photos', ...profile })
   }

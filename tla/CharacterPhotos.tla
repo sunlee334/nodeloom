@@ -1,9 +1,11 @@
 ---- MODULE CharacterPhotos ----
 (*
-  Source read at c95a60f674f97413bca40c142aded17a47f2e066.
+  Source read at 79d34f23b52788839783c7948618f02dcaefb838 plus local changes.
   src/character/useCharacterPhotos.ts:1-46, useCharacterPhotos shares key,
   result, current and the effect's AbortController with then and catch.
-  src/api.ts:23-50,166-167,179, request, characterPhotos and msg.
+  src/http.ts:4-37 request and src/api.ts:192-193,205 characterPhotos and msg.
+  src/campaign/Director.tsx:99-102,133-142,154-162 checks portraits
+  and product separately. Each hook instance has its own selection.
 
   One mounted hook on a JS event loop. Keys represent ordered arrays of
   stable asset IDs. Only the last result is cached, including errors.

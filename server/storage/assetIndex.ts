@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { Asset } from '../../shared/model.ts'
+import { libraryText, searchText } from '../../shared/search.ts'
 import { atomic } from './transaction.ts'
 
 export function assetIndex(db: DatabaseSync) {
@@ -12,7 +13,7 @@ export function assetIndex(db: DatabaseSync) {
   `)
   const index = db.prepare('INSERT OR REPLACE INTO asset_index VALUES(?,?,?,?,?)')
   function record(row: number | bigint, asset: Asset) {
-    const term = [asset.name, asset.folder, ...(asset.tags ?? [])].join(' ').normalize().toLowerCase()
+    const term = libraryText(asset)
     index.run(
       row,
       term,
@@ -31,7 +32,7 @@ export function assetIndex(db: DatabaseSync) {
   }
   const filters = { all: '1', favorites: 'favorite=1', generated: 'generated=1', samples: 'sample=1' }
   function page(input: { search: string; filter: keyof typeof filters; cursor?: number }) {
-    const term = input.search.trim().normalize().toLowerCase()
+    const term = searchText(input.search.trim())
     const args = term ? [term] : []
     const where = filters[input.filter] + (term ? ' AND instr(term,?)>0' : '')
     const total = Number(db.prepare('SELECT COUNT(*) AS n FROM asset_index WHERE ' + where).get(...args)!.n)

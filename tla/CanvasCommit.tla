@@ -1,13 +1,14 @@
 ---- MODULE CanvasCommit ----
 (*
-  Source read at 3f069295a1a8b186b5e30b3f5d2dde70f2d59f1a plus local changes.
-  src/app/App.tsx:166-196,477-540 transferCanvas, close, fileRequest, committing
-  src/app/workspace.ts:63-121,158-189 saveCopy, change, flush, sending, dirty, latest, undo
-  src/api.ts:14-16,38-49,138-151,178-228 prepareCanvas, discardCanvas, saveCopy, save, observe
+  Source read at 79d34f23b52788839783c7948618f02dcaefb838 plus local changes.
+  src/app/App.tsx:173-199,494-548 transferCanvas, close, fileRequest, committing
+  src/app/workspace.ts:63-121,172-201 saveCopy, change, flush, sending, dirty, latest, undo
+  src/api.ts:14-16,100-113,140-190 prepareCanvas, discardCanvas, saveCopy, save, observe
+  src/http.ts:4-43 request, ApiError and json
   server/storage/portableCanvas.ts:179-199,245-256,259-283,298-341 installCanvasFiles,
     temporary, pending, take, discard, cleanup, timer, takeImport, check, release
   server/storage/assets.ts:19-27,89-175 prepareRestore, register, publish, linkImage, linkBatch
-  server/app.ts:101-119,132-173 PUT /api/workspace, ticket, staged
+  server/app.ts:104-120,135-176 PUT /api/workspace, ticket, staged
   server/storage/documents.ts:49-90 save, write, register, receipt
   server/storage/transaction.ts:3-13 atomic
 

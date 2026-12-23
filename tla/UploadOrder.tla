@@ -1,9 +1,10 @@
 ---- MODULE UploadOrder ----
 (*
-  Source read at bbb0971b849869d7acc1f48441c8b1b89e333927 plus local changes.
-  src/app/App.tsx:138,174-176,222-241,393-439,826-856,1196-1206
-    replacements.current, files, api.upload, addAssets, addImage, patch,
-    dest, original, key, token, and Library.pick.
+  Source read at 79d34f23b52788839783c7948618f02dcaefb838 plus local changes.
+  src/app/App.tsx:155,199-201,257-278,434-483,973-976,998,1418-1433
+    replacements.current, files, addAssets, addImage, insertImage, patch,
+    dest, original, key, token, ownsTarget and Library.pick.
+  src/uploadImages.ts:4-21 uploadImages, api.upload, onUpload and errors.
 
   One tab, one stable, present image node on the active canvas. A key is
   the canvas and node IDs separated by NUL, which valid IDs cannot contain.
@@ -11,8 +12,8 @@
   selection order, 0 is no owner and the initial image, Manual is a
   distinct existing library asset. At most one library pick during a wait.
   User input is optional. Failed uploads are selected by FailAt.
-  Each callback from settlement through finally is one non-reentrant JS
-  turn. Assume every pending promise settles and its callback runs. A
+  A settlement and its microtasks finish before the next user
+  event or network completion. Callbacks do not throw. Assume every pending promise settles and its callback runs. A
   queued addAssets update counts as kept. expected and latest record the
   user-visible contract independently of the token map. last records
   settlement order for witnesses. errors records calls to toast, and

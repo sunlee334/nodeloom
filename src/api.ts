@@ -1,6 +1,6 @@
 import { t } from '../shared/i18n'
 import { canvasFilename } from '../shared/canvas'
-import { serverMessage } from './serverMessage'
+import { ApiError, fetchApi, json, request } from './http'
 import type { HistoryIndex, CanvasVersion, RunJob, RunSnapshot, VersionInput } from '../shared/history'
 import type { Asset, Canvas, CharacterPhoto, Status, Workspace, Reply, Template } from '../shared/model'
 import type { RunFeed } from '../shared/runtime'
@@ -14,44 +14,6 @@ let sequence = 0
 function observe(response: Response) {
   revision = response.headers.get('X-Workspace-Revision')
 }
-export class ApiError extends Error {
-  readonly status: number
-  constructor(status: number, message: string) {
-    super(message)
-    this.status = status
-  }
-}
-async function fetchApi(path: string, init?: RequestInit) {
-  const response = await fetch('/api/' + path, init)
-  if (response.ok) return response
-  const data = await response.json().catch(() => undefined)
-  throw new ApiError(
-    response.status,
-    data?.error
-      ? serverMessage(data.error)
-      : t('로컬 서버에 연결할 수 없습니다.', 'Could not reach the local server.') +
-          ' (' +
-          response.status +
-          ')',
-  )
-}
-async function request<T>(
-  path: string,
-  init?: RequestInit,
-  onSuccess?: (response: Response, data: T) => void,
-): Promise<T> {
-  const response = await fetchApi(path, init)
-  const data = await response.json().catch(() => {
-    throw new Error(t('로컬 서버 응답을 읽을 수 없습니다.', 'Could not read the local server response.'))
-  })
-  onSuccess?.(response, data)
-  return data
-}
-const json = (method: string, data: unknown, headers?: Record<string, string>) => ({
-  method,
-  headers: { 'Content-Type': 'application/json', ...headers },
-  body: JSON.stringify(data),
-})
 function hasGraph(graph: Template) {
   return (
     typeof graph?.id === 'string' &&

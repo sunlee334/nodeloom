@@ -5,6 +5,7 @@ import { capturesInputGraph } from '../../shared/graph/engine.ts'
 import type { CanvasVersion, HistoryIndex, Recipe } from '../../shared/history.ts'
 import { kinds, preservationKeys, productCategoryKeys, type Job, type Reply } from '../../shared/model.ts'
 import { id, Problem } from '../jobs.ts'
+import { atomic } from './transaction.ts'
 
 const point = z.object({ x: z.number(), y: z.number() })
 export const gptChoice = z.object({ model: id.optional(), effort: id.optional() })
@@ -108,17 +109,12 @@ export function historyStore(db: DatabaseSync) {
   }
 
   function reserve(job: Job, prices: Record<string, number> | null, snapshot: Snapshot | null) {
-    db.exec('BEGIN IMMEDIATE')
-    try {
+    atomic(db, () => {
       db.prepare('INSERT INTO jobs(id, created, canvas, node, request, rates) VALUES (?, ?, ?, ?, ?, ?)')
         .run(job.id, Date.now(), job.canvas, job.node, JSON.stringify(job), JSON.stringify(prices))
       if (snapshot) db.prepare('INSERT INTO job_snapshots(job, project, canvasName, snapshot) VALUES (?, ?, ?, ?)')
         .run(job.id, snapshot.project, snapshot.canvasName, JSON.stringify(snapshot))
-      db.exec('COMMIT')
-    } catch (error) {
-      db.exec('ROLLBACK')
-      throw error
-    }
+    })
   }
 
   function list(): HistoryIndex {

@@ -156,6 +156,12 @@
 .studio-rail input::-webkit-search-cancel-button {
   display: none;
 }
+#studio-scope {
+  grid-column: 1 / -1;
+  line-height: 1.5;
+  font-size: 12px;
+  text-wrap: pretty;
+}
 .studio-count {
   justify-content: space-between;
   min-height: 30px;

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { test, saved } from './fixture'
+import { test, saved, workspaceDraft } from './fixture'
 import { readFile } from 'node:fs/promises'
 import sharp from 'sharp'
 
@@ -201,6 +201,22 @@ test('Select 대기와 중단, 이어서 실행 및 All 재사용 시 외부 요
   await expect(p.getByRole('status').filter({ hasText: '완료' })).toBeVisible()
   expect(jobs).toEqual(0)
 })
+test('선택한 노드가 없으면 지정한 위치에 빈 그룹을 선택하고 기본 크기로 저장한다', async ({ ui: p }) => {
+  await p.mouse.dblclick(90, 380)
+  await p.getByPlaceholder('노드 검색').fill('group')
+  await p.keyboard.press('Enter')
+  const group = p.locator('.nl-group.nl-selected')
+  await expect(group).toBeInViewport()
+  const box = (await group.boundingBox())!
+  expect(Math.abs(box.x - 90)).toBeLessThan(2)
+  expect(380).toBeGreaterThan(box.y)
+  expect(380).toBeLessThan(box.y + box.height)
+  const { workspace } = await workspaceDraft(p)
+  const { nodes } = workspace.canvases[0]
+  expect(nodes.find((n) => n.data.kind === 'group')?.style).toMatchObject({ width: 440, height: 380 })
+  expect(nodes.some((n) => n.parentId)).toBe(false)
+})
+
 test('노드 추가와 자동 정렬, 그룹 이동 및 해제, 전체 복제', async ({ ui: p }) => {
   await p.mouse.dblclick(90, 380)
   await p.getByPlaceholder('노드 검색').fill('note')

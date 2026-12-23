@@ -146,10 +146,9 @@ export function copyGraph(
     })),
   }
 }
-export function group(g: Graph): Graph {
+export function group(g: Graph): Graph | undefined {
   const items = g.nodes.filter((n) => n.selected && !n.parentId && n.data.kind !== 'group')
-  if (items.length === 0)
-    return { ...g, nodes: [{ ...block('group', 0, 0), style: { width: 440, height: 390 } }, ...g.nodes] }
+  if (!items.length) return
   const x = Math.min(...items.map((n) => n.position.x)) - 32,
     y = Math.min(...items.map((n) => n.position.y)) - 65
   const width = Math.max(...items.map((n) => n.position.x + (n.measured?.width ?? 300))) - x + 32

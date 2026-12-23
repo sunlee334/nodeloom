@@ -1,0 +1,30 @@
+spec UploadDialog.tla
+check INVARIANTS TypeOK TokenOwned ImageEffect DraftPreserved
+reach Inserted | insert-draft
+reach Replaced | replace-draft
+run insert-draft | Replace=FALSE Reject=FALSE
+run replace-draft | Replace=TRUE Reject=FALSE
+
+spec UploadDialog.tla
+check INVARIANTS TypeOK TokenOwned ImageEffect PanelPreserved
+reach DraftPending | insert-open
+run insert-open | Replace=FALSE Reject=FALSE
+run replace-open | Replace=TRUE Reject=FALSE
+
+spec UploadDialog.tla
+check INVARIANTS TypeOK TokenOwned ImageEffect PanelPreserved DraftPreserved TemplateScope
+reach Rejected | insert-error
+run insert-error | Replace=FALSE Reject=TRUE
+run replace-error | Replace=TRUE Reject=TRUE
+
+spec UploadDialog.tla
+check INVARIANTS TypeOK TemplateScope
+reach TemplateOpen | insert-template
+run insert-template | Replace=FALSE Reject=FALSE
+run replace-template | Replace=TRUE Reject=FALSE
+
+spec UploadDialog.tla
+check PROPERTY Finishes
+run insert-progress | Replace=FALSE Reject=FALSE
+run replace-progress | Replace=TRUE Reject=FALSE
+run error-progress | Replace=FALSE Reject=TRUE

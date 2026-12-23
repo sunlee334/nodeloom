@@ -14,7 +14,9 @@ import {
 } from '../../shared/model'
 import { uid } from '../api'
 import { Dialog, type PanelProps } from '../app/Dialogs'
-import { active } from '../app/workspace'
+import { active, type SaveState } from '../app/workspace'
+import { profileNameTaken, upsertProfile } from '../character/profiles'
+import { useCharacterPhotos } from '../character/useCharacterPhotos'
 import {
   campaignGraph,
   portraitGraph,
@@ -32,6 +34,7 @@ type Props = PanelProps & {
   workspace: Workspace
   assets: Record<string, Asset>
   saveBrands: (brands: BrandPreset[]) => void
+  saveState: SaveState
   saveProfiles: (profiles: InfluencerProfile[]) => void
   insert: (graph: Graph) => void
 }
@@ -78,6 +81,7 @@ export function Director({
   visible,
   workspace,
   assets,
+  saveState,
   saveProfiles,
   saveBrands,
   insert,
@@ -92,6 +96,9 @@ export function Director({
   const [selected, setSelected] = useState(['lifestyle', 'studio'])
   const [applied, setApplied] = useState<string>()
   const [edits, setEdits] = useState<Record<string, string>>({})
+  const { assetIds } = profile
+  const portraitsCheck = useCharacterPhotos(visible ? assetIds : [])
+  const productCheck = useCharacterPhotos(visible && assetIds.length && product.id ? [product.id] : [])
   if (!visible) return null
 
   const profiles = workspace.profiles ?? []
@@ -109,7 +116,6 @@ export function Director({
       if (!photos.has(id)) photos.set(id, { id, title: assets[id]?.name ?? `${p.name} ${i + 1}` })
     })
   }
-  const { assetIds } = profile
   const portraits = new Set(assetIds.map(photoKey))
   const item = products.find((p) => p.id === product.id)
   const analysis = item && productAnalysis(canvas, item.id)
@@ -124,26 +130,46 @@ export function Director({
     suggested: !!suggestions && edits[shot.id] === undefined,
   }))
   const shots = scenes.filter((s) => selected.includes(s.id))
-  const issue = !assetIds.length
-    ? t('인물 사진을 선택하세요.', 'Choose a portrait.')
-    : !item
-      ? t('제품 사진을 선택하세요.', 'Choose a product photo.')
-      : details.length > 4096
-        ? t(
-            '제품 설명과 분류 지시를 4,096자 이내로 줄이세요.',
-            'Limit the description and category guidance to 4,096 characters.',
-          )
-        : !shots.length
-          ? t('장면을 하나 이상 선택하세요.', 'Choose at least one shot.')
-          : shots.some((s) => !s.text.trim())
-            ? t('선택한 장면의 지시를 작성하세요.', 'Describe each selected shot.')
-            : ''
-  const saved = profiles.includes(profile)
+  const photoCheck = portraitsCheck.issue ? portraitsCheck : item && productCheck
+  function sceneIssue() {
+    if (!assetIds.length) return t('인물 사진을 선택하세요.', 'Choose a portrait.')
+    if (photoCheck?.issue) return photoCheck.issue
+    if (!item) return t('제품 사진을 선택하세요.', 'Choose a product photo.')
+    if (portraitsCheck.photos?.some((photo) => photo.hash === productCheck.photos?.[0].hash))
+      return t(
+        '인물과 제품에 서로 다른 원본 사진을 사용하세요.',
+        'Use different photos for the person and product.',
+      )
+    if (details.length > 4096)
+      return t(
+        '제품 설명과 분류 지시를 4,096자 이내로 줄이세요.',
+        'Limit the description and category guidance to 4,096 characters.',
+      )
+    if (!shots.length) return t('장면을 하나 이상 선택하세요.', 'Choose at least one shot.')
+    if (shots.some((s) => !s.text.trim()))
+      return t('선택한 장면의 지시를 작성하세요.', 'Describe each selected shot.')
+    return ''
+  }
+  const issue = sceneIssue()
+
   const original = profiles.find((p) => p.id === profile.id)
-  const duplicate = profiles.some((p) => p.name === profile.name.trim() && p.id !== profile.id)
+  const duplicate = profileNameTaken(profiles, profile.name, profile.id)
+  const saveError = typeof saveState === 'object' ? saveState : undefined
+  const conflict = saveError?.kind === 'conflict'
+  const saved = original === profile && saveState === 'saved'
+  const saving = original === profile && saveState === 'saving'
+  const canSave =
+    !!profile.name.trim() && !!portraitsCheck.photos && !duplicate && !saved && !saving && !conflict
+  function saveLabel() {
+    if (!original) return t('프로필 저장', 'Save profile')
+    if (saved) return t('저장한 프로필', 'Saved profile')
+    if (saving) return t('프로필 저장 중…', 'Saving profile…')
+    if (saveError?.kind === 'failed') return t('저장 다시 시도', 'Retry save')
+    return t('프로필 업데이트', 'Update profile')
+  }
   function save() {
     const next = { ...profile, id: profile.id || uid(), name: profile.name.trim() }
-    saveProfiles(profile.id ? profiles.map((p) => (p.id === profile.id ? next : p)) : [...profiles, next])
+    saveProfiles(upsertProfile(profiles, next))
     setProfile(next)
   }
 
@@ -155,6 +181,7 @@ export function Director({
             {t('인플루언서', 'Influencer')}
             {original && (
               <button
+                disabled={conflict}
                 onClick={() => {
                   if (
                     !window.confirm(
@@ -212,14 +239,11 @@ export function Director({
               <UserRoundPlus />
               {t('인물 생성기 추가', 'Add portrait generator')}
             </button>
-            <button disabled={!profile.name.trim() || !assetIds.length || saved || duplicate} onClick={save}>
-              {saved
-                ? t('저장한 프로필', 'Saved profile')
-                : profile.id
-                  ? t('프로필 업데이트', 'Update profile')
-                  : t('프로필 저장', 'Save profile')}
+            <button disabled={!canSave} onClick={save}>
+              {saveLabel()}
             </button>
           </div>
+          {saveError && <small role="alert">{saveError.message}</small>}
           {duplicate && (
             <small role="alert">{t('다른 프로필 이름을 입력하세요.', 'Use a different profile name.')}</small>
           )}
@@ -231,8 +255,10 @@ export function Director({
             label={t('인물 사진', 'Portraits')}
             selection={assetIds}
             disabled={(id) =>
-              (!!item && photoKey(item.id) === photoKey(id)) ||
-              (!assetIds.includes(id) && assetIds.length >= 15)
+              !assetIds.includes(id) &&
+              (portraits.has(photoKey(id)) ||
+                assetIds.length >= 15 ||
+                (!!item && photoKey(item.id) === photoKey(id)))
             }
             toggle={({ id }) =>
               setProfile({
@@ -404,6 +430,9 @@ export function Director({
         <small role="status">
           {issue || t('노드를 추가한 뒤 실행할 때 승인합니다.', 'Approve requests when you run the nodes.')}
         </small>
+        {photoCheck?.retry && (
+          <button onClick={photoCheck.retry}>{t('사진 다시 확인', 'Check photos again')}</button>
+        )}
         <button
           className="solid"
           disabled={!!issue}

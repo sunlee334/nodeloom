@@ -1,9 +1,10 @@
 ---- MODULE LocalJobs ----
 (*
-   Source read at 34a2b1fd0333845244963451374cf1a61b361544 plus local changes.
-   server/app.ts blob 6fcb1daf2a33d371fce6abcbc72906db5017abfb.
-   server/app.ts:35-57,196-271, createApp, POST /api/job, busy and jobs.
-   server/storage/history.ts:61-93, previous and reserve, blob 86a407320490b07ffd0721023015d92637f2ca16.
+   Source read at 79d34f23b52788839783c7948618f02dcaefb838 plus local changes.
+   server/app.ts:64-81,288-355,366-376 createApp, dispatch, POST /api/job, busy and jobs.
+   server/storage/history.ts:91-118 historyStore, previous and reserve.
+   server/storage/transaction.ts:3-13 atomic.
+
    Direct /api/job calls only. RuntimeQueue covers background work.
    One Node process and one synchronous SQLite connection. No competing
    writers. The SELECT, decision and primary-key INSERT have no intervening

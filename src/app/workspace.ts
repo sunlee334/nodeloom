@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, ApiError, byId, msg } from '../api'
+import { api, byId, msg } from '../api'
+import { ApiError } from '../http'
 import { t } from '../../shared/i18n'
 import { availableCanvasName, referencedAssets } from '../../shared/canvas'
 import { applyChange, mergeFeed, type RunFeed } from '../../shared/runtime'

@@ -2,6 +2,7 @@ import { AtSign, FileOutput, Link2, Plus } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Block } from '../../../shared/model'
 import { t } from '../../../shared/i18n'
+import { searchText } from '../../../shared/search'
 import { canLink } from '../../../shared/graph/engine'
 import { mentionIds, promptTokens } from '../../../shared/graph/mentions'
 import { useBlocks, type BodyProps } from './context'
@@ -51,7 +52,7 @@ function queryAtCaret(root: HTMLElement) {
   const range = new Range()
   range.setStart(anchor, end - match[0].length)
   range.setEnd(anchor, end)
-  return { range, term: match[1].toLowerCase() }
+  return { range, term: searchText(match[1]) }
 }
 
 export function PromptEditor({ id, data }: BodyProps) {
@@ -80,7 +81,7 @@ export function PromptEditor({ id, data }: BodyProps) {
     .sort((a, b) => Number(connected.has(b.id)) - Number(connected.has(a.id)))
   const options = query
     ? images.filter(({ data: d }) =>
-        [d.title, d.role].some((value) => value?.toLowerCase().includes(query.term)),
+        [d.title, d.role].some((value) => value != null && searchText(value).includes(query.term)),
       )
     : []
   const tokens = promptTokens(data)

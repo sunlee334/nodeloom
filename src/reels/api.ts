@@ -8,32 +8,16 @@ import {
   type ReelPlan,
   type ReelRun,
 } from '../../shared/reels'
-import { serverMessage } from '../serverMessage'
+import { json, request as requestApi } from '../http'
 
-const base = '/api/reels'
-export const fileUrl = (media: ReelMedia) => base + '/media/' + encodeURIComponent(media.id)
+const base = 'reels'
+export const fileUrl = (media: ReelMedia) => '/api/' + base + '/media/' + encodeURIComponent(media.id)
+
 async function request<T>(path: string, signal: AbortSignal, data?: FormData | object): Promise<T> {
-  const response = await fetch(base + path, {
-    signal,
-    ...(data
-      ? {
-          method: 'POST',
-          ...(data instanceof FormData
-            ? { body: data }
-            : {
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data),
-              }),
-        }
-      : {}),
-  })
-  const result = await response.json().catch(() => null)
-  if (!response.ok || !result)
-    throw new Error(
-      result?.error
-        ? serverMessage(result.error)
-        : t('릴스 스튜디오 응답을 확인할 수 없습니다.', 'Could not read the Reels studio response.'),
-    )
+  const fallback = t('릴스 스튜디오 응답을 확인할 수 없습니다.', 'Could not read the Reels studio response.')
+  const init = data instanceof FormData ? { method: 'POST', body: data } : data ? json('POST', data) : {}
+  const result = await requestApi<T | null>(base + path, { ...init, signal, fallback })
+  if (!result) throw new Error(fallback)
   return result
 }
 
